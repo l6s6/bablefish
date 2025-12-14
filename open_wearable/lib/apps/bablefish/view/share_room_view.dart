@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:open_wearable/apps/bablefish/model/room_model.dart';
+import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-// This Page is fully done
+/// The page where the user can share the room code via codename or qr code.
 class ShareRoomPage extends StatelessWidget {
-  final Room room;
-  const ShareRoomPage({super.key, required this.room});
+  final RoomCodes _roomCode;
+  const ShareRoomPage({super.key, required RoomCodes roomCode})
+      : _roomCode = roomCode;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +21,7 @@ class ShareRoomPage extends StatelessWidget {
           children: [
             SizedBox(height: 100),
             QrImageView(
-              data: room.roomCode,
+              data: _roomCode.name,
               version: QrVersions.auto,
               size: 250.0,
             ),
@@ -30,7 +31,7 @@ class ShareRoomPage extends StatelessWidget {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
             ),
             Text(
-              room.roomCode.toUpperCase(),
+              _roomCode.name.toUpperCase(),
               style: TextStyle(fontSize: 60, fontWeight: FontWeight.bold),
             ),
           ],

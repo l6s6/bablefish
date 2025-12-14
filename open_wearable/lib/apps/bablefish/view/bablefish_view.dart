@@ -3,6 +3,7 @@ import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:open_wearable/apps/bablefish/view/recordings_list_view.dart';
 import 'package:open_wearable/apps/bablefish/view/sessions_view.dart';
 
+/// This class represents the main view of the bablefish app.
 class BablefishView extends StatefulWidget {
   const BablefishView({super.key});
 

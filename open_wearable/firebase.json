@@ -1,10 +1,24 @@
 {
-  "hosting": {
-    "public": "build/web/",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ]
+  "hosting":{
+    "public":"build/web/",
+    "ignore":["firebase.json","**/.*","**/node_modules/**"]
+  },
+  "flutter":{
+    "platforms":{
+      "android":{
+        "default":{
+          "projectId":"bablefish-c54ab",
+          "appId":"1:737063921486:android:40ca44e8fefc1edb41a01f",
+          "fileOutput":"android/app/google-services.json"
+        }
+      },
+      "dart":{
+        "lib/firebase_options.dart":{
+          "projectId":"bablefish-c54ab",
+          "configurations":{
+            "android":"1:737063921486:android:40ca44e8fefc1edb41a01f",
+        }
+      }
+    }
   }
 }

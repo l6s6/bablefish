@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// This class represents a dialog for leaving a room that confirms if the user really wants to leave.
 class LeaveRoomDialog extends StatelessWidget {
   const LeaveRoomDialog({super.key});
 

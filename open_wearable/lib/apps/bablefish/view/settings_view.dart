@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/user_settings_model.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_primary.dart';
-import 'package:open_wearable/apps/bablefish/view_model/bablefish_view_model.dart';
+import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
 import 'package:provider/provider.dart';
 
+/// This class represents the view for the settings page.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -16,18 +17,22 @@ class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _usernameController;
   late Languages _selectedLanguage;
   late double _currentVolume;
+  late String _userID;
 
   @override
   void initState() {
     super.initState();
     // Load initial values from the ViewModel without listening to changes
-    final bablefishViewModel =
-        Provider.of<BablefishViewModel>(context, listen: false);
+
+    final settingsViewModel = context.read<SettingsViewModel>();
+    final userSettings = settingsViewModel.userSettings;
+
     _usernameController = TextEditingController(
-      text: bablefishViewModel.userSettings.username,
+      text: userSettings.username,
     );
-    _selectedLanguage = bablefishViewModel.userSettings.language;
-    _currentVolume = bablefishViewModel.userSettings.ttsVolume.toDouble();
+    _selectedLanguage = userSettings.language;
+    _currentVolume = userSettings.ttsVolume.toDouble();
+    _userID = userSettings.userId;
   }
 
   @override
@@ -36,23 +41,24 @@ class _SettingsPageState extends State<SettingsPage> {
     super.dispose();
   }
 
+  /// Saves the current settings to the ViewModel.
   void _saveSettings() {
-    final bablefishViewModel =
-        Provider.of<BablefishViewModel>(context, listen: false);
+    final settingsViewModel = context.read<SettingsViewModel>();
 
     // Create new settings object from the UI controls
     final newSettings = UserSettings(
       username: _usernameController.text,
       language: _selectedLanguage,
       ttsVolume: _currentVolume.round(),
+      userId: settingsViewModel.userSettings.userId,
     );
 
     // Update settings via the ViewModel, which handles saving
-    bablefishViewModel.updateSettings(newSettings);
+    settingsViewModel.updateSettings(newSettings);
     Navigator.of(context).pop();
   }
 
-  // Helper to get a display-friendly string from the enum
+  /// Helper to get a display-friendly string from the enum
   String _displayLanguage(Languages language) {
     return language.name[0].toUpperCase() + language.name.substring(1);
   }
@@ -67,6 +73,10 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
         child: Column(
           children: [
+            Text(
+              "id: $_userID",
+              style: TextStyle(color: Colors.grey[400]),
+            ),
             const SizedBox(height: 16),
             Text(
               'Profile Settings',

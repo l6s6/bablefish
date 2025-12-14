@@ -1,3 +1,4 @@
+/// Languages supported by the lecture translator.
 enum Languages {
   arabic,
   bangla,

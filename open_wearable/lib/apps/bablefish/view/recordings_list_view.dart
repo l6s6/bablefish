@@ -3,6 +3,7 @@ import 'package:open_wearable/apps/bablefish/model/recording_model.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/recording_tile.dart';
 
+/// This class represents the view for the list of recordings.
 class RecordingsListPage extends StatefulWidget {
   const RecordingsListPage({super.key});
 
@@ -11,6 +12,7 @@ class RecordingsListPage extends StatefulWidget {
 }
 
 class _RecordingsListPageState extends State<RecordingsListPage> {
+  // TODO Load from storage, not hard coded
   final List<Recording> _recordings = [
     Recording(
       title: "Talk with Jan",

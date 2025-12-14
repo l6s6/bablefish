@@ -1,41 +1,51 @@
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 
+/// This class represents the user settings.
 class UserSettings {
-  final String username;
-  final Languages language;
-  final int ttsVolume;
+  final String _userId;
+  final String _username;
+  final Languages _language;
+  final int _ttsVolume;
 
-  UserSettings({
-    required this.username,
-    required this.language,
-    required this.ttsVolume,
-  });
+  String get userId => _userId;
+  String get username => _username;
+  Languages get language => _language;
+  int get ttsVolume => _ttsVolume;
 
-  // Factory-Method for creating model form JSON-Map (for shared_preferences)
+  const UserSettings({
+    required String userId,
+    required String username,
+    required Languages language,
+    required int ttsVolume,
+  })  : _userId = userId,
+        _username = username,
+        _language = language,
+        _ttsVolume = ttsVolume;
+
+  /// Creates a UserSettings object from a JSON map.
+  /// Throws a FormatException if the JSON map is invalid.
   factory UserSettings.fromJson(Map<String, dynamic> json) {
     return UserSettings(
+      userId: json['userId'] as String,
       username: json['username'] as String,
       ttsVolume: json['ttsVolume'] as int,
-      // Convert String back to Enum
-      language: Languages.values.firstWhere(
-        (e) => e.toString() == json['language'],
-        orElse: () => Languages.english,
-      ),
+      language: Languages.values.byName(json['language'] as String),
     );
   }
 
-  // Convert Model to JSON-Map (for shared_preferences)
+  /// Converts the object to a JSON map.
   Map<String, dynamic> toJson() {
     return {
-      'username': username,
-      // Convert Enum to String
-      'language': language.toString(),
-      'ttsVolume': ttsVolume,
+      'userId': _userId,
+      'username': _username,
+      'language': _language.name,
+      'ttsVolume': _ttsVolume,
     };
   }
 
-  // Default values
-  static UserSettings get initial => UserSettings(
+  /// Creates new user settings with default values.
+  static UserSettings initial(String newUserId) => UserSettings(
+        userId: newUserId,
         username: 'Anonymous',
         language: Languages.english,
         ttsVolume: 80,

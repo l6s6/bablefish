@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:open_wearable/apps/bablefish/model/room_model.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_primary.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_secondary.dart';
-import 'package:open_wearable/apps/bablefish/view_model/bablefish_view_model.dart';
+import 'package:open_wearable/apps/bablefish/view_model/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
 import 'package:provider/provider.dart';
 
+/// This class represents the bablefish apps start view where the user can create or join a room.
 class SessionsPage extends StatefulWidget {
   const SessionsPage({super.key});
 
@@ -16,12 +17,34 @@ class SessionsPage extends StatefulWidget {
 }
 
 class _SessionsPageState extends State<SessionsPage> {
-  final Room room = Room(roomCode: 'berlin');
+  void _createRoom() async {
+    final roomViewModel = context.read<RoomViewModel>();
+    final settingsViewModel = context.read<SettingsViewModel>();
+    final userSettings = settingsViewModel.userSettings;
+    final String sessionID = "hostID"; //TODO
+
+    final success = await roomViewModel.createRoom(userSettings, sessionID);
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute<void>(
+          builder: (context) => ConversationPage(),
+        ),
+        (Route<dynamic> route) => false,
+      );
+    } else {
+      // TODO handle RoomCode already inUse
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final bablefishViewModel = Provider.of<BablefishViewModel>(context);
-    String username = bablefishViewModel.userSettings.username;
+    bool isLoading = context.watch<RoomViewModel>().isLoading;
+    final settingsViewModel = context.read<SettingsViewModel>();
+    String username = settingsViewModel.userSettings.username;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bablefish'),
@@ -55,21 +78,13 @@ class _SessionsPageState extends State<SessionsPage> {
             Spacer(
               flex: 2,
             ),
-            PrimaryButton(
-              onPressed: () {
-                //TODO: create Session
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (context) => ConversationPage(
-                      room: room,
-                    ),
-                  ),
-                  (Route<dynamic> route) => false,
-                );
-              },
-              text: 'Create Room',
-            ),
+            if (isLoading)
+              const CircularProgressIndicator()
+            else
+              PrimaryButton(
+                onPressed: _createRoom,
+                text: 'Create Room',
+              ),
             const SizedBox(height: 30),
             SecondaryButton(
               onPressed: () {

@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
+/// This class represents a button with primary style.
 class PrimaryButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  final String text;
+  final VoidCallback _onPressed;
+  final String _text;
 
   const PrimaryButton({
     super.key,
-    required this.onPressed,
-    required this.text,
-  });
+    required VoidCallback onPressed,
+    required String text,
+  })  : _onPressed = onPressed,
+        _text = text;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +18,7 @@ class PrimaryButton extends StatelessWidget {
       height: 70,
       width: 200,
       child: ElevatedButton(
-        onPressed: onPressed,
+        onPressed: _onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.grey[800],
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -25,7 +27,7 @@ class PrimaryButton extends StatelessWidget {
           ),
         ),
         child: Text(
-          text,
+          _text,
           style: const TextStyle(fontSize: 18, color: Colors.white),
         ),
       ),

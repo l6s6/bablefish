@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart' hide logger;
-import 'package:open_wearable/apps/bablefish/services/user_settings_storage_service.dart';
-import 'package:open_wearable/apps/bablefish/view_model/bablefish_view_model.dart';
+import 'package:open_wearable/apps/bablefish/model/services/user_settings_storage_service.dart';
+import 'package:open_wearable/apps/bablefish/view_model/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
+import 'package:open_wearable/firebase_options.dart';
 import 'package:open_wearable/models/log_file_manager.dart';
 import 'package:open_wearable/models/wearable_connector.dart';
 import 'package:open_wearable/view_models/sensor_recorder_provider.dart';
@@ -24,6 +27,9 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   LogFileManager logFileManager = await LogFileManager.create();
   initOpenWearableLogger(logFileManager.libLogger);
   initLogger(logFileManager.logger);
@@ -47,7 +53,8 @@ void main() async {
         ),
         ChangeNotifierProvider.value(value: logFileManager),
         ChangeNotifierProvider(
-            create: (context) => BablefishViewModel(userSettings)),
+            create: (context) => SettingsViewModel(userSettings)),
+        ChangeNotifierProvider(create: (context) => RoomViewModel()),
       ],
       child: const MyApp(),
     ),
@@ -171,6 +178,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.fromSeed(seedColor: Colors.blue);
     return PlatformProvider(
       settings: PlatformSettingsData(
         iosUsesMaterialWidgets: true,
@@ -178,9 +186,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       builder: (context) => PlatformTheme(
         materialLightTheme: ThemeData(
           useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.blue,
-          ),
+          colorScheme: colorScheme,
           sliderTheme: SliderThemeData(
             trackHeight: 20,
             inactiveTickMarkColor: Colors.grey[200],

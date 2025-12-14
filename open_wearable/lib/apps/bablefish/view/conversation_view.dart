@@ -1,53 +1,64 @@
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
-import 'package:open_wearable/apps/bablefish/model/room_model.dart';
+import 'package:open_wearable/apps/bablefish/model/room_status.dart';
+import 'package:open_wearable/apps/bablefish/model/user_settings_model.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
 import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_secondary.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/leave_room_dialog.dart';
-import 'package:open_wearable/apps/bablefish/view_model/bablefish_view_model.dart';
+import 'package:open_wearable/apps/bablefish/view_model/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
 import 'package:open_wearable/widgets/home_page.dart';
 import 'package:provider/provider.dart';
 
+/// This class represents the view when a user is in a room.
 class ConversationPage extends StatefulWidget {
-  final Room room;
-  const ConversationPage({super.key, required this.room});
+  const ConversationPage({super.key});
 
   @override
   State<ConversationPage> createState() => _ConversationPageState();
 }
 
 class _ConversationPageState extends State<ConversationPage> {
+  void leaveRoom() async {
+    final roomViewModel = context.read<RoomViewModel>();
+    final settingsViewModel = context.read<SettingsViewModel>();
+    final userSettings = settingsViewModel.userSettings;
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => const LeaveRoomDialog(),
+    );
+
+    if (confirmed == true) {
+      roomViewModel.leaveRoom(userSettings);
+      // Push to APps page first to restore stack
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(
+          builder: (context) => const HomePage(),
+        ),
+      );
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (context) => const BablefishView(),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bablefishViewModel = Provider.of<BablefishViewModel>(context);
-    String username = bablefishViewModel.userSettings.username;
-    Languages language = bablefishViewModel.userSettings.language;
+    final settingsViewModel = context.read<SettingsViewModel>();
+    final roomViewModel = context.watch<RoomViewModel>();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Conversation'),
         actions: [
           IconButton(
             onPressed: () async {
-              final bool? confirmed = await showDialog<bool>(
-                context: context,
-                builder: (BuildContext context) => const LeaveRoomDialog(),
-              );
-              if (confirmed == true) {
-                // Push to APps page first to restore stack
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (context) => const HomePage(),
-                  ),
-                );
-                Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (context) => const BablefishView(),
-                  ),
-                );
-              }
+              leaveRoom();
             },
             icon: const Icon(Icons.call_end),
           ),
@@ -56,38 +67,95 @@ class _ConversationPageState extends State<ConversationPage> {
       body: Container(
         padding: const EdgeInsets.all(16.0),
         width: double.infinity,
-        child: Column(
-          children: [
-            Spacer(flex: 1),
-            Text(
-              'User: $username',
-              style: TextStyle(fontSize: 20),
-            ),
-            Text(
-              'Language: ${language.toString()}',
-              style: TextStyle(fontSize: 20),
-            ),
-            const SizedBox(height: 25),
-            Text(
-              'Joined Room: ${widget.room.roomCode}',
-              style: TextStyle(fontSize: 30),
-            ),
-            Spacer(flex: 1),
-            SecondaryButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (context) => ShareRoomPage(room: widget.room),
-                  ),
-                );
-              },
-              text: 'Share Room',
-            ),
-            SizedBox(height: 100),
-          ],
-        ),
+        child: _buildConversationBody(
+            context, settingsViewModel.userSettings, roomViewModel),
       ),
     );
   }
+}
+
+/// Builds the body of the conversation page.
+Widget _buildConversationBody(
+    BuildContext context, UserSettings user, RoomViewModel roomViewModel) {
+  final room = roomViewModel.currentRoom;
+
+  // State 1: The room data is loading or the room has been closed by the host.
+  if (room == null) {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text('Syncing room status...'),
+        ],
+      ),
+    );
+  }
+
+  // State 2: The partner has left, and we are waiting for a new one to join.
+  if (room.status == RoomStatus.waiting) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Spacer(),
+          const Text('Waiting for a partner to join...',
+              style: TextStyle(fontSize: 18)),
+          const SizedBox(height: 24),
+          const CircularProgressIndicator(),
+          const Spacer(),
+          SecondaryButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (context) => ShareRoomPage(roomCode: room.roomCode),
+                ),
+              );
+            },
+            text: 'Share',
+          ),
+          const SizedBox(height: 100),
+        ],
+      ),
+    );
+  }
+
+  // State 3: Everything is connected and the conversation is active.
+  final bool isHost = room.hostUserId == user.userId;
+  final String partnerUsername =
+      (isHost ? room.guestUsername : room.hostUsername) ?? 'Partner';
+  final Languages? partnerLanguage =
+      isHost ? room.guestLanguage : room.hostLanguage;
+
+  return Column(
+    children: [
+      const Spacer(flex: 1),
+      Text(
+        'You are connected with:',
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+      const SizedBox(height: 8),
+      Text(
+        partnerUsername,
+        style: Theme.of(context)
+            .textTheme
+            .displaySmall
+            ?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      if (partnerLanguage != null)
+        Text(
+          '(${partnerLanguage.name})',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      const Spacer(flex: 2),
+      const Text(
+        'Conversation UI goes here',
+        style: TextStyle(color: Colors.grey),
+      ),
+      const Spacer(flex: 2),
+      const SizedBox(height: 100),
+    ],
+  );
 }

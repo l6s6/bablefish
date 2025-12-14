@@ -4,24 +4,26 @@ import 'package:intl/intl.dart';
 import 'package:open_wearable/apps/bablefish/model/recording_model.dart';
 import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
 
+/// This class represents a list item for a recording.
 class RecordingTile extends StatelessWidget {
-  final Recording recording;
+  final Recording _recording;
 
-  const RecordingTile({super.key, required this.recording});
+  const RecordingTile({super.key, required Recording recording})
+      : _recording = recording;
 
   @override
   Widget build(BuildContext context) {
     return PlatformListTile(
-      title: Text(recording.title),
+      title: Text(_recording.title),
       subtitle: Text(
-        DateFormat("MMM dd, yyyy HH:mm").format(recording.date),
+        DateFormat("MMM dd, yyyy HH:mm").format(_recording.date),
         style: TextStyle(color: Colors.grey[600]),
       ),
       leading: const Icon(Icons.mic),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (recording.isFavourite) const Icon(Icons.star),
+          if (_recording.isFavourite) const Icon(Icons.star),
           IconButton(
             icon: const Icon(Icons.more_vert),
             onPressed: () => {},
@@ -32,7 +34,7 @@ class RecordingTile extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (context) => RecordingPage(recording: recording),
+            builder: (context) => RecordingPage(recording: _recording),
           ),
         );
       },
