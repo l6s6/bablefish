@@ -20,8 +20,8 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
       date: DateTime(2025, 12, 05, 12, 14),
       isFavourite: true,
       transcript: "This is a transcript",
-      audioFilePath: "path/to/audio/file",
-      duration: 25,
+      audioFilePath:
+          "https://s3.amazonaws.com/scifri-episodes/scifri20181123-episode.mp3",
     ),
     Recording(
       title: "Talk with Lukas",
@@ -29,8 +29,8 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
       date: DateTime(2023, 12, 06, 13, 10),
       isFavourite: false,
       transcript: "This is a transcript",
-      audioFilePath: "path/to/audio/file",
-      duration: 10,
+      audioFilePath:
+          "https://s3.amazonaws.com/scifri-episodes/scifri20181123-episode.mp3",
     ),
   ];
 

@@ -26,7 +26,7 @@ class RoomViewModel extends ChangeNotifier {
   Future<bool> createRoom(UserSettings user, String hostSessionID) async {
     _setLoading(true);
 
-    final roomData = await _roomService.createRoom(user, hostSessionID);
+    final roomData = await _roomService.createRoom(user);
 
     if (roomData != null) {
       _currentRoom = roomData;

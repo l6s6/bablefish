@@ -6,7 +6,6 @@ class Recording {
   final bool _isFavourite;
   final String _transcript;
   final String _audioFilePath;
-  final int _duration; //in seconds
 
   String get title => _title;
   String get partnerName => _partnerName;
@@ -14,7 +13,6 @@ class Recording {
   bool get isFavourite => _isFavourite;
   String get transcript => _transcript;
   String get audioFilePath => _audioFilePath;
-  int get duration => _duration;
 
   const Recording({
     required String title,
@@ -23,14 +21,12 @@ class Recording {
     required bool isFavourite,
     required String transcript,
     required String audioFilePath,
-    required int duration,
   })  : _title = title,
         _partnerName = partnerName,
         _date = date,
         _isFavourite = isFavourite,
         _transcript = transcript,
-        _audioFilePath = audioFilePath,
-        _duration = duration;
+        _audioFilePath = audioFilePath;
 
   /// Create a copy of this object with the given values replaced.
   Recording copyWith({
@@ -40,7 +36,6 @@ class Recording {
     bool? isFavourite,
     String? transcript,
     String? audioFilePath,
-    int? duration,
   }) {
     return Recording(
       title: title ?? _title,
@@ -49,7 +44,6 @@ class Recording {
       isFavourite: isFavourite ?? _isFavourite,
       transcript: transcript ?? _transcript,
       audioFilePath: audioFilePath ?? _audioFilePath,
-      duration: duration ?? _duration,
     );
   }
 
@@ -62,7 +56,6 @@ class Recording {
       isFavourite: json['isFavourite'] as bool,
       transcript: json['transcript'] as String,
       audioFilePath: json['audioFilePath'] as String,
-      duration: json['duration'] as int,
     );
   }
 
@@ -75,7 +68,6 @@ class Recording {
       'isFavourite': _isFavourite,
       'transcript': _transcript,
       'audioFilePath': _audioFilePath,
-      'duration': _duration,
     };
   }
 }

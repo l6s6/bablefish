@@ -1,25 +1,42 @@
-@startuml Bablefish_Package_Diagram
-title Paketdiagramm Bablefish Mini-App (MVVM)
+graph TB
+    subgraph View["View (UI Layer)"]
+        UI["UI Components<br/>- Widgets<br/>- Screens<br/>- Dialogs"]
+    end
+    
+    subgraph ViewModel["ViewModel (Presentation Logic)"]
+        VM["ViewModel<br/>- State Management<br/>- UI Logic<br/>- Commands<br/>- Data Formatting"]
+    end
+    
+    subgraph Model["Model (Business & Data Layer)"]
+        BL["Business Logic<br/>- Use Cases<br/>- Business Rules"]
+        DM["Data Models<br/>- Entities<br/>- DTOs"]
+        R["Repository<br/>- Data Access<br/>- Caching"]
+    end
+    
+    subgraph DataSources["Data Sources"]
+        API["Remote API<br/>- REST/GraphQL<br/>- WebSockets"]
+        DB["Local Database<br/>- SQLite<br/>- Hive/SharedPrefs"]
+        EXT["External Services<br/>- Firebase<br/>- Third-party APIs"]
+    end
+    
+    UI -->|"User Actions<br/>(Events)"| VM
+    VM -->|"State Updates<br/>(Data Binding)"| UI
+    
+    VM -->|"Calls"| BL
+    BL -->|"Returns Data"| VM
+    
+    BL --> DM
+    BL --> R
+    
+    R --> API
+    R --> DB
+    R --> EXT
+    
+    API -->|"Response"| R
+    DB -->|"Data"| R
+    EXT -->|"Data"| R
 
-package "OpenEarable Root (Lib)" {
-  package "Lib/Models"
-  package "Lib/ViewModels"
-  package "Lib/Widgets"
-  package "Lib/Apps" {
-    package "Apps/Bablefish" as Bablefish {
-        package "Bablefish/Assets" as Assets
-        package "Bablefish/Model" as Model {
-            package "Model/Services"
-        }
-        package "Bablefish/View" as View{
-            package "View/Widgets"
-        }
-        package "Bablefish/ViewModel" as ViewModel
-    }
-    package "Apps/HeartTracker"
-    package "Apps/PostureTracker"
-    package "Apps/Widgets" as AppWidgets
-  }
-}
-
-@enduml
+    style View fill:#4fc1ff,stroke:#1e90ff,stroke-width:3px,color:#000
+    style ViewModel fill:#dcdcaa,stroke:#d4a017,stroke-width:3px,color:#000
+    style Model fill:#4ec9b0,stroke:#2d8659,stroke-width:3px,color:#000
+    style DataSources fill:#c586c0,stroke:#9b59b6,stroke-width:3px,color:#000

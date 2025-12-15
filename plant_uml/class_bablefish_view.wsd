@@ -1,10 +1,10 @@
 @startuml
-class Dummy {
-String data
-void methods()
-}
-class Flight {
-flightNumber : Integer
-departureTime : Date
+class BablefishView <<StatefulWidget>> {    
+    -List<String> _titles
+    -PlatformTabController _controller
+    -List<Widget> _tabs
+    -List<BottomNavigationBarItem> _items(BuildContext context)
+    + void initState()
+    + Widget build(BuildContext context)
 }
 @enduml

@@ -12,24 +12,22 @@ class BablefishView extends StatefulWidget {
 }
 
 class _BablefishViewState extends State<BablefishView> {
-  static final titles = ["Sessions", "Recordings"];
+  static final List<String> _titles = ["Sessions", "Recordings"];
+  late PlatformTabController _controller;
+  late List<Widget> _tabs;
 
-  List<BottomNavigationBarItem> items(BuildContext context) {
+  List<BottomNavigationBarItem> _items(BuildContext context) {
     return [
       BottomNavigationBarItem(
         icon: Icon(Icons.people),
-        label: titles[0],
+        label: _titles[0],
       ),
       BottomNavigationBarItem(
         icon: Icon(Icons.chat_bubble_outline),
-        label: titles[1],
+        label: _titles[1],
       ),
     ];
   }
-
-  late PlatformTabController _controller;
-
-  late List<Widget> _tabs;
 
   @override
   void initState() {
@@ -49,7 +47,7 @@ class _BablefishViewState extends State<BablefishView> {
         index: index,
         children: _tabs,
       ),
-      items: items(context),
+      items: _items(context),
     );
   }
 }

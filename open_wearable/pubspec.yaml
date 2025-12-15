@@ -59,6 +59,10 @@ dependencies:
   firebase_core: ^4.2.1
   firebase_database: ^12.1.0
   uuid: ^4.3.3
+  http: ^1.6.0
+  record: ^6.1.2
+  flutter_client_sse: ^2.0.3
+  just_audio: ^0.10.5
 
 dev_dependencies:
   flutter_test:
