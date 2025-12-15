@@ -1,0 +1,44 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0" version="29.2.7">
+  <diagram name="Page-1" id="yCWFFiGpRad8MLStLOAi">
+    <mxGraphModel dx="1548" dy="984" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="gJswFwUfgh8HK23CX8AH-1" parent="1" style="shape=folder;fontStyle=1;tabWidth=170;tabHeight=30;tabPosition=left;html=1;boundedLbl=1;labelInHeader=1;container=1;collapsible=0;whiteSpace=wrap;" value="Open Earable Root (lib)" vertex="1">
+          <mxGeometry height="770" width="1170" x="120" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-2" parent="gJswFwUfgh8HK23CX8AH-1" style="html=1;strokeColor=none;resizeWidth=1;resizeHeight=1;fillColor=none;part=1;connectable=0;allowArrows=0;deletable=0;whiteSpace=wrap;" value="" vertex="1">
+          <mxGeometry height="436.7758620689655" relative="1" width="1055.8536585365853" as="geometry">
+            <mxPoint y="30" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-3" parent="gJswFwUfgh8HK23CX8AH-1" style="shape=folder;fontStyle=1;tabWidth=170;tabHeight=30;tabPosition=left;html=1;boundedLbl=1;labelInHeader=1;container=1;collapsible=0;whiteSpace=wrap;" value="Apps" vertex="1">
+          <mxGeometry height="710" width="960" x="180" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-4" parent="gJswFwUfgh8HK23CX8AH-3" style="html=1;strokeColor=none;resizeWidth=1;resizeHeight=1;fillColor=none;part=1;connectable=0;allowArrows=0;deletable=0;whiteSpace=wrap;" value="" vertex="1">
+          <mxGeometry height="497" relative="1" width="960" as="geometry">
+            <mxPoint y="30" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-11" parent="gJswFwUfgh8HK23CX8AH-3" style="shape=folder;fontStyle=1;tabWidth=60;tabHeight=20;tabPosition=left;html=1;boundedLbl=1;whiteSpace=wrap;" value="Widgets" vertex="1">
+          <mxGeometry height="82.31884057971014" width="154.83870967741936" x="10.32258064516129" y="257.2463768115942" as="geometry" />
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-10" parent="gJswFwUfgh8HK23CX8AH-3" style="shape=folder;fontStyle=1;tabWidth=60;tabHeight=20;tabPosition=left;html=1;boundedLbl=1;whiteSpace=wrap;" value="Posture Tracker" vertex="1">
+          <mxGeometry height="82.31884057971014" width="154.83870967741936" x="10.32258064516129" y="154.3478260869565" as="geometry" />
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-9" parent="gJswFwUfgh8HK23CX8AH-3" style="shape=folder;fontStyle=1;tabWidth=60;tabHeight=20;tabPosition=left;html=1;boundedLbl=1;whiteSpace=wrap;" value="Heart Tracker" vertex="1">
+          <mxGeometry height="82.31884057971014" width="154.83870967741936" x="10.32258064516129" y="41.15942028985507" as="geometry" />
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-5" parent="gJswFwUfgh8HK23CX8AH-1" style="shape=folder;fontStyle=1;tabWidth=60;tabHeight=20;tabPosition=left;html=1;boundedLbl=1;whiteSpace=wrap;" value="Models" vertex="1">
+          <mxGeometry height="80" width="150" x="10" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-6" parent="gJswFwUfgh8HK23CX8AH-1" style="shape=folder;fontStyle=1;tabWidth=60;tabHeight=20;tabPosition=left;html=1;boundedLbl=1;whiteSpace=wrap;" value="ViewModels" vertex="1">
+          <mxGeometry height="80" width="150" x="10" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="gJswFwUfgh8HK23CX8AH-7" parent="gJswFwUfgh8HK23CX8AH-1" style="shape=folder;fontStyle=1;tabWidth=60;tabHeight=20;tabPosition=left;html=1;boundedLbl=1;whiteSpace=wrap;" value="Widgets" vertex="1">
+          <mxGeometry height="80" width="150" x="10" y="250" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
