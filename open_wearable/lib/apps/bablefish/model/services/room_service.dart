@@ -21,12 +21,14 @@ class RoomService {
   Future<RoomData?> createRoom(
     UserSettings user,
   ) async {
+    /*
     // First, get a session ID from the Lecture Translator.
     final ltIds = await _ltService.startSession();
     if (ltIds == null) {
       print('Failed to create LT session, aborting room creation.');
       return null;
     }
+        */
 
     // If successful, try to find an available room in Firebase.
     final possibleRooms = List<RoomCodes>.from(RoomCodes.values)..shuffle();
@@ -38,7 +40,7 @@ class RoomService {
         if (!snapshot.exists) {
           RoomData roomData = RoomData(
             hostUserId: user.userId,
-            hostSessionId: ltIds.sessionId, // Use the real session ID.
+            hostSessionId: 'hostID', // Use the real session ID.
             hostUsername: user.username,
             hostLanguage: user.language,
             roomCode: roomCode,
@@ -59,12 +61,15 @@ class RoomService {
     UserSettings user,
     RoomCodes roomCode,
   ) async {
+    /*
     // First, get a session ID for the guest.
     final ltIds = await _ltService.startSession();
     if (ltIds == null) {
       print('Failed to create LT session, aborting room joining.');
-      return null;
+      return nu
+      ll;
     }
+     */
 
     try {
       final roomRef = _database.ref('rooms/${roomCode.name}');
@@ -82,7 +87,7 @@ class RoomService {
 
       // Update the room with guest info and the real session ID.
       roomData.guestUserId = user.userId;
-      roomData.guestSessionId = ltIds.sessionId;
+      roomData.guestSessionId = 'guestID';
       roomData.guestUsername = user.username;
       roomData.guestLanguage = user.language;
       roomData.status = RoomStatus.connected;

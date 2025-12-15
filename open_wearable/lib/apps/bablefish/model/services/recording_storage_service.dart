@@ -1,47 +1,46 @@
+// lib/apps/bablefish/services/recording_storage_service.dart
+
 import 'dart:convert';
 
 import 'package:open_wearable/apps/bablefish/model/recording_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// This class is responsible for saving and loading recordings.
-/// It uses SharedPreferences to store the recordings in a list of JSON strings.
+/// Recording that handles storage of recordings.
 class RecordingStorageService {
-  static const _recordingsListKey = 'recordings_list';
+  static const _recordingsKey = 'recordings_key';
 
-  /// Save all recordings to SharedPreferences
-  Future<void> saveRecordings(List<Recording> recordings) async {
-    final prefs = await SharedPreferences.getInstance();
-    List<String> recordingsJson =
-        recordings.map((rec) => json.encode(rec.toJson())).toList();
-    await prefs.setStringList(_recordingsListKey, recordingsJson);
-  }
-
-  /// Load all recordings from SharedPreferences
+  /// Loads recordings from SharedPreferences.
   Future<List<Recording>> loadRecordings() async {
     final prefs = await SharedPreferences.getInstance();
-    final recordingsJson = prefs.getStringList(_recordingsListKey);
-    if (recordingsJson == null) {
-      return [];
+    final List<String>? recordingsJson = prefs.getStringList(_recordingsKey);
+
+    if (recordingsJson != null) {
+      try {
+        return recordingsJson
+            .map((json) => Recording.fromJson(jsonDecode(json)))
+            .toList();
+      } catch (e) {
+        print("Fehler beim Deserialisieren der Recordings: $e");
+        return [];
+      }
     }
-    return recordingsJson
-        .map((recJson) => Recording.fromJson(json.decode(recJson)))
-        .toList();
+    return [];
   }
 
-  /// Add a new recording to the list
+  /// Saves the list of recordings to SharedPreferences.
+  Future<void> saveRecordings(List<Recording> recordings) async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String> recordingsJson =
+        recordings.map((rec) => jsonEncode(rec.toJson())).toList();
+    await prefs.setStringList(_recordingsKey, recordingsJson);
+  }
+
+  /// Adds a new recording to the list.
   Future<void> addRecording(Recording newRecording) async {
-    List<Recording> recordings = await loadRecordings();
-    // Remove old recording with same path if it exists, to avoid duplicates on update
-    recordings
-        .removeWhere((rec) => rec.audioFilePath == newRecording.audioFilePath);
-    recordings.add(newRecording);
-    await saveRecordings(recordings);
-  }
-
-  /// Delete a recording from the list
-  Future<void> deleteRecording(String audioFilePath) async {
-    List<Recording> recordings = await loadRecordings();
-    recordings.removeWhere((rec) => rec.audioFilePath == audioFilePath);
-    await saveRecordings(recordings);
+    final prefs = await SharedPreferences.getInstance();
+    final List<String> recordingsJson =
+        prefs.getStringList(_recordingsKey) ?? [];
+    recordingsJson.add(jsonEncode(newRecording.toJson()));
+    await prefs.setStringList(_recordingsKey, recordingsJson);
   }
 }

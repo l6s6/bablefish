@@ -5,7 +5,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart' hide logger;
+import 'package:open_wearable/apps/bablefish/model/services/recording_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/model/services/user_settings_storage_service.dart';
+import 'package:open_wearable/apps/bablefish/view_model/recording_view_model.dart';
 import 'package:open_wearable/apps/bablefish/view_model/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
 import 'package:open_wearable/firebase_options.dart';
@@ -36,6 +38,7 @@ void main() async {
 
   // Load UserSettings at startup
   final userSettings = await UserSettingsStorageService().loadSettings();
+  final recordingsList = await RecordingStorageService().loadRecordings();
 
   runApp(
     MultiProvider(
@@ -53,8 +56,15 @@ void main() async {
         ),
         ChangeNotifierProvider.value(value: logFileManager),
         ChangeNotifierProvider(
-            create: (context) => SettingsViewModel(userSettings)),
-        ChangeNotifierProvider(create: (context) => RoomViewModel()),
+          create: (context) => SettingsViewModel(userSettings),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => RecordingViewModel(recordingsList),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              RoomViewModel(context.read<RecordingViewModel>()),
+        ),
       ],
       child: const MyApp(),
     ),

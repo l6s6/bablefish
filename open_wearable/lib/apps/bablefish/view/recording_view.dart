@@ -50,7 +50,7 @@ class _RecordingPageState extends State<RecordingPage> {
   }
 
   Future<void> _setInitialAudio() async {
-    _audioPlayer.setUrl(widget.recording.audioFilePath);
+    await _audioPlayer.setFilePath(widget.recording.audioFilePath);
   }
 
   @override
@@ -155,12 +155,11 @@ class _RecordingPageState extends State<RecordingPage> {
                       backgroundColor: Colors.grey[800],
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      onPressed: () {
-                        if (_isPlaying) {
-                          _audioPlayer.pause();
-                        } else {
-                          _audioPlayer.play();
-                        }
+                      onPressed: () => {
+                        if (_isPlaying)
+                          _audioPlayer.pause()
+                        else
+                          _audioPlayer.play(),
                       },
                       child: Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
                     ),
