@@ -46,7 +46,7 @@ class UserSettings {
   /// Creates new user settings with default values.
   static UserSettings initial(String newUserId) => UserSettings(
         userId: newUserId,
-        username: 'Anonymous',
+        username: 'User',
         language: Languages.english,
         ttsVolume: 80,
       );

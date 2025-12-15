@@ -21,9 +21,8 @@ class _SessionsPageState extends State<SessionsPage> {
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
     final userSettings = settingsViewModel.userSettings;
-    final String sessionID = "hostID"; //TODO
 
-    final success = await roomViewModel.createRoom(userSettings, sessionID);
+    final success = await roomViewModel.createRoom(userSettings);
 
     if (!mounted) return;
 
@@ -35,8 +34,6 @@ class _SessionsPageState extends State<SessionsPage> {
         ),
         (Route<dynamic> route) => false,
       );
-    } else {
-      // TODO handle RoomCode already inUse
     }
   }
 

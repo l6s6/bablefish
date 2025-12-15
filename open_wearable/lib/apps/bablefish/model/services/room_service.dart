@@ -18,9 +18,7 @@ class RoomService {
   final LectureTranslatorService _ltService = LectureTranslatorService();
 
   /// Creates a LT session and a Firebase room entry.
-  Future<RoomData?> createRoom(
-    UserSettings user,
-  ) async {
+  Future<RoomData?> createRoom(UserSettings user, String sessionID) async {
     /*
     // First, get a session ID from the Lecture Translator.
     final ltIds = await _ltService.startSession();
@@ -40,7 +38,7 @@ class RoomService {
         if (!snapshot.exists) {
           RoomData roomData = RoomData(
             hostUserId: user.userId,
-            hostSessionId: 'hostID', // Use the real session ID.
+            hostSessionId: sessionID, // Use the real session ID.
             hostUsername: user.username,
             hostLanguage: user.language,
             roomCode: roomCode,
@@ -59,6 +57,7 @@ class RoomService {
   /// Creates a LT session and joins an existing Firebase room.
   Future<RoomData?> joinRoom(
     UserSettings user,
+    String sessionID,
     RoomCodes roomCode,
   ) async {
     /*
@@ -87,7 +86,7 @@ class RoomService {
 
       // Update the room with guest info and the real session ID.
       roomData.guestUserId = user.userId;
-      roomData.guestSessionId = 'guestID';
+      roomData.guestSessionId = sessionID;
       roomData.guestUsername = user.username;
       roomData.guestLanguage = user.language;
       roomData.status = RoomStatus.connected;
