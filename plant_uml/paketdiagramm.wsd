@@ -1,0 +1,25 @@
+@startuml Bablefish_Package_Diagram
+title Paketdiagramm Bablefish Mini-App (MVVM)
+
+package "OpenEarable Root (Lib)" {
+  package "Lib/Models"
+  package "Lib/ViewModels"
+  package "Lib/Widgets"
+  package "Lib/Apps" {
+    package "Apps/Bablefish" as Bablefish {
+        package "Bablefish/Assets" as Assets
+        package "Bablefish/Model" as Model {
+            package "Model/Services"
+        }
+        package "Bablefish/View" as View{
+            package "View/Widgets"
+        }
+        package "Bablefish/ViewModel" as ViewModel
+    }
+    package "Apps/HeartTracker"
+    package "Apps/PostureTracker"
+    package "Apps/Widgets" as AppWidgets
+  }
+}
+
+@enduml

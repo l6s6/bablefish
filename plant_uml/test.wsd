@@ -1,0 +1,34 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor Customer
+actor "Restaurant Staff" as Restaurant
+actor "Delivery Rider" as Rider
+actor Admin
+
+rectangle "Online Food Delivery System" {
+  
+  Customer --> (Register)
+  Customer --> (Login)
+  Customer --> (Browse Menu)
+  Customer --> (Place Order)
+  Customer --> (Track Order)
+
+  Restaurant --> (Login)
+  Restaurant --> (Accept Order)
+  Restaurant --> (Update Order Status)
+
+  Rider --> (Login)
+  Rider --> (View Assigned Orders)
+  Rider --> (Mark as Delivered)
+
+  Admin --> (Monitor Orders)
+  Admin --> (Manage Users)
+
+  (Place Order) --> (Login) : includes
+  (Accept Order) --> (Login) : includes
+  (View Assigned Orders) --> (Login) : includes
+}
+
+@enduml
