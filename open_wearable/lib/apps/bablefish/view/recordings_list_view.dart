@@ -1,23 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/recording_model.dart';
+import 'package:open_wearable/apps/bablefish/view/recording_edit_dialog.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/recording_tile.dart';
 import 'package:open_wearable/apps/bablefish/view_model/recording_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// This class represents the view for the list of recordings.
-class RecordingsListPage extends StatefulWidget {
+class RecordingsListPage extends StatelessWidget {
   const RecordingsListPage({super.key});
 
   @override
-  State<RecordingsListPage> createState() => _RecordingsListPageState();
-}
-
-class _RecordingsListPageState extends State<RecordingsListPage> {
-  @override
   Widget build(BuildContext context) {
+    // Get the view model instance. `watch` ensures the UI rebuilds if recordings change.
     final recordingsViewModel = context.watch<RecordingViewModel>();
-    List<Recording> recordings = recordingsViewModel.recordings;
+
+    // Create a mutable copy of the recordings to sort them.
+    final sortedRecordings =
+        List<Recording>.from(recordingsViewModel.recordings);
+
+    // Sort the list:
+    // 1. Favorites are moved to the top.
+    // 2. Within groups, items are sorted by date, with the newest first.
+    sortedRecordings.sort((a, b) {
+      if (a.isFavourite && !b.isFavourite) {
+        return -1; // a (favourite) comes before b (not favourite)
+      }
+      if (!a.isFavourite && b.isFavourite) {
+        return 1; // b (favourite) comes before a (not favourite)
+      }
+      // If both are favourites or both are not, sort by date descending.
+      return b.date.compareTo(a.date);
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recordings'),
@@ -28,7 +43,7 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (context) => SettingsPage(),
+                  builder: (context) => const SettingsPage(),
                 ),
               );
             },
@@ -36,12 +51,14 @@ class _RecordingsListPageState extends State<RecordingsListPage> {
         ],
       ),
       body: Padding(
-        padding: EdgeInsets.fromLTRB(5, 10, 0, 10),
+        padding: const EdgeInsets.fromLTRB(5, 10, 0, 10),
         child: ListView.builder(
-          itemCount: recordings.length,
+          itemCount: sortedRecordings.length,
           itemBuilder: (context, index) {
+            final recording = sortedRecordings[index];
             return RecordingTile(
-              recording: recordings[recordings.length - index - 1],
+              recording: recording,
+              onMorePressed: () => showRecordingOptions(context, recording),
             );
           },
         ),

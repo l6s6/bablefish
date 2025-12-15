@@ -7,9 +7,14 @@ import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
 /// This class represents a list item for a recording.
 class RecordingTile extends StatelessWidget {
   final Recording _recording;
+  final VoidCallback _onMorePressed;
 
-  const RecordingTile({super.key, required Recording recording})
-      : _recording = recording;
+  const RecordingTile({
+    super.key,
+    required Recording recording,
+    required VoidCallback onMorePressed,
+  })  : _recording = recording,
+        _onMorePressed = onMorePressed;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +31,7 @@ class RecordingTile extends StatelessWidget {
           if (_recording.isFavourite) const Icon(Icons.star),
           IconButton(
             icon: const Icon(Icons.more_vert),
-            onPressed: () => {},
+            onPressed: _onMorePressed,
           ),
         ],
       ),

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:open_wearable/apps/bablefish/model/recording_model.dart';
+import 'package:open_wearable/apps/bablefish/view/recording_edit_dialog.dart';
+import 'package:open_wearable/apps/bablefish/view_model/recording_view_model.dart';
+import 'package:provider/provider.dart';
 
 /// This class represents the view for a recording.
 class RecordingPage extends StatefulWidget {
@@ -73,7 +76,12 @@ class _RecordingPageState extends State<RecordingPage> {
 
   @override
   Widget build(BuildContext context) {
-    Recording recording = widget.recording;
+    final Recording currentRecording = context
+        .watch<RecordingViewModel>()
+        .recordings
+        .firstWhere((r) => r.id == widget.recording.id,
+            orElse: () => widget.recording);
+
     String currentTimeFormatted =
         _currentPosition.toString().split('.').first.padLeft(8, '0');
     String durationFormatted =
@@ -81,13 +89,11 @@ class _RecordingPageState extends State<RecordingPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(recording.title),
+        title: Text(currentRecording.title),
         actions: [
           IconButton(
             icon: const Icon(Icons.more_vert),
-            onPressed: () {
-              // TODO: Handle Dialog view
-            },
+            onPressed: () => showRecordingOptions(context, currentRecording),
           ),
         ],
       ),
@@ -97,7 +103,7 @@ class _RecordingPageState extends State<RecordingPage> {
         child: Column(
           children: <Widget>[
             Text(
-              DateFormat("MMM dd, yyyy HH:mm").format(recording.date),
+              DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.date),
               style: TextStyle(color: Colors.grey[600]),
             ),
             const Spacer(flex: 1),
