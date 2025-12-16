@@ -10,8 +10,8 @@ from sseclient import SSEClient
 
 # --- KONFIGURATION ---
 # Die URL muss mit der aus Ihrem Flutter-Code übereinstimmen
-LT_BASE_URL = "https://lt2srv-backup.iar.kit.edu"
-API_ENDPOINT = "webapi"
+LT_BASE_URL = "https://lt2srv.iar.kit.edu"
+API_ENDPOINT = "ltapi"
 
 # WICHTIG: Tragen Sie hier Ihren gültigen Token ein.
 # Der "401 Not authorized"-Fehler kam, weil der Token hier (oder im Flutter-Code)
@@ -49,7 +49,7 @@ def start_lt_session():
 
     print("1. Fordere neue Session vom LT-Server an...")
     try:
-        response = requests.post(url, headers, data=payload)
+        response = requests.post(url, headers)
 
         if response.status_code == 200:
             # Die Antwort ist ein einfacher String: "session_id stream_id"

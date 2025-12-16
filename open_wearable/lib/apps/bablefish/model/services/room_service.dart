@@ -19,15 +19,6 @@ class RoomService {
 
   /// Creates a LT session and a Firebase room entry.
   Future<RoomData?> createRoom(UserSettings user, String sessionID) async {
-    /*
-    // First, get a session ID from the Lecture Translator.
-    final ltIds = await _ltService.startSession();
-    if (ltIds == null) {
-      print('Failed to create LT session, aborting room creation.');
-      return null;
-    }
-        */
-
     // If successful, try to find an available room in Firebase.
     final possibleRooms = List<RoomCodes>.from(RoomCodes.values)..shuffle();
     for (final roomCode in possibleRooms) {
@@ -60,16 +51,6 @@ class RoomService {
     String sessionID,
     RoomCodes roomCode,
   ) async {
-    /*
-    // First, get a session ID for the guest.
-    final ltIds = await _ltService.startSession();
-    if (ltIds == null) {
-      print('Failed to create LT session, aborting room joining.');
-      return nu
-      ll;
-    }
-     */
-
     try {
       final roomRef = _database.ref('rooms/${roomCode.name}');
       final snapshot = await roomRef.get();
