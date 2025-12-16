@@ -157,12 +157,12 @@ class RoomViewModel extends ChangeNotifier {
 
   /// Starts the audio streaming to the Lecture Translator.
   /// This should be called from the UI when the conversation view is ready.
-  void startStreaming() {
+  void _startStreaming() {
     _ltService?.startAudioStreaming();
   }
 
   /// Stops the audio streaming.
-  void stopStreaming() {
+  void _stopStreaming() {
     _ltService?.stopAudioStreaming();
   }
 
@@ -192,10 +192,12 @@ class RoomViewModel extends ChangeNotifier {
       // Start or stop recording based on room status changes
       if (oldStatus == RoomStatus.waiting &&
           newStatus == RoomStatus.connected) {
+        _startStreaming();
         _audioService.startRecording();
       } else if (oldStatus == RoomStatus.connected &&
               newStatus == RoomStatus.waiting ||
           newStatus == null) {
+        _stopStreaming();
         await _stopRecording();
       }
 
