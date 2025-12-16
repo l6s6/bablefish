@@ -41,7 +41,6 @@ class _SessionsPageState extends State<SessionsPage> {
   Widget build(BuildContext context) {
     bool isLoading = context.watch<RoomViewModel>().isLoading;
     final settingsViewModel = context.read<SettingsViewModel>();
-    String username = settingsViewModel.userSettings.username;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bablefish'),
@@ -71,7 +70,6 @@ class _SessionsPageState extends State<SessionsPage> {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 50, fontWeight: FontWeight.w900),
             ),
-            Text('Hallo $username'),
             Spacer(
               flex: 2,
             ),

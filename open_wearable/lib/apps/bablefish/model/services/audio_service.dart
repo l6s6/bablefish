@@ -1,57 +1,37 @@
-import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
-/// Service that manages the audio recording.
+/// Ein dedizierter Service NUR für die Aufnahme in eine lokale Audiodatei.
 class AudioService {
-  final AudioRecorder _audioRecorder = AudioRecorder();
-  String? _activeRecordingPath;
+  // Eine eigene, private Instanz des Recorders.
+  final AudioRecorder _fileRecorder = AudioRecorder();
 
-  String? get activeRecordingPath => _activeRecordingPath;
+  /// Startet die Aufnahme in eine Datei am angegebenen Pfad.
+  Future<void> startRecording(String path) async {
+    if (await _fileRecorder.isRecording()) return;
 
-  /// Starts a new Recording
-  Future<String?> startRecording() async {
-    if (await _audioRecorder.hasPermission()) {
-      final directory = await getApplicationDocumentsDirectory();
-      final fileName =
-          'bablefish_recording_${DateTime.now().millisecondsSinceEpoch}.m4a';
-      _activeRecordingPath = '${directory.path}/$fileName';
-
-      RecordConfig config = RecordConfig(encoder: AudioEncoder.aacLc);
-
-      // Start recording
-      await _audioRecorder.start(
-        path: _activeRecordingPath!,
-        config,
+    if (await _fileRecorder.hasPermission()) {
+      await _fileRecorder.start(
+        const RecordConfig(encoder: AudioEncoder.aacLc), // AAC für .m4a-Dateien
+        path: path,
       );
-
-      print('Started recording: $_activeRecordingPath');
-      return _activeRecordingPath;
+      print("Local file recording STARTED at: $path");
     } else {
-      print("Keine Berechtigung zur Audioaufnahme.");
-      // TODO :In einer echten App würdest du hier den Nutzer um Berechtigung bitten.
-      return null;
+      print("AudioService: Microphone permission not granted.");
     }
   }
 
-  /// Stops the current recording
+  /// Stoppt die Aufnahme und gibt den Pfad zur fertigen Datei zurück.
   Future<String?> stopRecording() async {
-    if (await _audioRecorder.isRecording()) {
-      await _audioRecorder.stop();
-      print('Stopped Recording: $_activeRecordingPath');
-      final finishedPath = _activeRecordingPath;
-      _activeRecordingPath = null; // Setze den Pfad zurück.
-      return finishedPath;
+    if (await _fileRecorder.isRecording()) {
+      final path = await _fileRecorder.stop();
+      print("Local file recording STOPPED. File is at: $path");
+      return path;
     }
     return null;
   }
 
-  /// Checks if a recording is currently active
-  Future<bool> isRecording() async {
-    return _audioRecorder.isRecording();
+  /// Gibt die Ressourcen des Recorders frei.
+  void dispose() {
+    _fileRecorder.dispose();
   }
-
-// TODO: Implementiere hier die Logik für die TTS-Aufnahme.
-// Das ist komplexer, da du den TTS-Audio-Stream "abfangen" und mit
-// dem Mikrofon-Stream mischen müsstest. Für den Anfang fokussieren wir uns
-// auf die Mikrofonaufnahme.
 }

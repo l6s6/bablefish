@@ -34,9 +34,8 @@ class RecordingViewModel extends ChangeNotifier {
   }
 
   /// Renames a recording, identified by its unique audio file path.
-  Future<void> renameRecording(String audioFilePath, String newTitle) async {
-    final index =
-        _recordings.indexWhere((rec) => rec.audioFilePath == audioFilePath);
+  Future<void> renameRecording(String id, String newTitle) async {
+    final index = _recordings.indexWhere((rec) => rec.id == id);
     if (index != -1) {
       _recordings[index] = _recordings[index].copyWith(title: newTitle);
       await _persistChanges();
@@ -44,9 +43,8 @@ class RecordingViewModel extends ChangeNotifier {
   }
 
   /// Toggles the favourite status of a recording.
-  Future<void> toggleFavourite(String audioFilePath) async {
-    final index =
-        _recordings.indexWhere((rec) => rec.audioFilePath == audioFilePath);
+  Future<void> toggleFavourite(String id) async {
+    final index = _recordings.indexWhere((rec) => rec.id == id);
     if (index != -1) {
       final currentRecording = _recordings[index];
       _recordings[index] =
@@ -56,8 +54,8 @@ class RecordingViewModel extends ChangeNotifier {
   }
 
   /// Deletes a recording from the list.
-  Future<void> deleteRecording(String audioFilePath) async {
-    _recordings.removeWhere((rec) => rec.audioFilePath == audioFilePath);
+  Future<void> deleteRecording(String id) async {
+    _recordings.removeWhere((rec) => rec.id == id);
     await _persistChanges();
   }
 
