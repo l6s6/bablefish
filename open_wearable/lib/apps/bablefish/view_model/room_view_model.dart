@@ -30,9 +30,11 @@ class RoomViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   RoomData? get currentRoom => _currentRoom;
 
-  // Exposes the translation stream from the LT service to the UI.
-  Stream<String> get translationStream =>
-      _ltService?.translationStream ?? Stream.empty();
+  // Exposes both translation streams from the LT service to the UI.
+  Stream<String> get ownTranslationStream =>
+      _ltService?.ownTranslationStream ?? Stream.empty();
+  Stream<String> get partnerTranslationStream =>
+      _ltService?.partnerTranslationStream ?? Stream.empty();
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -46,7 +48,6 @@ class RoomViewModel extends ChangeNotifier {
     final currentRoomData = _currentRoom;
     Uuid uuid = Uuid();
 
-    // Wenn eine Aufnahme existiert und der Raum aktiv war, speichern.
     if (recordingPath != null &&
         currentRoomData != null &&
         currentRoomData.status == RoomStatus.connected) {
@@ -74,38 +75,22 @@ class RoomViewModel extends ChangeNotifier {
     }
   }
 
-  /// Creates a room, stores its data in the ViewModel, and starts listening for guests.
-  /// Returns true on success, false if the room already exists.
-
-  /// 1. Starts a Lecture Translator session.
-  /// 2. If successful, creates a corresponding room in Firebase.
   Future<bool> createRoom(UserSettings user) async {
     _setLoading(true);
-
     _currentUser = user;
-
-    // Each user starts their own LT session.
     _ltService = LectureTranslatorService();
     final ltIds = await _ltService!.startSession();
     if (ltIds == null) {
-      print("Failed to start LT session. Aborting room creation.");
       _setLoading(false);
       return false;
     }
-
-    // Try to find an available Firebase room.
-    final roomData = await _roomService.createRoom(
-      user,
-      ltIds.sessionId, // Use the new session ID.
-    );
-
+    final roomData = await _roomService.createRoom(user, ltIds.sessionId);
     if (roomData != null) {
       _currentRoom = roomData;
       _listenToRoomChanges(roomData.roomCode);
       _setLoading(false);
       return true;
     } else {
-      print("Failed to create Firebase room (no available rooms or error).");
       await _ltService?.stopSession();
       _ltService = null;
       _setLoading(false);
@@ -113,36 +98,24 @@ class RoomViewModel extends ChangeNotifier {
     }
   }
 
-  /// 1. Starts a Lecture Translator session.
-  /// 2. If successful, joins the corresponding Firebase room.
   Future<bool> joinRoom(String roomCodeStr, UserSettings user) async {
     _setLoading(true);
-
     _currentUser = user;
     RoomCodes roomCode;
     try {
       roomCode = RoomCodes.values.byName(roomCodeStr.toLowerCase());
     } catch (e) {
-      print("Error: '$roomCodeStr' is not a valid RoomCode.");
       _setLoading(false);
       return false;
     }
-
-    // Each user starts their own LT session.
     _ltService = LectureTranslatorService();
     final ltIds = await _ltService!.startSession();
     if (ltIds == null) {
-      print("Failed to start LT session. Aborting room joining.");
       _setLoading(false);
       return false;
     }
-
-    final roomData = await _roomService.joinRoom(
-      user,
-      ltIds.sessionId, // Use the new session ID for the guest.
-      roomCode,
-    );
-
+    final roomData =
+        await _roomService.joinRoom(user, ltIds.sessionId, roomCode);
     if (roomData != null) {
       _currentRoom = roomData;
       _listenToRoomChanges(roomCode);
@@ -150,55 +123,66 @@ class RoomViewModel extends ChangeNotifier {
       await _ltService?.stopSession();
       _ltService = null;
     }
-
     _setLoading(false);
     return roomData != null;
   }
 
-  /// Starts the audio streaming to the Lecture Translator.
-  /// This should be called from the UI when the conversation view is ready.
   void _startStreaming() {
     _ltService?.startAudioStreaming();
   }
 
-  /// Stops the audio streaming.
   void _stopStreaming() {
     _ltService?.stopAudioStreaming();
   }
 
   Future<void> leaveRoom(UserSettings user) async {
     if (_currentRoom == null) return;
-
     await _stopRecording();
-
     await _roomService.leaveRoom(_currentRoom!.roomCode, user);
-    await _ltService?.stopSession(); // Also stop the LT session.
-
-    // Clean up local state.
+    await _ltService?.stopSession();
     _currentRoom = null;
     _roomSubscription?.cancel();
     _roomSubscription = null;
-    _ltService = null; // Dispose of the service instance.
+    _ltService = null;
     notifyListeners();
   }
 
   void _listenToRoomChanges(RoomCodes roomCode) {
-    _roomSubscription?.cancel(); // Cancel any previous subscription
+    _roomSubscription?.cancel();
     _roomSubscription =
         _roomService.listenToRoom(roomCode).listen((updatedRoomData) async {
+      if (_currentUser == null) return;
+
       final oldStatus = _currentRoom?.status;
       final newStatus = updatedRoomData?.status;
+      final isHost = updatedRoomData?.hostUserId == _currentUser!.userId;
 
-      // Start or stop recording based on room status changes
       if (oldStatus == RoomStatus.waiting &&
           newStatus == RoomStatus.connected) {
+        print("Partner has joined.");
+        // You are the host, listen to the guest's stream.
+        if (isHost) {
+          _ltService?.listenToPartnerStream(updatedRoomData!.guestSessionId!);
+        } else {
+          // You are the guest, listen to the host's stream.
+          _ltService?.listenToPartnerStream(updatedRoomData!.hostSessionId);
+        }
         _startStreaming();
         _audioService.startRecording();
       } else if (oldStatus == RoomStatus.connected &&
-              newStatus == RoomStatus.waiting ||
-          newStatus == null) {
+          (newStatus == RoomStatus.waiting || newStatus == null)) {
+        print("Partner has left or room was closed.");
         _stopStreaming();
         await _stopRecording();
+        // If you are now the host, you need to restart listening for a new partner.
+        if (updatedRoomData != null &&
+            updatedRoomData.hostUserId == _currentUser!.userId) {
+          _ltService?.listenToPartnerStream(
+              updatedRoomData.guestSessionId ?? ""); // Reset partner stream
+        } else if (newStatus == null) {
+          // Room was deleted, clean up completely.
+          leaveRoom(_currentUser!);
+        }
       }
 
       _currentRoom = updatedRoomData;

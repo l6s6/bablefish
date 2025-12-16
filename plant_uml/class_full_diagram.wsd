@@ -1,0 +1,10 @@
+@startuml
+package View {
+    class BablefishView <<StatefulWidget>> {    
+        -List<String> _titles
+        -PlatformTabController _controller
+        -List<Widget> _tabs
+        -List<BottomNavigationBarItem> _items(BuildContext context)
+    }
+}
+@enduml
