@@ -144,8 +144,33 @@ class _ConversationPageState extends State<ConversationPage> {
                 ),
               const Spacer(flex: 2),
               const Text(
-                'Conversation UI goes here',
-                style: TextStyle(color: Colors.grey),
+                "Partner says:",
+                style:
+                    TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+              ),
+              Text(
+                roomViewModel.partnerLatestTranscript.isEmpty
+                    ? "..."
+                    : roomViewModel.partnerLatestTranscript,
+                style:
+                    const TextStyle(fontSize: 20, fontStyle: FontStyle.italic),
+                textAlign: TextAlign.center,
+              ),
+
+              const SizedBox(height: 40),
+
+              // NEU: ANZEIGE FÜR DEIN EIGENES TRANSKRIPT
+              const Text(
+                "You said:",
+                style:
+                    TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+              ),
+              Text(
+                roomViewModel.ownLatestTranscript.isEmpty
+                    ? "..."
+                    : roomViewModel.ownLatestTranscript,
+                style: const TextStyle(fontSize: 20),
+                textAlign: TextAlign.center,
               ),
               const Spacer(flex: 2),
               const SizedBox(height: 100),

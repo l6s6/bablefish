@@ -120,7 +120,23 @@ class LectureTranslatorService {
       method: SSERequestType.GET,
     ).listen((event) {
       if (event.data != null && event.data!.isNotEmpty) {
-        _partnerTranslationController.add(event.data!);
+        try {
+          final Map<String, dynamic> dataMap = jsonDecode(event.data!);
+
+          // --- FINALE KORREKTUR START ---
+          // Prüfe, ob die Nachricht ein 'text'-Feld enthält.
+          if (dataMap.containsKey('text')) {
+            final String transcript = dataMap['text'] ?? '';
+            if (transcript.isNotEmpty) {
+              // Nur wenn es Text gibt, an das ViewModel weiterleiten.
+              _partnerTranslationController.add(transcript);
+            }
+          }
+          // Kontroll-Nachrichten (ohne 'text'-Feld) werden hier ignoriert.
+          // --- FINALE KORREKTUR ENDE ---
+        } catch (e) {
+          print("Error parsing SSE JSON from partner: $e");
+        }
       }
     }, onError: (err) => print("Partner SSE Error: $err"));
   }
@@ -176,7 +192,23 @@ class LectureTranslatorService {
       method: SSERequestType.GET,
     ).listen((event) {
       if (event.data != null && event.data!.isNotEmpty) {
-        _ownTranslationController.add(event.data!);
+        try {
+          final Map<String, dynamic> dataMap = jsonDecode(event.data!);
+
+          // --- FINALE KORREKTUR START ---
+          // Prüfe, ob die Nachricht ein 'text'-Feld enthält.
+          if (dataMap.containsKey('text')) {
+            final String transcript = dataMap['text'] ?? '';
+            if (transcript.isNotEmpty) {
+              // Nur wenn es Text gibt, an das ViewModel weiterleiten.
+              _ownTranslationController.add(transcript);
+            }
+          }
+          // Kontroll-Nachrichten (ohne 'text'-Feld) werden hier ignoriert.
+          // --- FINALE KORREKTUR ENDE ---
+        } catch (e) {
+          print("Error parsing SSE JSON from own session: $e");
+        }
       }
     }, onError: (err) => print("Own SSE Error: $err"));
   }
