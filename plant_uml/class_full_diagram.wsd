@@ -1,4 +1,5 @@
 @startuml
+skinparam classAttributeIconSize 0
 package View {
     class BablefishView <<StatefulWidget>> {    
         -List<String> _titles

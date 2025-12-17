@@ -1,8 +1,9 @@
 @startuml
-class BablefishView <<StatefulWidget>> {    
-    -List<String> _titles
-    -PlatformTabController _controller
-    -List<Widget> _tabs
-    -List<BottomNavigationBarItem> _items(BuildContext context)
+skinparam classAttributeIconSize 0
+class BablefishView <<StatefulWidget>> { 
+    - PlatformTabController controller
+    - List<Widget> tabs
+    + void initState()
+    + Widget build(BuildContext context)
 }
 @enduml

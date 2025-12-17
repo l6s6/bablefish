@@ -1,0 +1,102 @@
+@startuml
+' //////////////////// Diagram Title ////////////////////
+title Bablefish: Realtime Room Connection using Firebase
+
+' //////////////////// Actor and Participant Definitions ////////////////////
+actor Host
+actor Guest
+
+participant BablefishUI_Host as "UI (Host)"
+participant RoomViewModel_Host as "RoomViewModel\n(Host)"
+participant RoomService
+database Firebase
+
+participant BablefishUI_Guest as "UI (Guest)"
+participant RoomViewModel_Guest as "RoomViewModel\n(Guest)"
+
+
+' //////////////////// Sequence of Events ////////////////////
+
+' ===== 1. Host creates the room =====
+group Host creates a room
+    Host -> BablefishUI_Host: Drückt "Create Room"
+    BablefishUI_Host -> RoomViewModel_Host: createRoom(user)
+    activate RoomViewModel_Host
+
+    RoomViewModel_Host -> RoomService: createRoom(user)
+    activate RoomService
+
+    RoomService -> Firebase: Erstellt neues Raum Dokument
+    activate Firebase
+    Firebase --> RoomService: Returns room data
+    deactivate Firebase
+    
+    RoomService --> RoomViewModel_Host: Returns room data
+    deactivate RoomService
+    
+    RoomViewModel_Host -> RoomService: listenToRoom(roomCode)
+    note right: Host starts listening for changes.
+    activate RoomService
+    RoomService -> Firebase: Subscribes to room document
+    deactivate RoomService
+    
+    RoomViewModel_Host --> BablefishUI_Host: Updates UI (shows "waiting")
+    deactivate RoomViewModel_Host
+end
+
+
+' ===== 2. Guest joins the room =====
+group Guest joins the room
+    Guest -> BablefishUI_Guest: Clicks "Join"
+    BablefishUI_Guest -> RoomViewModel_Guest: joinRoom(roomCode, user)
+    activate RoomViewModel_Guest
+
+    RoomViewModel_Guest -> RoomService: joinRoom(user, roomCode)
+    activate RoomService
+    RoomService -> Firebase: Updates room document with\n(guestId, guestSessionId)\nand sets status to 'connected'
+    activate Firebase
+    Firebase --> RoomService: Returns updated room data
+    deactivate Firebase
+
+    RoomService --> RoomViewModel_Guest: Returns room data
+    deactivate RoomService
+    
+    ' Guest starts jeho streams immediately
+    RoomViewModel_Guest -> RoomViewModel_Guest: _startAllStreamsAndRecordings()
+    note right: Guest starts its local recording\nand LT streaming immediately.
+
+    RoomViewModel_Guest -> RoomService: listenToRoom(roomCode)
+    note right: Guest also starts listening for changes.
+    activate RoomService
+    RoomService -> Firebase: Subscribes to room document
+    deactivate RoomService
+    
+    RoomViewModel_Guest --> BablefishUI_Guest: Updates UI (shows "connected")
+    deactivate RoomViewModel_Guest
+end
+
+
+' ===== 3. Host is notified and starts communication =====
+group Host is notified of Guest's join
+    Firebase -> RoomService: Pushes update (room is now 'connected')
+    activate RoomService
+
+    ' The listener on the Host's device fires
+    RoomService -> RoomViewModel_Host: _listenToRoomChanges() listener fires
+    deactivate RoomService
+    activate RoomViewModel_Host
+
+    note over RoomViewModel_Host: Checks: oldStatus was 'waiting',\nnewStatus is 'connected',\nand I am the host.
+    
+    ' Host now starts its streams
+    RoomViewModel_Host -> RoomViewModel_Host: _startAllStreamsAndRecordings()
+    note right: Host starts its local recording\nand LT streaming.
+
+    RoomViewModel_Host --> BablefishUI_Host: Updates UI (shows "connected")
+    deactivate RoomViewModel_Host
+end
+
+' ===== 4. Conversation is active =====
+... Both users are now in the session, recording and communicating ...
+
+@enduml

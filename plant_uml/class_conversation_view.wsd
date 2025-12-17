@@ -1,5 +1,7 @@
 @startuml
+skinparam classAttributeIconSize 0
 class ConversationPage <<StatefulWidget>> {    
-    -void _leaveRoom()
+    - void leaveRoom()
+    + Widget build(BuildContext context)
 }
 @enduml

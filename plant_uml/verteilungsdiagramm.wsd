@@ -1,0 +1,32 @@
+@startuml Architecture_Overview
+
+
+node "Smartphone (Android)" <<Device>> {
+    package "Bablefish App (Flutter)"{
+        [View] <<UI>>
+        [ViewModel] <<Logic>>
+        [Model] <<Data>>
+    }
+}
+
+node "Server1" <<Device>> {
+    [KIT Lecture Translator] <<API>>
+}
+
+node "Server2" <<Device>> {
+    [Firebase] <<API>>
+}
+
+node "Hardware" {
+    [OpenEarable] <<Peripheral>>
+}
+
+' Verbindungen
+[View] -right-> [ViewModel]
+[ViewModel] -left-> [View]
+[ViewModel] -right-> [Model]
+[Model] -left-> [ViewModel]
+[ViewModel] --down-> [KIT Lecture Translator] : <<HTTPS>>
+[ViewModel] --down-> [Firebase] : <<HTTPS>>
+[OpenEarable] <-> [ViewModel] : <<BLE>>
+@enduml
