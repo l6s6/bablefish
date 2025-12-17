@@ -103,7 +103,7 @@ class _RecordingPageState extends State<RecordingPage> {
         child: Column(
           children: <Widget>[
             Text(
-              DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.date),
+              "${DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.startTime)} - ${DateFormat("HH:mm").format(currentRecording.endTime)}",
               style: TextStyle(color: Colors.grey[600]),
             ),
             const Spacer(flex: 1),

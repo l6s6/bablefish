@@ -12,8 +12,9 @@ class RecordingViewModel extends ChangeNotifier {
   List<Recording> _recordings = [];
   List<Recording> get recordings => _recordings;
 
-  RecordingViewModel(this._recordings)
-      : _storageService = RecordingStorageService();
+  RecordingViewModel() : _storageService = RecordingStorageService() {
+    fetchRecordings();
+  }
 
   /// Loads recordings from the storage service.
   Future<void> fetchRecordings() async {
@@ -53,10 +54,24 @@ class RecordingViewModel extends ChangeNotifier {
     }
   }
 
-  /// Deletes a recording from the list.
+  /// Deletes the recording from the list and the storage.
   Future<void> deleteRecording(String id) async {
+    final recordingToDelete = _recordings.firstWhere((rec) => rec.id == id,
+        orElse: () => throw Exception("Recording not found"));
+    final filePath = recordingToDelete.audioFilePath;
+
     _recordings.removeWhere((rec) => rec.id == id);
     await _persistChanges();
+
+    try {
+      final file = File(filePath);
+      if (await file.exists()) {
+        await file.delete();
+        print("Associated audio file deleted: $filePath");
+      }
+    } catch (e) {
+      print("Error deleting audio file: $e");
+    }
   }
 
   /// Exports a recording by creating a .txt file for the transcript

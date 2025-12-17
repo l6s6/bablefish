@@ -6,7 +6,7 @@ enum RoomCodes {
   munich,
   paris,
   london,
-  newYork,
+  newyork,
   tokyo,
   washington,
   moscow,

@@ -2,7 +2,8 @@
 class Recording {
   final String _title;
   final String _partnerName;
-  final DateTime _date;
+  final DateTime _startTime;
+  final DateTime _endTime;
   final bool _isFavourite;
   final String _transcript;
   final String _audioFilePath;
@@ -10,7 +11,8 @@ class Recording {
 
   String get title => _title;
   String get partnerName => _partnerName;
-  DateTime get date => _date;
+  DateTime get startTime => _startTime;
+  DateTime get endTime => _endTime;
   bool get isFavourite => _isFavourite;
   String get transcript => _transcript;
   String get audioFilePath => _audioFilePath;
@@ -19,14 +21,16 @@ class Recording {
   const Recording({
     required String title,
     required String partnerName,
-    required DateTime date,
+    required DateTime startTime,
+    required DateTime endTime,
     required bool isFavourite,
     required String transcript,
     required String audioFilePath,
     required String id,
   })  : _title = title,
         _partnerName = partnerName,
-        _date = date,
+        _startTime = startTime,
+        _endTime = endTime,
         _isFavourite = isFavourite,
         _transcript = transcript,
         _audioFilePath = audioFilePath,
@@ -36,7 +40,8 @@ class Recording {
   Recording copyWith({
     String? title,
     String? partnerName,
-    DateTime? date,
+    DateTime? startTime,
+    DateTime? endTime,
     bool? isFavourite,
     String? transcript,
     String? audioFilePath,
@@ -45,7 +50,8 @@ class Recording {
     return Recording(
       title: title ?? _title,
       partnerName: partnerName ?? _partnerName,
-      date: date ?? _date,
+      startTime: startTime ?? _startTime,
+      endTime: endTime ?? _endTime,
       isFavourite: isFavourite ?? _isFavourite,
       transcript: transcript ?? _transcript,
       audioFilePath: audioFilePath ?? _audioFilePath,
@@ -58,7 +64,8 @@ class Recording {
     return Recording(
       title: json['title'] as String,
       partnerName: json['partnerName'] as String,
-      date: DateTime.parse(json['date'] as String),
+      startTime: DateTime.parse(json['startTime'] as String),
+      endTime: DateTime.parse(json['endTime'] as String),
       isFavourite: json['isFavourite'] as bool,
       transcript: json['transcript'] as String,
       audioFilePath: json['audioFilePath'] as String,
@@ -71,7 +78,8 @@ class Recording {
     return {
       'title': _title,
       'partnerName': _partnerName,
-      'date': _date.toIso8601String(),
+      'startTime': _startTime.toIso8601String(),
+      'endTime': _endTime.toIso8601String(),
       'isFavourite': _isFavourite,
       'transcript': _transcript,
       'audioFilePath': _audioFilePath,

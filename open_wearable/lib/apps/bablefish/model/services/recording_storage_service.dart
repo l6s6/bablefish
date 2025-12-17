@@ -1,5 +1,3 @@
-// lib/apps/bablefish/services/recording_storage_service.dart
-
 import 'dart:convert';
 
 import 'package:open_wearable/apps/bablefish/model/recording_model.dart';

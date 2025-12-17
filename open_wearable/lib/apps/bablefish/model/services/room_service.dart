@@ -5,7 +5,6 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data_model.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
-import 'package:open_wearable/apps/bablefish/model/services/lecture_translator_service.dart';
 import 'package:open_wearable/apps/bablefish/model/user_settings_model.dart';
 
 /// A service to handle the room logic using Firebase and the Lecture Translator API.
@@ -15,10 +14,11 @@ class RoomService {
     databaseURL:
         'https://bablefish-c54ab-default-rtdb.europe-west1.firebasedatabase.app',
   );
-  final LectureTranslatorService _ltService = LectureTranslatorService();
 
   /// Creates a LT session and a Firebase room entry.
-  Future<RoomData?> createRoom(UserSettings user, String sessionID) async {
+  Future<RoomData?> createRoom(
+    UserSettings user,
+  ) async {
     // If successful, try to find an available room in Firebase.
     final possibleRooms = List<RoomCodes>.from(RoomCodes.values)..shuffle();
     for (final roomCode in possibleRooms) {
@@ -29,7 +29,7 @@ class RoomService {
         if (!snapshot.exists) {
           RoomData roomData = RoomData(
             hostUserId: user.userId,
-            hostSessionId: sessionID, // Use the real session ID.
+            hostSessionId: 'hostID', // Use the real session ID.
             hostUsername: user.username,
             hostLanguage: user.language,
             roomCode: roomCode,
@@ -48,7 +48,6 @@ class RoomService {
   /// Creates a LT session and joins an existing Firebase room.
   Future<RoomData?> joinRoom(
     UserSettings user,
-    String sessionID,
     RoomCodes roomCode,
   ) async {
     try {
@@ -67,7 +66,7 @@ class RoomService {
 
       // Update the room with guest info and the real session ID.
       roomData.guestUserId = user.userId;
-      roomData.guestSessionId = sessionID;
+      roomData.guestSessionId = 'guestID';
       roomData.guestUsername = user.username;
       roomData.guestLanguage = user.language;
       roomData.status = RoomStatus.connected;
@@ -158,10 +157,5 @@ class RoomService {
     } catch (e) {
       print('Error deleting room: $e');
     }
-  }
-
-  /// Cleans up the Lecture Translator service resources.
-  void dispose() {
-    _ltService.dispose();
   }
 }

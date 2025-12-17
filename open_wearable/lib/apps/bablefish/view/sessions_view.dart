@@ -21,8 +21,9 @@ class _SessionsPageState extends State<SessionsPage> {
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
     final userSettings = settingsViewModel.userSettings;
+    final String sessionID = "hostID"; //TODO
 
-    final success = await roomViewModel.createRoom(userSettings);
+    final success = await roomViewModel.createRoom(userSettings, sessionID);
 
     if (!mounted) return;
 
@@ -34,13 +35,14 @@ class _SessionsPageState extends State<SessionsPage> {
         ),
         (Route<dynamic> route) => false,
       );
+    } else {
+      // TODO handle RoomCode already inUse
     }
   }
 
   @override
   Widget build(BuildContext context) {
     bool isLoading = context.watch<RoomViewModel>().isLoading;
-    final settingsViewModel = context.read<SettingsViewModel>();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bablefish'),

@@ -1,17 +1,18 @@
 import 'package:record/record.dart';
 
-/// Ein dedizierter Service NUR für die Aufnahme in eine lokale Audiodatei.
+/// Service that manages the audio recording.
 class AudioService {
-  // Eine eigene, private Instanz des Recorders.
-  final AudioRecorder _fileRecorder = AudioRecorder();
+  final AudioRecorder _audioRecorder = AudioRecorder();
 
-  /// Startet die Aufnahme in eine Datei am angegebenen Pfad.
+  /// Starts a new Recording
   Future<void> startRecording(String path) async {
-    if (await _fileRecorder.isRecording()) return;
+    // Prevent starting a new recording if one is already in progress.
+    if (await _audioRecorder.isRecording()) return;
 
-    if (await _fileRecorder.hasPermission()) {
-      await _fileRecorder.start(
-        const RecordConfig(encoder: AudioEncoder.aacLc), // AAC für .m4a-Dateien
+    if (await _audioRecorder.hasPermission()) {
+      await _audioRecorder.start(
+        const RecordConfig(
+            encoder: AudioEncoder.aacLc), // Use AAC for .m4a files
         path: path,
       );
       print("Local file recording STARTED at: $path");
@@ -20,18 +21,23 @@ class AudioService {
     }
   }
 
-  /// Stoppt die Aufnahme und gibt den Pfad zur fertigen Datei zurück.
+  /// Stops the current recording and returns the path to the finished file.
   Future<String?> stopRecording() async {
-    if (await _fileRecorder.isRecording()) {
-      final path = await _fileRecorder.stop();
+    if (await _audioRecorder.isRecording()) {
+      // The stop() method returns the path to the completed file.
+      final String? path = await _audioRecorder.stop();
       print("Local file recording STOPPED. File is at: $path");
       return path;
     }
+    // Return null if no recording was active.
     return null;
   }
 
-  /// Gibt die Ressourcen des Recorders frei.
+  /// Disposes of the recorder's resources.
+  /// This should be called when the service is no longer needed.
   void dispose() {
-    _fileRecorder.dispose();
+    _audioRecorder.dispose();
   }
+
+  //TODO record tts
 }

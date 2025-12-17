@@ -21,7 +21,7 @@ class RecordingTile extends StatelessWidget {
     return PlatformListTile(
       title: Text(_recording.title),
       subtitle: Text(
-        DateFormat("MMM dd, yyyy HH:mm").format(_recording.date),
+        DateFormat("MMM dd, yyyy HH:mm").format(_recording.endTime),
         style: TextStyle(color: Colors.grey[600]),
       ),
       leading: const Icon(Icons.mic),

@@ -30,7 +30,7 @@ class RecordingsListPage extends StatelessWidget {
         return 1; // b (favourite) comes before a (not favourite)
       }
       // If both are favourites or both are not, sort by date descending.
-      return b.date.compareTo(a.date);
+      return b.endTime.compareTo(a.endTime);
     });
 
     return Scaffold(
