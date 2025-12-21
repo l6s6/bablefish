@@ -1,4 +1,5 @@
 @startuml
+skinparam classAttributeIconSize 0
 class RecordingPage <<StatefulWidget>> {    
     -Recording _recording
     -AudioPlayer _audioPlayer
@@ -10,5 +11,6 @@ class RecordingPage <<StatefulWidget>> {
     -void _seekBackward()
     -void _seekForward()
     -void _togglePlayback()
+    + Widget build(BuildContext context)
 }
 @enduml
