@@ -1,0 +1,7 @@
+@startuml
+skinparam classAttributeIconSize 0
+class ShareRoomPage <<StatefulWidget>> {
+    -RoomCodes roomcode
+    +Widget build(BuildContext context)
+}
+@enduml
