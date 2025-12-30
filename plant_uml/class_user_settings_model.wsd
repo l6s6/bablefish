@@ -1,0 +1,13 @@
+@startuml
+skinparam classAttributeIconSize 0
+class UserSettings {
+    - String userId
+    - String username
+    - Languages language
+    - int ttsVolume
+    + UserSettings(String userId, String username, Languages language, int ttsVolume)
+    + UserSettings fromJSON(Map<String, dynamic> json)
+    + Map<String, dynamic> toJson()
+    + {static} UserSettings inital(String newUserId)
+}
+@enduml

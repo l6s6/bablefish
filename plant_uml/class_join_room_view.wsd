@@ -5,7 +5,6 @@ class JoinRoomPage <<StatefulWidget>> {
     - MobileScannerController cameraController
     - bool isScanning
     - bool isLoading
-
     - void onCodeDetected(BarcodeCapture capture) 
     - void joinRoom(String roomCode)  
     - void submitManualCode()

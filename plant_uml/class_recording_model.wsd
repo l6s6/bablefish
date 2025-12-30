@@ -1,0 +1,17 @@
+@startuml
+skinparam classAttributeIconSize 0
+class Recording {
+    - String title
+    - String partnerName
+    - DateTime startTime
+    - DateTime endTime
+    - bool isFavourite
+    - String transcript
+    - String audioFilePath
+    - String id
+    + Recording(String title, String partnerName, DateTime startTime, DateTime endTime, bool isFavourite, String transcript, String audioFilePath, String id)
+    + Recording copyWith(String title, String partnerName, DateTime startTime, DateTime endTime, bool isFavourite, String transcript, String audioFilePath, String id,)
+    + Recording fromJSON(Map<String, dynamic> json)
+    + Map<String, dynamic> toJson()
+}
+@enduml
