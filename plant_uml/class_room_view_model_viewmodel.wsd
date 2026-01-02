@@ -1,0 +1,20 @@
+@startuml
+skinparam classAttributeIconSize 0
+class RoomViewModel <<ChangeNotifier>> {
+    - AudioService audioService
+    - RoomService roomService
+    - RecordingViewModel recordingViewModel
+    - UserSettings userSettings
+    - bool isRecordingActive
+    - String currentRecordingPath
+    - DateTime startTime
+    - RoomData currentRoom
+    - StreamSubscriber<RoomData> roomSubscription
+    - bool isLoading
+    - RoomViewModel(RecordingViewModel recordingViewModel)
+    + Future<bool> createRoom(UserSettings user, String hostSessionID)
+    + Future<bool> joinRoom(String roomCodeStr, UserSettings user)
+    + Future<void> leaveRoom(UserSettings user)
+    + dispose()
+}
+@enduml
