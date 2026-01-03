@@ -7,8 +7,7 @@ class Roomdata {
     - Language hostLanguage
     - RoomCodes roomCode
     - RoomStatus status
-    + RoomData(String hostUserId, String hostSessionId, String hostUsername, Languages hostLanguage,
-      RoomCodes roomCode, String guestUserId, String guestSessionId, String guestUsername,Languages guestLanguage)
+    + RoomData(String hostUserId, String hostSessionId, String hostUsername, Languages hostLanguage, \nRoomCodes roomCode, String guestUserId, String guestSessionId, String guestUsername, \nLanguages guestLanguage)
     + RoomData fromJSON(Map<String, dynamic> json)
     + Map<String, dynamic> toJson()
 }   
