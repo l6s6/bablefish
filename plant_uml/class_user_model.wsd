@@ -1,0 +1,9 @@
+@startuml
+skinparam classAttributeIconSize 0
+class User {
+    - String userId
+    - String username 
+    - Language language
+    + User(String userId, String username, Language language)
+}
+@enduml
