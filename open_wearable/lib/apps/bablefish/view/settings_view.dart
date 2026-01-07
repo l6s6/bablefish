@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/user_settings_model.dart';
-import 'package:open_wearable/apps/bablefish/view/widgets/button_primary.dart';
+import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
 import 'package:provider/provider.dart';
 
@@ -178,7 +178,10 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             // This part stays at the bottom and is not scrollable
             const SizedBox(height: 100),
-            PrimaryButton(onPressed: _saveSettings, text: 'Save Changes'),
+            CustomButton(
+                isPrimary: true,
+                onPressed: _saveSettings,
+                text: 'Save Changes'),
             const SizedBox(height: 24), // Padding at the very bottom
           ],
         ),

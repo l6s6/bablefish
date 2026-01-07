@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
-import 'package:open_wearable/apps/bablefish/view/widgets/button_primary.dart';
+import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/view_model/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
 import 'package:provider/provider.dart';
@@ -143,7 +143,8 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
             if (_isLoading)
               const CircularProgressIndicator()
             else
-              PrimaryButton(
+              CustomButton(
+                isPrimary: true,
                 onPressed: _submitManualCode,
                 text: 'Join Room',
               ),

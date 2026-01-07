@@ -126,6 +126,7 @@ class RoomViewModel extends ChangeNotifier {
       _currentRoom = roomData;
       // After joining, start listening for changes (like the host leaving).
       _listenToRoomChanges(roomData.roomCode);
+      // TODO: Connect to LT
       await _startRecording();
     }
 
@@ -172,6 +173,7 @@ class RoomViewModel extends ChangeNotifier {
           isHost) {
         print(
             "As HOST, detected that partner has joined. Starting my streams...");
+        // TODO: COnnect to LT
         await _startRecording();
         _startTime = DateTime.now();
       }

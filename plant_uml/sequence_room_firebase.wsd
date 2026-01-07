@@ -1,6 +1,6 @@
 @startuml
 ' //////////////////// Diagram Title ////////////////////
-title Bablefish: Realtime Room Connection using Firebase
+title Rumerstellung mit Firebase
 
 ' //////////////////// Actor and Participant Definitions ////////////////////
 actor Host
