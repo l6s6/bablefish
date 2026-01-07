@@ -1,6 +1,6 @@
 @startuml
 skinparam classAttributeIconSize 0
-class RecordingsListPage <<StatefulWidget>> {    
+class RecordingsListPage <<Stateless>> {    
     - Widget build(BuildContext context) 
 }
 @enduml
