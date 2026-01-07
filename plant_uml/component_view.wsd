@@ -1,6 +1,5 @@
-@startuml Bablefish_View_Component_Diagram
+@startuml 
 skinparam componentStyle uml2
-title Komponentendiagramm: Paket View
 
 package "Paket View" {
     
@@ -45,8 +44,7 @@ note right of Main
 end note
 
 note bottom of Button
-  Wiederverwendbare atomare 
-  UI-Komponente
+  Wiederverwendbare UI-Komponente
 end note
 
 @enduml
