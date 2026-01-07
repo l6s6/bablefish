@@ -1,0 +1,50 @@
+@startuml Bablefish_View_Component_Diagram
+skinparam componentStyle uml2
+title Komponentendiagramm: Paket View
+
+package "Paket View" {
+    
+    [BablefishView] <<Entry Point>> as Main
+    
+    package "Session Management UI" {
+        [ConversationPage] as Conv
+        [JoinRoomPage] as Join
+        [ShareRoomPage] as Share
+    }
+    
+    package "Recordings & History UI" {
+        [RecordingListPage] as RecList
+        [RecordingPage] as RecDetail
+    }
+    
+    package "Common & Settings" {
+        [SettingsPage] as Settings
+        [CustomButton] as Button
+    }
+}
+
+' Hierarchie und Navigation
+Main --> Conv : verwaltet
+Main --> RecList : verwaltet
+
+Conv --> Share : öffnet (Overlay)
+Conv --> Join : navigiert zu (Gast-Modus)
+
+RecList --> RecDetail : öffnet Selektion
+
+' Nutzung der Common Components
+Join --> Button : nutzt
+Settings --> Button : nutzt
+RecDetail --> Button : nutzt
+
+note right of Main
+  Verwaltet Tab-Navigation
+  zwischen Session & History
+end note
+
+note bottom of Button
+  Wiederverwendbare atomare 
+  UI-Komponente
+end note
+
+@enduml
