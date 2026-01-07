@@ -26,7 +26,7 @@ package "Paket ViewModel" {
 ' Hauptverantwortlichkeiten / Abhaengigkeiten
 RoomVM --> ConvVM : verwaltet\nSitzungszustand
 RoomVM --> RecVM  : persistiert\nRecording (History)
-RoomVM ..> SetVM  : bezieht\nUserSettings
+RoomVM ..> SetVM  : bezieht\nUser
 
 ConvVM --> TransVM : nutzt\nUebersetzung
 ConvVM --> VoiceVM : verarbeitet\nVoice Commands
