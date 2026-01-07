@@ -24,7 +24,6 @@ package "Paket ViewModel" {
 
     package "States" {
         [LoadState] <<enumeration>> as LoadState
-        [RoomListState] <<enumeration>> as RoomListState
         [ConversationState] <<enumeration>> as ConversationState
         [ErrorInfo] <<value object>> as ErrorInfo
     }
@@ -60,6 +59,7 @@ end note
 
 note bottom of SetVM
   Globale Praeferenzen:
-  Username, Sprache, TTS-Volume.
+  Username, Sprache, TTS-Volume 
+  unteranderem verwaltet als User.
 end note
 @enduml
