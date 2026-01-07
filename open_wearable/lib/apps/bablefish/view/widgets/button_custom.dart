@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
-/// This class represents a button with secondary style.
-class SecondaryButton extends StatelessWidget {
+/// This class represents a button with primary style.
+class CustomButton extends StatelessWidget {
   final VoidCallback _onPressed;
   final String _text;
+  final bool _isPrimary;
 
-  const SecondaryButton({
-    super.key,
-    required VoidCallback onPressed,
-    required String text,
-  })  : _onPressed = onPressed,
+  const CustomButton(
+      {super.key,
+      required VoidCallback onPressed,
+      required String text,
+      required bool isPrimary})
+      : _onPressed = onPressed,
+        _isPrimary = isPrimary,
         _text = text;
 
   @override
@@ -20,7 +23,7 @@ class SecondaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: _onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.grey[200],
+          backgroundColor: Colors.grey[_isPrimary ? 800 : 200],
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -28,7 +31,9 @@ class SecondaryButton extends StatelessWidget {
         ),
         child: Text(
           _text,
-          style: TextStyle(fontSize: 18, color: Colors.grey[800]),
+          style: TextStyle(
+              fontSize: 18,
+              color: _isPrimary ? Colors.white : Colors.grey[800]),
         ),
       ),
     );
