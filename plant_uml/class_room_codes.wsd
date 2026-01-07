@@ -1,0 +1,27 @@
+@startuml 
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam packageStyle rect
+
+enum RoomCodes <<enumeration>> {
+  .. Europa ..
+  amsterdam, athens, berlin, brussels
+  budapest, dublin, hamburg, helsinki
+  lisbon, london, madrid, moscow
+  munich, oslo, paris, prague
+  rome, stockholm, vienna, warsaw, zurich
+  .. Amerika ..
+  buenosaires, chicago, havana, lima
+  losangeles, mexicocity, newyork, rio
+  santiago, toronto, washington
+  .. Asien ..
+  bangkok, beijing, dubai, istanbul
+  jakarta, mumbai, seoul, shanghai
+  singapore, tokyo
+  .. Afrika ..
+  cairo, casablanca, capetown, lagos, nairobi
+  .. Ozeanien ..
+  auckland, melbourne, sydney
+}
+
+@enduml

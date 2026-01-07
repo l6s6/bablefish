@@ -1,63 +1,63 @@
-/// City names as RoomCodes to be used in the app.
-/// Selected for high phonetic distance to improve ASR recognition accuracy.
+/// City names as RoomCodes, grouped by continent to ensure a 
+/// diverse and phonetically distinct set of identifiers.
 enum RoomCodes {
-  // Existing cities
-  berlin,
-  hamburg,
-  munich,
-  paris,
-  london,
-  newyork,
-  tokyo,
-  washington,
-  moscow,
-  rome,
-  madrid,
-
-  // European Cities
-  vienna,
-  lisbon,
+  // --- Europe ---
   amsterdam,
-  brussels,
-  stockholm,
-  oslo,
-  helsinki,
-  warsaw,
   athens,
-  dublin,
-  prague,
+  berlin,
+  brussels,
   budapest,
+  dublin,
+  hamburg,
+  helsinki,
+  lisbon,
+  london,
+  madrid,
+  moscow,
+  munich,
+  oslo,
+  paris,
+  prague,
+  rome,
+  stockholm,
+  vienna,
+  warsaw,
   zurich,
 
-  // Asian Cities
-  beijing,
-  seoul,
-  bangkok,
-  singapore,
-  mumbai,
-  jakarta,
-  shanghai,
-  dubai,
-  istanbul,
-
-  // American Cities
-  chicago,
-  losangeles,
-  toronto,
-  mexicocity,
-  havana,
+  // --- Americas ---
   buenosaires,
+  chicago,
+  havana,
+  lima,
+  losangeles,
+  mexicocity,
+  newyork,
   rio,
   santiago,
-  lima,
+  toronto,
+  washington,
 
-  // African & Oceanian Cities
+  // --- Asia ---
+  bangkok,
+  beijing,
+  dubai,
+  istanbul,
+  jakarta,
+  mumbai,
+  seoul,
+  shanghai,
+  singapore,
+  tokyo,
+
+  // --- Africa ---
   cairo,
-  nairobi,
-  capetown,
-  sydney,
-  melbourne,
-  auckland,
   casablanca,
-  lagos
+  capetown,
+  lagos,
+  nairobi,
+
+  // --- Oceania ---
+  auckland,
+  melbourne,
+  sydney
 }
