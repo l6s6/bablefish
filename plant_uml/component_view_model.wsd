@@ -21,12 +21,6 @@ package "Paket ViewModel" {
     package "Preferences State" {
         [SettingsViewModel] as SetVM
     }
-
-    package "States" {
-        [LoadState] <<enumeration>> as LoadState
-        [ConversationState] <<enumeration>> as ConversationState
-        [ErrorInfo] <<value object>> as ErrorInfo
-    }
 }
 
 ' Hauptverantwortlichkeiten / Abhaengigkeiten
@@ -38,13 +32,7 @@ ConvVM --> TransVM : nutzt\nUebersetzung
 ConvVM --> VoiceVM : verarbeitet\nVoice Commands
 ConvVM --> GestVM  : verarbeitet\nGesten
 
-' Zustandsmodelle (States)
-RoomVM --> LoadState         : setzt
-RoomVM --> ConversationState : setzt
-RecVM  --> LoadState         : setzt
-ConvVM --> ErrorInfo         : meldet/haelt\nFehlerzustand
-
-note right of RoomVM
+note top of RoomVM
   Zentrale Session-Orchestrierung:
   create/join/leave, Room-Status,
   Synchronisation und Lifecycle.
