@@ -1,0 +1,29 @@
+@startuml 
+skinparam componentStyle uml2
+skinparam packageStyle rect
+skinparam linetype ortho
+
+package "View Layer" as VIEWS 
+note right of VIEWS : UI Widgets & Navigation
+
+package "ViewModel Layer" as VMS
+note right of VMS : State Management & UI-Logik
+
+package "Service Layer" as SERVICES 
+note right of SERVICES : APIs, Firebase & Hardware-Abstraktion
+
+package "Model Layer" as MODELS 
+note right of MODELS : Datenstrukturen & Entities
+
+' Abhängigkeiten (Dependencies)
+VIEWS ..> VMS : observes
+VMS ..> SERVICES : uses
+VMS ..> MODELS : uses
+SERVICES ..> MODELS : manages/creates
+
+' Layout-Stabilisierung
+VIEWS -[hidden]down- VMS
+VMS -[hidden]down- SERVICES
+SERVICES -[hidden]down- MODELS
+
+@enduml
