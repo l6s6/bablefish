@@ -29,6 +29,8 @@ Main --> RecList : verwaltet
 
 Conv --> Share : öffnet (Overlay)
 Conv --> Join : navigiert zu (Gast-Modus)
+Conv --> Settings : öffnet Einstellungen
+RecList --> Settings : öffnet Einstellungen
 
 RecList --> RecDetail : öffnet Selektion
 
