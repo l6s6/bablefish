@@ -1,0 +1,98 @@
+@startuml
+'left to right direction
+top to bottom direction
+skinparam componentStyle uml2
+'skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 65
+
+skinparam packagePadding 12
+skinparam defaultTextAlignment left
+
+package "Paket Services" {
+
+  package "TranslatorService" {
+    [LTConnection] as LT
+    [SSEClient] as SSEClient
+    [SSEHandler] as SSEHandler
+    [DefaultEventHandler] as Adapter
+
+    ' stabile, lesbare Stapelung
+    LT -[hidden]down- SSEClient
+    SSEClient -[hidden]down- SSEHandler
+    Adapter -[hidden]down- SSEHandler
+  }
+
+  package "Session" {
+    [RoomService] as RoomSvc
+  }
+
+  package "LocalStorage" {
+    [RecordingStorageService] as RecStore
+    [UserSettingsStorageService] as SettingsStore
+
+    RecStore -[hidden]down- SettingsStore
+  }
+
+  package "Audio & Hardware" {
+    [AudioService] as AudioSvc
+    [EarableService] as EarableSvc
+    [VoiceCommandService] as VoiceSvc
+
+    AudioSvc -[hidden]down- EarableSvc
+    EarableSvc -[hidden]down- VoiceSvc
+  }
+}
+
+' Interne Abhaengigkeiten im TranslatorService
+LT --> SSEClient : nutzt\nEvent-Stream
+SSEClient --> SSEHandler : callbacks\n(delegiert Events)
+Adapter ..> SSEHandler : adaptiert\nFramework-Callbacks
+
+' Externe Libraries/Services (rechts als "Spalte" angeordnet)
+together {
+  cloud "KIT Lecture Translator\n(Cloud API)" as KIT
+  database "Firebase Realtime Database\n(Cloud DB)" as Firebase
+  database "SharedPreferences\n(Local KV-Store)" as SharedPrefs
+  component "OpenEarable\n(Flutter Library)" as OpenEarableLib
+  component "flutter_voice_commands\n(Flutter Library)" as FlutterVoiceCommandLib
+  component "flutter_sound\n(Flutter Library)" as FlutterSoundLib
+}
+
+LT -right-> KIT : HTTPS/SSE\nAudio + Results
+RoomSvc -right-> Firebase : Realtime\nRead/Write + Listen
+RecStore -right-> SharedPrefs : persistiert\nRecordings
+SettingsStore -right-> SharedPrefs : persistiert\nUserSettings
+EarableSvc -right-> OpenEarableLib : nutzt\nAudio + Sensoren
+VoiceSvc -right-> FlutterVoiceCommandLib : nutzt\nASR/Commands
+AudioSvc -right-> FlutterSoundLib : nutzt\nNoise Suppression\n(Audio Processing)
+
+' Reihenfolge der externen Spalte
+KIT -[hidden]down- Firebase
+Firebase -[hidden]down- SharedPrefs
+SharedPrefs -[hidden]down- OpenEarableLib
+OpenEarableLib -[hidden]down- FlutterVoiceCommandLib
+FlutterVoiceCommandLib -[hidden]down- FlutterSoundLib
+
+note top of AudioSvc
+Kapselt Audioaufnahme und optionale
+Vorverarbeitung (z.B. Noise Suppression)
+über flutter_sound.
+end note
+
+note top of LT
+Kapselt kompletten LT-Session-Ablauf:
+Session starten/beenden, Audio senden,
+Ergebnisse via SSE empfangen.
+end note
+
+note top of RoomSvc
+Raumlogik und Synchronisation
+über Firebase (create/join/leave/listen).
+end note
+
+note top of EarableSvc
+Hardware-Abstraktion über die
+OpenEarable Flutter Library.
+end note
+@enduml
