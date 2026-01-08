@@ -1,0 +1,17 @@
+@startuml
+skinparam classAttributeIconSize 0
+class ConversationViewModel<<ChangeNotifier>> {
+    - TranslatorViewModel translatorViewModel
+    - VoiceCommandModel voiceCommandModel
+    - GestureViewModel gestureViewModel
+    - String transcript
+    - bool isConnected
+    + ConversationViewModel(TranslatorViewModel translatorViewModel, \nVoiceCommandViewModel voicecommandViewModel, \nGestureViewModel gestureViewModel)
+    + void startConversation()
+    + void stopConversation()
+    + void appendTranscript(String text)
+    + void setConnected(bool value)
+    + void onVoiceCommand(String command)
+    + void onGestureEvent(String gesture)
+}
+@enduml

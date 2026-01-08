@@ -10,4 +10,4 @@ class UserSettings {
     + Map<String, dynamic> toJson()
     + {static} UserSettings inital(String newUserId)
 }
-@enduml
+@enduml 

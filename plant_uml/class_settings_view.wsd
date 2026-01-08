@@ -1,11 +1,11 @@
 @startuml
 skinparam classAttributeIconSize 0
 class SettingsPage <<StatefulWidget>> {
-    -TextEditingController usernameController
-    -languages selectedLanguage
-    -double currentVolume
-    -String userID
-    +void initState()
-    +Widget build(BuildContext context)
+    -usernameController : TextEditingController
+    -selectedLanguage : Languages
+    -currentVolume : double
+    -userID : String
+    +initState() : void
+    +build(BuildContext context) : Widget
 }
 @enduml

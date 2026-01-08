@@ -1,9 +1,13 @@
 @startuml
 skinparam classAttributeIconSize 0
 class User {
-    - String userId
-    - String username 
-    - Language language
-    + User(String userId, String username, Language language)
+    - userId: String
+    - username: String
+    - language: Languages
+    - ttsVolume: int
+    + User(userId: String, username: String, language: Languages, ttsVolume: int)
+    + fromJSON(json: Map<String, dynamic>): User
+    + toJson(): Map<String, dynamic>
+    + inital(String newUserId): User
 }
 @enduml

@@ -1,0 +1,10 @@
+@startuml
+skinparam classAttributeIconSize 0
+class GestureViewModel<<ChangeNotifier>> {
+    - String lastGesture
+    - DateTime lastGestureTime
+    + GestureViewModel()
+    + void onGestureDetected(String gesture)
+    + void resetGesture()
+}
+@enduml
