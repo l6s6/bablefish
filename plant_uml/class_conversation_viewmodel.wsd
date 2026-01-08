@@ -3,7 +3,7 @@ skinparam classAttributeIconSize 0
 class ConversationViewModel<<ChangeNotifier>> {
     - transcript : String
     - isConnected : bool
-    - translationAdapter: TranslationAdapter
+    - translatorViewModel: TranslatorViewModel
     + startConversation() : void
     + stopConversation() : void
     + appendTranscript(String text) : void
