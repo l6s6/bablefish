@@ -3,7 +3,11 @@ skinparam classAttributeIconSize 0
 class User {
     - String userId
     - String username 
-    - Language language
-    + User(String userId, String username, Language language)
+    - Languages language
+    - int ttsVolume
+    + User(String userId, String username, Language language, int ttsVolume)
+    + User fromJSON(Map<String, dynamic> json)
+    + Map<String, dynamic> toJson()
+    + User inital(String newUserId)
 }
 @enduml

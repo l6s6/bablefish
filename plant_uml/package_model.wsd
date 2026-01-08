@@ -1,0 +1,26 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+package "Model" {
+    package "Entities" {
+        [User]
+        [RoomData]
+        [Recording]
+    }
+
+    package "Domain Types" {
+        [Languages]<<enumeration>>
+        [RoomCodes]<<enumeration>>
+        [RoomStatus]<<enumeration>>
+    }
+    [LTApiIds]
+    [User] --> [Languages] : nutzt
+    [RoomData] --> [RoomStatus] : nutzt
+    [RoomData] --> [RoomCodes] : nutzt
+    [RoomData] --> [User] : nutzt
+    [Languages]
+    [RoomCodes]
+    [RoomStatus]
+}
+
+@enduml
