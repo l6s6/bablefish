@@ -1,15 +1,15 @@
 @startuml
 skinparam classAttributeIconSize 0
 class RoomViewModel<<ChangeNotifier>> {
-    - RoomService roomService
-    - AudioService audioService
-    - RecordingViewModel recordingViewModel
-    - User currentUser
-    - RoomData currentRoom
-    - bool isLoading
+    - roomService : RoomService
+    - audioService : AudioService
+    - recordingViewModel : RecordingViewModel
+    - currentUser : User
+    - currentRoom : RoomData
+    - isLoading : bool
     + RoomViewModel(RoomService roomService, AudioService audioService, \nRecordingViewModel recordingViewModel)
-    + Future<bool> createRoom(User user, String hostSessionId)
-    + Future<bool> joinRoom(String roomCode, User user)
-    + Future<void> leaveRoom(User user)
+    + createRoom(User user, String hostSessionId) : Future<bool>
+    + joinRoom(String roomCode, User user) : Future<bool>
+    + leaveRoom(User user) : Future<void>
 }
 @enduml
