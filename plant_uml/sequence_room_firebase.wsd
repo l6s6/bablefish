@@ -6,13 +6,13 @@ title Rumerstellung mit Firebase
 actor Host
 actor Gast
 
-participant BablefishUI_Host as "UI (Host)"
-participant RoomViewModel_Host as "RoomViewModel\n(Host)"
-participant RoomService
+participant BablefishUI_Host as ":ConversationView (Host)"
+participant RoomViewModel_Host as ":RoomViewModel\n(Host)"
+participant RoomService as ":RoomService"
 database Firebase
 
-participant BablefishUI_Guest as "UI (Gast)"
-participant RoomViewModel_Guest as "RoomViewModel\n(Gast)"
+participant BablefishUI_Guest as ":ConversationView (Gast)"
+participant RoomViewModel_Guest as ":RoomViewModel\n(Gast)"
 
 
 ' //////////////////// Sequence of Events ////////////////////

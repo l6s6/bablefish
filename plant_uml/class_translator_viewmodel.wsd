@@ -1,6 +1,7 @@
 @startuml
 skinparam classAttributeIconSize 0
 class TranslatorViewModel<<ChangeNotifier>> {
+    - ltConnection : LTConnection
     - partialTranscript : String
     - finalTranscript : String
     - isStreaming : bool
