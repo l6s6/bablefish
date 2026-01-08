@@ -1,29 +1,13 @@
 @startuml
-skinparam class {
-  BackgroundColor White
-  BorderColor Black
-  ArrowColor Black
-}
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam packageStyle rect
+
 
 enum Languages <<enumeration>> {
-  arabic
-  bengali
-  chinese
-  english
-  french
-  german
-  hindi
-  italian
-  japanese
-  korean
-  persian
-  polish
-  portuguese
-  russian
-  spanish
-  thai
-  turkish
-  ukrainian
-  vietnamese
+  arabic, bengali, chinese, english, french,
+  german,  hindi,  italian,  japanese,  korean,
+  persian, polish, portuguese, russian, spanish,
+  thai, turkish, ukrainian, vietnamese
 }
 @enduml
