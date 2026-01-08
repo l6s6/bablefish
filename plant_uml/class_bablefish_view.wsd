@@ -1,9 +1,9 @@
 @startuml
 skinparam classAttributeIconSize 0
 class BablefishView <<StatefulWidget>> { 
-    - PlatformTabController controller
-    - List<Widget> tabs
-    + void initState()
-    + Widget build(BuildContext context)
+    - controller : PlatformTabController
+    - tabs : List<Widget>
+    + initState() : void
+    + build(BuildContext context) : Widget
 }
 @enduml

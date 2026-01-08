@@ -1,10 +1,10 @@
 @startuml
 skinparam classAttributeIconSize 0
 class CustomButton <<StatelessWidget>> {    
-     - VoidCallback onPressed;
-  - String text;
-  - bool isPrimary;
-  
-    - Widget build(BuildContext context) 
+  - onPressed : VoidCallback
+  - text : String
+  - isPrimary : bool
+
+  + build(BuildContext context) : Widget
 }
 @enduml

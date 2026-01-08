@@ -1,14 +1,11 @@
 @startuml
 skinparam classAttributeIconSize 0
 class JoinRoomPage <<StatefulWidget>> {    
-    - TextEditingController manualController
-    - MobileScannerController cameraController
-    - bool isScanning
-    - bool isLoading
-    - void onCodeDetected(BarcodeCapture capture) 
-    - void joinRoom(String roomCode)  
-    - void submitManualCode()
-    + void dispose()
-    + Widget build(BuildContext context)
+    - manualController : TextEditingController
+    - cameraController : MobileScannerController
+    - isScanning : bool
+    - isLoading : bool
+    + dispose() : void
+    + build(BuildContext context) : Widget
 }
 @enduml
