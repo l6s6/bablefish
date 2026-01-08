@@ -1,0 +1,29 @@
+@startuml
+skinparam class {
+  BackgroundColor White
+  BorderColor Black
+  ArrowColor Black
+}
+
+enum Languages <<enumeration>> {
+  arabic
+  bengali
+  chinese
+  english
+  french
+  german
+  hindi
+  italian
+  japanese
+  korean
+  persian
+  polish
+  portuguese
+  russian
+  spanish
+  thai
+  turkish
+  ukrainian
+  vietnamese
+}
+@enduml
