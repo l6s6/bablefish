@@ -3,34 +3,35 @@ skinparam componentStyle uml2
 
 package "Paket ViewModel" {
 
-    package "Room / Session State" {
-        [RoomViewModel] as RoomVM
-    }
+  package "Room / Session State" {
+    [RoomViewModel] as RoomVM
+  }
 
-    package "Conversation Logic" {
-        [ConversationViewModel] as ConvVM
-        [TranslatorViewModel] as TransVM
-        [VoiceCommandViewModel] as VoiceVM
-        [GestureViewModel] as GestVM
-    }
+  package "Interaction Inputs" {
+      [VoiceCommandViewModel] as VoiceVM
+      [GestureViewModel] as GestVM
+  }
 
-    package "Recordings State" {
-        [RecordingViewModel] as RecVM
-    }
+  package "Conversation (UI State + Translation)" {
+    [ConversationViewModel] as ConvVM
+    [TranslatorViewModel] as TransVM
+  }
 
-    package "Preferences State" {
-        [SettingsViewModel] as SetVM
-    }
+  package "Recordings State" {
+    [RecordingViewModel] as RecVM
+  }
+
+  package "Preferences State" {
+    [SettingsViewModel] as SetVM
+  }
 }
 
-' Hauptverantwortlichkeiten / Abhaengigkeiten
+' Hauptverantwortlichkeiten / Abhängigkeiten
 RoomVM --> ConvVM : verwaltet\nSitzungszustand
 RoomVM --> RecVM  : persistiert\nRecording (History)
 RoomVM ..> SetVM  : bezieht\nUser
 
-ConvVM --> TransVM : nutzt\nUebersetzung
-ConvVM --> VoiceVM : verarbeitet\nVoice Commands
-ConvVM --> GestVM  : verarbeitet\nGesten
+ConvVM --> TransVM : nutzt\nÜbersetzung
 
 note top of RoomVM
   Zentrale Session-Orchestrierung:
@@ -40,14 +41,13 @@ end note
 
 note bottom of ConvVM
   UI-nahe Konversationslogik:
-  verbindet Translator-, Gesture-
-  und VoiceCommand-Interaktionen
-  zu einem konsistenten UI-State.
+  verwaltet Transcript/Connection-State
+  und bindet Translation + Inputs ein.
 end note
 
 note bottom of SetVM
-  Globale Praeferenzen:
-  Username, Sprache, TTS-Volume 
+  Globale Präferenzen:
+  Username, Sprache, TTS-Volume
   unteranderem verwaltet als User.
 end note
 @enduml

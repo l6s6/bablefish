@@ -1,10 +1,11 @@
 @startuml
 skinparam classAttributeIconSize 0
 class GestureViewModel<<ChangeNotifier>> {
-    - String lastGesture
-    - DateTime lastGestureTime
+    - earableService: EarableService
+    - lastGesture: String
+    - lastGestureTime: DateTime
     + GestureViewModel()
-    + void onGestureDetected(String gesture)
-    + void resetGesture()
+    + onGestureDetected(String gesture): void
+    + resetGesture(): void
 }
 @enduml
