@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
-import 'package:open_wearable/apps/bablefish/view/widgets/button_primary.dart';
-import 'package:open_wearable/apps/bablefish/view/widgets/button_secondary.dart';
+import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/view_model/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
 import 'package:provider/provider.dart';
@@ -78,12 +77,14 @@ class _SessionsPageState extends State<SessionsPage> {
             if (isLoading)
               const CircularProgressIndicator()
             else
-              PrimaryButton(
+              CustomButton(
+                isPrimary: true,
                 onPressed: _createRoom,
                 text: 'Create Room',
               ),
             const SizedBox(height: 30),
-            SecondaryButton(
+            CustomButton(
+              isPrimary: false,
               onPressed: () {
                 //TODO: create Session
                 Navigator.push(

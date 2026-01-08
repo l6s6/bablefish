@@ -3,7 +3,7 @@ import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
 import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
-import 'package:open_wearable/apps/bablefish/view/widgets/button_secondary.dart';
+import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/view_model/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/view_model/settings_view_model.dart';
 import 'package:open_wearable/widgets/home_page.dart';
@@ -111,7 +111,8 @@ class _ConversationPageState extends State<ConversationPage> {
                     const SizedBox(height: 24),
                     const CircularProgressIndicator(),
                     const Spacer(),
-                    SecondaryButton(
+                    CustomButton(
+                      isPrimary: false,
                       onPressed: () {
                         Navigator.push(
                           context,

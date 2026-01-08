@@ -1,15 +1,63 @@
-// TODO add more cities to this list
-/// City names as RoomCodes to be used in the app.
+/// City names as RoomCodes, grouped by continent to ensure a 
+/// diverse and phonetically distinct set of identifiers.
 enum RoomCodes {
+  // --- Europe ---
+  amsterdam,
+  athens,
   berlin,
+  brussels,
+  budapest,
+  dublin,
   hamburg,
-  munich,
-  paris,
+  helsinki,
+  lisbon,
   london,
-  newyork,
-  tokyo,
-  washington,
-  moscow,
-  rome,
   madrid,
+  moscow,
+  munich,
+  oslo,
+  paris,
+  prague,
+  rome,
+  stockholm,
+  vienna,
+  warsaw,
+  zurich,
+
+  // --- Americas ---
+  buenosaires,
+  chicago,
+  havana,
+  lima,
+  losangeles,
+  mexicocity,
+  newyork,
+  rio,
+  santiago,
+  toronto,
+  washington,
+
+  // --- Asia ---
+  bangkok,
+  beijing,
+  dubai,
+  istanbul,
+  jakarta,
+  mumbai,
+  seoul,
+  shanghai,
+  singapore,
+  tokyo,
+
+  // --- Africa ---
+  cairo,
+  casablanca,
+  capetown,
+  lagos,
+  nairobi,
+
+  // --- Oceania ---
+  auckland,
+  melbourne,
+  sydney
 }

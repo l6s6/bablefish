@@ -1,0 +1,16 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+class AudioService {
+  - recorder: AudioRecorder
+  - isInitialized: bool
+  - noiseSuppressionEnabled: bool
+
+  + init(): Future<void>
+  + startRecording(path: String): Future<void>
+  + stopRecording(): Future<String?>
+  + setNoiseSuppression(enabled: bool): Future<void>
+  + isNoiseSuppressionEnabled(): bool
+  + dispose(): void
+}
+@enduml

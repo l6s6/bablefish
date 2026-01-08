@@ -1,8 +1,8 @@
 @startuml
 skinparam classAttributeIconSize 0
 class LTApiIds {
-    + String sessionId
-    + String streamId
+    - String sessionId
+    - String streamId
     + LTApiIds (String sessionId, String streamId)
 }
 @enduml
