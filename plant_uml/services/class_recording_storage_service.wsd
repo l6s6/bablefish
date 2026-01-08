@@ -1,0 +1,12 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+class RecordingStorageService {
+  {static} - recordingsKey: String
+
+  + loadRecordings(): Future<List<Recording>>
+  + saveRecordings(recordings: List<Recording>): Future<void>
+  + addRecording(newRecording: Recording): Future<void>
+  + deleteRecording(oldRecording: Recording): Future<void>
+}
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+class UserSettingsStorageService {
+  {static} - userSettingsKey: String
+  - uuid: Uuid
+
+  + saveUserSettings(user: User): Future<void>
+  + loadUserSettings(): Future<User>
+}
+@enduml

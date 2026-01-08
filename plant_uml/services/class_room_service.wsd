@@ -1,0 +1,12 @@
+@startuml
+skinparam classAttributeIconSize 0
+class RoomService {
+  - database: FirebaseDatabase
+  + createRoom(user: User): Future<RoomData?>
+  + joinRoom(user: User, roomCode: RoomCodes): Future<RoomData?>
+  + listenToRoom(roomCode: RoomCodes): Stream<RoomData?>
+  + leaveRoom(roomCode: RoomCodes, user: User): Future<void>
+  + getRoom(roomCode: RoomCodes): Future<RoomData?>
+  + deleteRoom(roomCode: RoomCodes): Future<void>
+}
+@enduml

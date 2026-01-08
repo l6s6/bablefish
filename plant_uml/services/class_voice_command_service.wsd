@@ -1,0 +1,15 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+class VoiceCommandService {
+  - engine: VoiceCommands
+  - isInitialized: bool
+  - isListening: bool
+
+  + init(): Future<void>
+  + listenOnce(): Future<String?>
+  + startListening(): Future<void>
+  + stopListening(): Future<void>
+  + dispose(): void
+}
+@enduml
