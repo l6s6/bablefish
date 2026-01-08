@@ -1,14 +1,14 @@
 @startuml
 skinparam classAttributeIconSize 0
 class RecordingViewModel<<ChangeNotifier>> {
-    - RecordingStorageService storageService
-    - List<Recording> recordings
+    - storageService : RecordingStorageService
+    - recordings : List<Recording> 
     + RecordingViewModel(RecordingStorageService storageService)
-    + Future<void> fetchRecordings()
-    + Future<void> addRecording(Recording recording)
-    + void toggleFavorites(String id)
-    + Future<void> renameRecording(String id, String newTitle)
-    + Future<void> deleteRecording(String id)
-    + Future<void> exportRecording(Recording recording)
+    + fetchRecordings() : Future<void>
+    + addRecording(Recording recording) : Future<void>
+    + toggleFavorites(String id) : void
+    + renameRecording(String id, String newTitle) : Future<void>
+    + deleteRecording(String id) : Future<void>
+    + exportRecording(Recording recording) : Future<void>
 }
 @enduml

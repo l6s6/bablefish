@@ -1,13 +1,12 @@
 @startuml
 skinparam classAttributeIconSize 0
 class TranslatorViewModel<<ChangeNotifier>> {
-    - String partialTranscript
-    - String finalTranscript
-    - bool isStreaming
-    + TranslatorViewModel()
-    + void startStreaming()
-    + void stopStreaming()
-    + void updatePartial(String text)
-    + void commitFinal(String text)
+    - partialTranscript : String
+    - finalTranscript : String
+    - isStreaming : bool
+    + startStreaming() : void
+    + stopStreaming() : void
+    + updatePartial(String text) : void
+    + commitFinal(String text) : void
 }
 @enduml
