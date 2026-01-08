@@ -2,7 +2,7 @@
 skinparam classAttributeIconSize 0
 
 class AudioService {
-  - recorder: AudioRecorder
+  - recorder: FlutterSoundRecorder
   - isInitialized: bool
   - noiseSuppressionEnabled: bool
 

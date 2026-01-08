@@ -1,12 +1,13 @@
 @startuml
 skinparam classAttributeIconSize 0
 class VoiceCommandViewModel<<ChangeNotifier>> {
-   - String lastCommand
-   - bool isListening
+   - voiceCommandService: VoiceCommandService
+   - lastCommand: String
+   - isListening: bool
    + VoiceCommandViewModel()
-   + void startListening()
-   + void stopListening()
-   + void onCommandRecognized(String command)
-   + void resetCommand()
+   + startListening(): void
+   + stopListening(): void
+   + onCommandRecognized(command: String): void
+   + resetCommand(): void
 }
 @enduml
