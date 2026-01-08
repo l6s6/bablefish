@@ -1,12 +1,12 @@
 @startuml
 skinparam classAttributeIconSize 0
 class Roomdata {
-    - User host
-    - User guest
-    - RoomCodes roomCode
-    - RoomStatus status
-    + RoomData(User host, User guest, RoomCodes roomCode)
-    + RoomData fromJSON(Map<String, dynamic> json)
-    + Map<String, dynamic> toJson()
+    - host: User
+    - guest: User
+    - roomCode: RoomCodes
+    - status: RoomStatus
+    + RoomData(host: User, guest: User, roomCode: RoomCodes)
+    + fromJSON(json: Map<String, dynamic>): RoomData
+    + toJson(): Map<String, dynamic>
 }   
 @enduml
