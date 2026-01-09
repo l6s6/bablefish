@@ -1,7 +1,7 @@
 @startuml
 skinparam classAttributeIconSize 0
 
-package "Model" {
+package "Paket Model" {
     package "Entities" {
         [User]
         [RoomData]
