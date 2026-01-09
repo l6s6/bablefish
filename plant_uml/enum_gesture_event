@@ -1,0 +1,9 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam packageStyle rect
+
+enum GestureEvent <<enumeration>> {
+  singleTap, doubleTap
+}
+@enduml
