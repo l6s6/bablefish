@@ -417,8 +417,11 @@ RoomService ..> RoomCodes
 RecordingStorageService ..> Recording
 UserSettingsStorageService ..> User
 
+VoiceCommandService --> EarableService
+VoiceCommandService --> AudioService
 GestureViewModel --> EarableService
 TranslatorViewModel --> EarableService
+TranslatorViewModel --> AudioService
 RecordingViewModel --> EarableService
 
 
