@@ -96,18 +96,18 @@ package "View Layer" <<View>> {
     
 
     ' --- VIEW INTERNE NAVIGATIONS STRUKTUR ---
-    BablefishView -down-> SessionsPage : verwaltet
-    BablefishView -down-> RecordingsListPage : verwaltet
+    BablefishView ..> SessionsPage : verwaltet
+    BablefishView ..> RecordingsListPage : verwaltet
 
-    SessionsPage -down-> JoinRoomPage : navigiert zu
-    SessionsPage -down-> ConversationPage : tritt bei
-    JoinRoomPage -right-> ConversationPage : tritt bei
-    ConversationPage -down-> ShareRoomPage : öffnet (Overlay)
+    SessionsPage ..> JoinRoomPage : navigiert zu
+    SessionsPage ..> ConversationPage : tritt bei
+    JoinRoomPage ..> ConversationPage : tritt bei
+    ConversationPage ..> ShareRoomPage : öffnet (Overlay)
 
-    RecordingsListPage -down-> RecordingPage : öffnet Selektion
+    RecordingsListPage ..> RecordingPage : öffnet Selektion
 
-    ConversationPage .right.> SettingsPage : öffnet
-    RecordingsListPage .down.> SettingsPage : öffnet
+    ConversationPage ..> SettingsPage : öffnet
+    RecordingsListPage ..> SettingsPage : öffnet
 
     SessionsPage ..> CustomButton : nutzt
     JoinRoomPage ..> CustomButton : nutzt
@@ -370,7 +370,7 @@ package "Services Layer" <<Services>> {
 ' ---- ATTRIBUTE CONNECTIONS (VARIABLES) ----
 
 ' View -> Model
-RecordingPage --> Recording : recording
+RecordingPage o--> Recording : recording
 SettingsPage --> Languages : selectedLanguage
 ShareRoomPage --> RoomCodes : roomCode
 
@@ -424,16 +424,9 @@ RoomService ..> RoomCodes
 RecordingStorageService ..> Recording
 UserSettingsStorageService ..> User
 
-' Layout Hints
-View -[hidden]down-> ViewModel
-ViewModel -[hidden]down-> Services
-Services -[hidden]right-> Model
+GestureViewModel --> EarableService
+TranslatorViewModel --> EarableService
+RecordingViewModel --> EarableService
 
-legend right
-  | Pfeil | Bedeutung |
-  | --> | **Assoziation**: Feste Verbindung (Klassenvariable) |
-  | ..> | **Abhängigkeit**: Vorübergehende Nutzung (z.B. Parameter) |
-  | <#Black>..|> | **Realisierung**: Implementierung eines Interface |
-endlegend
 
 @enduml
