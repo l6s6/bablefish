@@ -33,10 +33,6 @@ package "View Layer" <<View>> {
         + initState() : void
         + build(BuildContext context) : Widget
     }
-    note right of BablefishView
-       Verwaltet Tab-Navigation
-       zwischen Sessions & History
-    end note
 
     class SessionsPage <<StatefulWidget>>{
         + build(BuildContext context) : Widget
@@ -90,9 +86,6 @@ package "View Layer" <<View>> {
 
         + build(BuildContext context) : Widget
     }
-    note bottom of CustomButton
-       Wiederverwendbare UI-Komponente
-    end note
     
 
     ' --- VIEW INTERNE NAVIGATIONS STRUKTUR ---
