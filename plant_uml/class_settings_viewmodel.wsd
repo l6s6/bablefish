@@ -4,7 +4,7 @@ class SettingsViewModel<<ChangeNotifier>> {
     - UserSettingsStorageService storageService
     - User user
     + SettingsViewModel(UserSettingsStorageService storageService)
-    + Future<void> loadSettings()
-    + Future<void> updateSettings(User user)
+    + loadSettings() : Future<void> 
+    +  updateSettings(User user) : Future<void>
 }
 @enduml

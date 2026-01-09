@@ -1,0 +1,11 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam packageStyle rect
+
+enum RoomStatus {
+    waiting,
+    connected
+}
+
+@enduml

@@ -1,6 +1,6 @@
 @startuml
 skinparam classAttributeIconSize 0
-class Roomdata {
+class RoomData {
     - host: User
     - guest: User
     - roomCode: RoomCodes

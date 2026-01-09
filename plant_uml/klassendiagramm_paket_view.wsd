@@ -1,0 +1,304 @@
+@startuml
+skinparam classAttributeIconSize 0
+package View {
+    class BablefishView <<StatefulWidget>> { 
+        - controller : PlatformTabController
+        - tabs : List<Widget>
+        + initState() : void
+        + build(BuildContext context) : Widget
+    }
+
+    class ConversationPage <<StatefulWidget>> {    
+        + build(BuildContext context) :  Widget
+    }
+
+    class JoinRoomPage <<StatefulWidget>> {    
+        - manualController : TextEditingController
+        - cameraController : MobileScannerController
+        - isScanning : bool
+        - isLoading : bool
+        + dispose() : void
+        + build(BuildContext context) : Widget
+    }
+
+    class RecordingPage <<StatefulWidget>> {    
+        -recording : Recording
+        -audioPlayer : AudioPlayer
+        -isPlaying : bool
+        -currentPosition : Duration
+        -totalDuration : Duration
+
+        + build(BuildContext context) : Widget
+    }
+
+    class RecordingsListPage <<StatelessWidget>> {    
+        + build(BuildContext context) : Widget 
+    }
+
+    class SessionsPage <<StatefulWidget>>{
+        + build(BuildContext context) : Widget
+    }
+
+    class SettingsPage <<StatefulWidget>> {
+        -usernameController : TextEditingController
+        -selectedLanguage : Languages
+        -currentVolume : double
+        -userID : String
+        +initState() : void
+        +build(BuildContext context) : Widget
+    }
+
+    class ShareRoomPage <<StatefulWidget>> {
+        -roomCode : RoomCodes
+        +build(BuildContext context) : Widget
+    }
+
+    class CustomButton <<StatelessWidget>> {    
+        - onPressed : VoidCallback
+        - text : String
+        - isPrimary : bool
+
+        + build(BuildContext context) : Widget
+    }
+}
+
+package Model {
+    class LTApiIds {
+        - sessionId: String
+        - streamId: String
+        + LTApiIds(sessionId: String, streamId: String)
+    }
+
+    class Recording {
+        - title: String
+        - partnerName: String
+        - startTime: DateTime
+        - endTime: DateTime
+        - isFavorite: bool
+        - transcript: String
+        - audioFilePath: String
+        - id: String
+        + Recording(title: String, partnerName: String, startTime: DateTime, endTime: DateTime, \nisFavourite: bool, transcript: String, audioFilePath: String, id: String)
+        + copyWith(title: String, partnerName: String, startTime: DateTime, endTime: DateTime, \nisFavourite: bool, transcript: String, audioFilePath: String, id: String): Recording
+        + fromJSON(json: Map<String, dynamic>): Recording
+        + toJson(): Map<String, dynamic>
+    }
+
+    class User {
+        - userId: String
+        - username: String
+        - language: Languages
+        - ttsVolume: int
+        + User(userId: String, username: String, language: Languages, ttsVolume: int)
+        + fromJSON(json: Map<String, dynamic>): User
+        + toJson(): Map<String, dynamic>
+        + inital(String newUserId): User
+    }
+
+    class RoomData {
+        - host: User
+        - guest: User
+        - roomCode: RoomCodes
+        - status: RoomStatus
+        + RoomData(host: User, guest: User, roomCode: RoomCodes)
+        + fromJSON(json: Map<String, dynamic>): RoomData
+        + toJson(): Map<String, dynamic>
+    }   
+
+    enum Languages <<enumeration>> {
+    arabic, bengali, chinese, english, french,
+    german,  hindi,  italian,  japanese,  korean,
+    persian, polish, portuguese, russian, spanish,
+    thai, turkish, ukrainian, vietnamese
+    }
+
+    enum RoomCodes <<enumeration>> {
+    .. Europa ..
+    amsterdam, athens, berlin, brussels,
+    budapest, dublin, hamburg, helsinki,
+    lisbon, london, madrid, moscow,
+    munich, oslo, paris, prague,
+    rome, stockholm, vienna, warsaw, zurich,
+    .. Amerika ..
+    buenosaires, chicago, havana, lima,
+    losangeles, mexicocity, newyork, rio,
+    santiago, toronto, washington,
+    .. Asien ..
+    bangkok, beijing, dubai, istanbul,
+    jakarta, mumbai, seoul, shanghai,
+    singapore, tokyo
+    .. Afrika ..
+    cairo, casablanca, capetown, lagos, nairobi,
+    .. Ozeanien ..
+    auckland, melbourne, sydney
+    }
+
+    enum RoomStatus {
+        waiting,
+        connected
+    }
+}
+
+package ViewModel {
+    class RoomViewModel<<ChangeNotifier>> {
+        - roomService : RoomService
+        - audioService : AudioService
+        - recordingViewModel : RecordingViewModel
+        - currentUser : User
+        - currentRoom : RoomData
+        - isLoading : bool
+        + RoomViewModel(RoomService roomService, AudioService audioService, \nRecordingViewModel recordingViewModel)
+        + createRoom(User user, String hostSessionId) : Future<bool>
+        + joinRoom(String roomCode, User user) : Future<bool>
+        + leaveRoom(User user) : Future<void>
+    }
+
+    class RecordingViewModel<<ChangeNotifier>> {
+    - storageService : RecordingStorageService
+    - recordings : List<Recording> 
+    + RecordingViewModel(RecordingStorageService storageService)
+    + fetchRecordings() : Future<void>
+    + addRecording(Recording recording) : Future<void>
+    + toggleFavorites(String id) : void
+    + renameRecording(String id, String newTitle) : Future<void>
+    + deleteRecording(String id) : Future<void>
+    + exportRecording(Recording recording) : Future<void>
+}
+class SettingsViewModel<<ChangeNotifier>> {
+    - UserSettingsStorageService storageService
+    - User user
+    + SettingsViewModel(UserSettingsStorageService storageService)
+    + Future<void> loadSettings()
+    + Future<void> updateSettings(User user)
+}
+
+class ConversationViewModel<<ChangeNotifier>> {
+    - transcript : String
+    - isConnected : bool
+    - translatorViewModel: TranslatorViewModel
+    + startConversation() : void
+    + stopConversation() : void
+    + appendTranscript(String text) : void
+    + setConnected(bool value) : void
+}
+class TranslatorViewModel<<ChangeNotifier>> {
+    - ltConnection : LTConnection
+    - partialTranscript : String
+    - finalTranscript : String
+    - isStreaming : bool
+    + startStreaming() : void
+    + stopStreaming() : void
+    + updatePartial(String text) : void
+    + commitFinal(String text) : void
+}
+class GestureViewModel<<ChangeNotifier>> {
+    - String lastGesture
+    - DateTime lastGestureTime
+    + GestureViewModel()
+    + void onGestureDetected(String gesture)
+    + void resetGesture()
+}
+
+class VoiceCommandViewModel<<ChangeNotifier>> {
+   - voiceCommandService: VoiceCommandService
+   - lastCommand: String
+   - isListening: bool
+   + VoiceCommandViewModel()
+   + startListening(): void
+   + stopListening(): void
+   + onCommandRecognized(command: String): void
+   + resetCommand(): void
+}
+}
+
+package Services {
+    class SSEClient {
+  - sseHandler : SSEHandler
+  - url : String
+  - localhost : bool
+
+  + SSEClient(url : String, sseHandler : SSEHandler, localhost : bool)
+  + initSse() : void
+  + disconnect() : void
+}
+
+class DefaultEventHandler {
+  - sseHandler : SSEHandler
+
+  + onOpen() : void
+  + onClosed() : void
+  + onMessage(event : String, messageEvent : MessageEvent) : void
+  + onError(t : Object) : void
+}
+
+interface "EventHandler" <<external>> {
+  + onOpen() : void
+  + onClosed() : void
+  + onMessage(event : String, messageEvent : MessageEvent) : void
+  + onError(t : Object) : void
+}
+
+class "MessageEvent" <<external>>
+
+abstract class SSEHandler {
+  + onSSEConnectionOpened() : void
+  + onSSEConnectionClosed() : void
+  + onSSEEventReceived(event : String, messageEvent : MessageEvent) : void
+  + onSSEError(t : Object) : void
+}
+
+
+class LTConnection {
+  - url : String
+  - token : String
+  - httpClient : HttpClient
+  - localhost : bool
+
+  - sessionId : String
+  - streamId : String
+
+  - bufferSize : int
+  - audioRecord : AudioRecord
+
+  - sseClient : SSEClient
+
+  - keepSending : bool
+  - paused : bool
+
+  - msgList : LTMessageList
+  - context : Context
+
+  + getFullConv() : String
+  + getLastBotMsg() : LTMessage
+  + pauseAudio() : void
+  + unpauseAudio() : void
+  + endSession() : void
+  + runSessionWithPrompt(systemPrompt : String) : void
+}
+
+note right of LTConnection
+Placeholder Typen:
+- HttpClient
+- AudioRecord
+- Context
+- LTMessageList
+- LTMessage
+end note
+
+
+class SSEClient
+
+
+
+LTConnection --> SSEClient
+
+
+
+SSEClient --> DefaultEventHandler : benutzt
+DefaultEventHandler ..|> EventHandler
+DefaultEventHandler --> SSEHandler : leitet weiter an
+EventHandler ..> MessageEvent : Parameter
+DefaultEventHandler ..> MessageEvent : Parameter
+}
+
+@enduml

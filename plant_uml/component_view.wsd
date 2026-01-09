@@ -1,50 +1,69 @@
-@startuml 
+@startuml
 skinparam componentStyle uml2
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 50
 
 package "Paket View" {
     
+    ' Zentraler Einstiegspunkt oben
     [BablefishView] <<Entry Point>> as Main
     
-    package "Session Management UI" {
+    note right of Main
+      Verwaltet Tab-Navigation
+      zwischen Sessions & History
+    end note
+
+    ' Horizontale Anordnung der Hauptbereiche
+    package "Session Management UI" as SessionPkg {
+        [SessionsPage] as Sess
         [ConversationPage] as Conv
         [JoinRoomPage] as Join
         [ShareRoomPage] as Share
     }
     
-    package "Recordings & History UI" {
+    package "Recordings & History UI" as HistoryPkg  {
         [RecordingListPage] as RecList
         [RecordingPage] as RecDetail
     }
     
-    package "Common & Settings" {
+    package "Common & Settings" as CommonPkg  {
         [SettingsPage] as Settings
-        [CustomButton] as Button
+        [CustomButton] as Button 
     }
 }
 
-' Hierarchie und Navigation
-Main --> Conv : verwaltet
-Main --> RecList : verwaltet
+' --- Navigation & Logik ---
+' Tab-Navigation
+Main -down-> Sess : verwaltet
+Main -down-> RecList : verwaltet
 
-Conv --> Share : öffnet (Overlay)
-Conv --> Join : navigiert zu (Gast-Modus)
-Conv --> Settings : öffnet Einstellungen
-RecList --> Settings : öffnet Einstellungen
+' Session Flow (Linearer von links nach rechts)
+Sess -right-> Conv : tritt bei
+Sess -down-> Join : navigiert zu
+Join -right-> Conv : tritt bei
+Conv -down-> Share : öffnet (Overlay)
 
-RecList --> RecDetail : öffnet Selektion
+' History Flow
+RecList -down-> RecDetail : öffnet Selektion
 
-' Nutzung der Common Components
-Join --> Button : nutzt
-Settings --> Button : nutzt
-RecDetail --> Button : nutzt
+' Querverweise zu Einstellungen
+Conv -right-> Settings : öffnet
+RecList -right-> Settings : öffnet
 
-note right of Main
-  Verwaltet Tab-Navigation
-  zwischen Session & History
-end note
-
+' --- Komponenten-Nutzung (Klar strukturiert nach unten) ---
 note bottom of Button
   Wiederverwendbare UI-Komponente
 end note
+
+' Versteckte Hilfslinien für das Layout (um Wellen zu vermeiden)
+Sess -[hidden]down- Join
+RecList -[hidden]down- RecDetail
+
+' Button-Nutzung zusammengefasst
+Button <-up- Join
+Button <-up- Conv
+Button <-up- Sess
+Button <-up- Settings
 
 @enduml

@@ -1,11 +1,439 @@
 @startuml
+skinparam linetype ortho
+skinparam nodesep 80
+skinparam ranksep 80
 skinparam classAttributeIconSize 0
-package View {
-    class BablefishView <<StatefulWidget>> {    
-        -List<String> _titles
-        -PlatformTabController _controller
-        -List<Widget> _tabs
-        -List<BottomNavigationBarItem> _items(BuildContext context)
+skinparam shadow false
+skinparam handwritten false
+
+' Farbschema
+skinparam package {
+    BackgroundColor<<View>> AliceBlue
+    BackgroundColor<<Model>> LightYellow
+    BackgroundColor<<ViewModel>> Honeydew
+    BackgroundColor<<Services>> LavenderBlush
+}
+
+skinparam class {
+    BackgroundColor White
+    ArrowColor DimGray
+    BorderColor DarkSlateGray
+}
+
+skinparam note {
+    BackgroundColor LightGoldenRodYellow
+    BorderColor Gray
+}
+
+package "View Layer" <<View>> {
+    
+    class BablefishView <<StatefulWidget>> { 
+        - controller : PlatformTabController
+        - tabs : List<Widget>
+        + initState() : void
+        + build(BuildContext context) : Widget
+    }
+    note right of BablefishView
+       Verwaltet Tab-Navigation
+       zwischen Sessions & History
+    end note
+
+    class SessionsPage <<StatefulWidget>>{
+        + build(BuildContext context) : Widget
+    }
+
+    class JoinRoomPage <<StatefulWidget>> {    
+        - manualController : TextEditingController
+        - cameraController : MobileScannerController
+        - isScanning : bool
+        - isLoading : bool
+        + dispose() : void
+        + build(BuildContext context) : Widget
+    }
+
+    class ConversationPage <<StatefulWidget>> {    
+        + build(BuildContext context) :  Widget
+    }
+
+    class ShareRoomPage <<StatefulWidget>> {
+        ' roomCode entfernt -> Pfeil
+        + build(BuildContext context) : Widget
+    }
+
+    class RecordingsListPage <<StatelessWidget>> {    
+        + build(BuildContext context) : Widget 
+    }
+
+    class RecordingPage <<StatefulWidget>> {    
+        ' recording entfernt -> Pfeil
+        - audioPlayer : AudioPlayer
+        - isPlaying : bool
+        - currentPosition : Duration
+        - totalDuration : Duration
+
+        + build(BuildContext context) : Widget
+    }
+
+    class SettingsPage <<StatefulWidget>> {
+        - usernameController : TextEditingController
+        ' selectedLanguage entfernt -> Pfeil
+        - currentVolume : double
+        - userID : String
+        + initState() : void
+        + build(BuildContext context) : Widget
+    }
+
+    class CustomButton <<StatelessWidget>> {    
+        - onPressed : VoidCallback
+        - text : String
+        - isPrimary : bool
+
+        + build(BuildContext context) : Widget
+    }
+    note bottom of CustomButton
+       Wiederverwendbare UI-Komponente
+    end note
+    
+
+    ' --- VIEW INTERNE NAVIGATIONS STRUKTUR ---
+    BablefishView -down-> SessionsPage : verwaltet
+    BablefishView -down-> RecordingsListPage : verwaltet
+
+    SessionsPage -down-> JoinRoomPage : navigiert zu
+    SessionsPage -down-> ConversationPage : tritt bei
+    JoinRoomPage -right-> ConversationPage : tritt bei
+    ConversationPage -down-> ShareRoomPage : öffnet (Overlay)
+
+    RecordingsListPage -down-> RecordingPage : öffnet Selektion
+
+    ConversationPage .right.> SettingsPage : öffnet
+    RecordingsListPage .down.> SettingsPage : öffnet
+
+    SessionsPage ..> CustomButton : nutzt
+    JoinRoomPage ..> CustomButton : nutzt
+    ConversationPage ..> CustomButton : nutzt
+    SettingsPage ..> CustomButton : nutzt
+}
+
+package "ViewModel Layer" <<ViewModel>> {
+    class RoomViewModel<<ChangeNotifier>> {
+        ' Services & User/RoomData entfernt -> Pfeile
+        - isLoading : bool
+        + createRoom(User user, String hostSessionId) : Future<bool>
+        + joinRoom(String roomCode, User user) : Future<bool>
+        + leaveRoom(User user) : Future<void>
+    }
+
+    class RecordingViewModel<<ChangeNotifier>> {
+        ' storageService & recordings entfernt -> Pfeile
+        + fetchRecordings() : Future<void>
+        + addRecording(Recording recording) : Future<void>
+        + toggleFavorites(String id) : void
+        + renameRecording(String id, String newTitle) : Future<void>
+        + deleteRecording(String id) : Future<void>
+        + exportRecording(Recording recording) : Future<void>
+    }
+    
+    class SettingsViewModel<<ChangeNotifier>> {
+        ' storageService & user entfernt -> Pfeile
+        +  loadSettings() : Future<void>
+        + updateSettings(User user) : Future<void> 
+    }
+
+    class ConversationViewModel<<ChangeNotifier>> {
+        - transcript : String
+        - isConnected : bool
+        ' translatorViewModel entfernt -> Pfeil
+        + startConversation() : void
+        + stopConversation() : void
+        + appendTranscript(String text) : void
+        + setConnected(bool value) : void
+    }
+    
+    class TranslatorViewModel<<ChangeNotifier>> {
+        ' ltConnection entfernt -> Pfeil
+        - partialTranscript : String
+        - finalTranscript : String
+        - isStreaming : bool
+        + startStreaming() : void
+        + stopStreaming() : void
+        + updatePartial(String text) : void
+        + commitFinal(String text) : void
+    }
+    
+    class GestureViewModel<<ChangeNotifier>> {
+        - String lastGesture
+        - DateTime lastGestureTime
+        + void onGestureDetected(String gesture)
+        + void resetGesture()
+    }
+
+    class VoiceCommandViewModel<<ChangeNotifier>> {
+       ' voiceCommandService entfernt -> Pfeil
+       - lastCommand: String
+       - isListening: bool
+       + startListening(): void
+       + stopListening(): void
+       + onCommandRecognized(command: String): void
+       + resetCommand(): void
     }
 }
+
+package "Model Layer" <<Model>> {
+    class Recording {
+        - title: String
+        - partnerName: String
+        - startTime: DateTime
+        - endTime: DateTime
+        - isFavorite: bool
+        - transcript: String
+        - audioFilePath: String
+        - id: String
+        + copyWith(...): Recording
+        + fromJSON(json: Map<String, dynamic>): Recording
+        + toJson(): Map<String, dynamic>
+    }
+
+    class User {
+        - userId: String
+        - username: String
+        ' language entfernt -> Pfeil
+        - ttsVolume: int
+        + fromJSON(json: Map<String, dynamic>): User
+        + toJson(): Map<String, dynamic>
+        + inital(String newUserId): User
+    }
+
+    class RoomData {
+        ' host, guest, roomCode, status entfernt -> Pfeile
+        + fromJSON(json: Map<String, dynamic>): RoomData
+        + toJson(): Map<String, dynamic>
+    }   
+
+    enum Languages <<enumeration>> {
+        arabic, bengali, chinese, english, french,
+        german,  hindi,  italian,  japanese,  korean,
+        persian, polish, portuguese, russian, spanish,
+        thai, turkish, ukrainian, vietnamese
+    }
+
+    enum RoomCodes <<enumeration>> {
+        .. Europa ..
+        amsterdam, berlin, london, paris, rome...
+        .. Amerika ..
+        newyork, toronto, washington...
+        .. Asien ..
+        tokyo, beijing, seoul...
+        .. Andere ..
+        cairo, sydney...
+    }
+
+    enum RoomStatus {
+        waiting,
+        connected
+    }
+}
+
+package "Services Layer" <<Services>> {
+    class SSEClient {
+        ' sseHandler entfernt -> Pfeil
+        - url : String
+        - localhost : bool
+
+        + SSEClient(url : String, sseHandler : SSEHandler, localhost : bool)
+        + initSse() : void
+        + disconnect() : void
+    }
+
+    class DefaultEventHandler {
+        ' sseHandler entfernt -> Pfeil
+
+        + onOpen() : void
+        + onClosed() : void
+        + onMessage(event : String, messageEvent : MessageEvent) : void
+        + onError(t : Object) : void
+    }
+
+    interface "EventHandler" <<external>> {
+        + onOpen() : void
+        + onClosed() : void
+        + onMessage(event : String, messageEvent : MessageEvent) : void
+        + onError(t : Object) : void
+    }
+
+    class "MessageEvent" <<external>>
+
+    abstract class SSEHandler {
+        + onSSEConnectionOpened() : void
+        + onSSEConnectionClosed() : void
+        + onSSEEventReceived(event : String, messageEvent : MessageEvent) : void
+        + onSSEError(t : Object) : void
+    }
+
+
+    class LTConnection {
+        - url : String
+        - token : String
+        - httpClient : HttpClient
+        - localhost : bool
+
+        - sessionId : String
+        - streamId : String
+
+        - bufferSize : int
+        - audioRecord : AudioRecord
+
+        ' sseClient entfernt -> Pfeil
+
+        - keepSending : bool
+        - paused : bool
+
+        - msgList : LTMessageList
+        - context : Context
+
+        + getFullConv() : String
+        + getLastBotMsg() : LTMessage
+        + pauseAudio() : void
+        + unpauseAudio() : void
+        + endSession() : void
+        + runSessionWithPrompt(systemPrompt : String) : void
+    }
+
+    class RoomService {
+        - database: FirebaseDatabase
+        + createRoom(user: User): Future<RoomData?>
+        + joinRoom(user: User, roomCode: RoomCodes): Future<RoomData?>
+        + listenToRoom(roomCode: RoomCodes): Stream<RoomData?>
+        + leaveRoom(roomCode: RoomCodes, user: User): Future<void>
+        + getRoom(roomCode: RoomCodes): Future<RoomData?>
+        + deleteRoom(roomCode: RoomCodes): Future<void>
+    }
+
+    class RecordingStorageService {
+        - recordingsKey: String
+
+        + loadRecordings(): Future<List<Recording>>
+        + saveRecordings(recordings: List<Recording>): Future<void>
+        + addRecording(newRecording: Recording): Future<void>
+        + deleteRecording(oldRecording: Recording): Future<void>
+    }
+
+    class UserSettingsStorageService {
+        - userSettingsKey: String
+        - uuid: Uuid
+
+        + saveUserSettings(user: User): Future<void>
+        + loadUserSettings(): Future<User>
+    }
+
+    class AudioService {
+        - recorder: FlutterSoundRecorder
+        - isInitialized: bool
+        - noiseSuppressionEnabled: bool
+
+        + init(): Future<void>
+        + startRecording(path: String): Future<void>
+        + stopRecording(): Future<String?>
+        + setNoiseSuppression(enabled: bool): Future<void>
+        + isNoiseSuppressionEnabled(): bool
+        + dispose(): void
+    }
+
+
+    class VoiceCommandService {
+        - engine: VoiceCommands
+        - isInitialized: bool
+        - isListening: bool
+
+        + init(): Future<void>
+        + listenOnce(): Future<String?>
+        + startListening(): Future<void>
+        + stopListening(): Future<void>
+        + dispose(): void
+    }
+
+    class EarableService {
+        - openEarable: OpenEarable
+        - buttonStateStream: Stream<int>
+        - sensorStream: Stream
+        - isMicStreaming: bool
+
+        + listenToButtonStates(): Stream<int>
+        + listenToSensors(): Stream
+
+        + startMicStream(): Future<void>
+        + stopMicStream(): Future<void>
+        + listenToMic(): Stream
+    }
+}
+
+' ---- ATTRIBUTE CONNECTIONS (VARIABLES) ----
+
+' View -> Model
+RecordingPage --> Recording : recording
+SettingsPage --> Languages : selectedLanguage
+ShareRoomPage --> RoomCodes : roomCode
+
+' View -> ViewModel (implizit in Architektur, hier explizit wenn Attribut existieren würde)
+' In deinem Code waren keine expliziten ViewModel Attribute in der View definiert, 
+' außer Dependency Injection im Constructor. Hier Verbindungen der Logik:
+SessionsPage ..> RoomViewModel
+JoinRoomPage ..> RoomViewModel
+ConversationPage ..> ConversationViewModel
+SettingsPage ..> SettingsViewModel
+RecordingPage ..> RecordingViewModel
+RecordingsListPage ..> RecordingViewModel
+
+' ViewModel Internal & -> Service/Model
+RoomViewModel --> RoomService : roomService
+RoomViewModel --> AudioService : audioService
+RoomViewModel --> RecordingViewModel : recordingViewModel
+RoomViewModel --> User : currentUser
+RoomViewModel --> RoomData : currentRoom
+
+RecordingViewModel --> RecordingStorageService : storageService
+RecordingViewModel o--> Recording : recordings
+
+SettingsViewModel --> UserSettingsStorageService : storageService
+SettingsViewModel --> User : user
+
+ConversationViewModel --> TranslatorViewModel : translatorViewModel
+TranslatorViewModel --> LTConnection : ltConnection
+
+VoiceCommandViewModel --> VoiceCommandService : voiceCommandService
+
+' Model Internal
+User --> Languages : language
+RoomData --> User : host
+RoomData --> User : guest
+RoomData --> RoomCodes : roomCode
+RoomData --> RoomStatus : status
+
+' Service Internal
+LTConnection --> SSEClient : sseClient
+SSEClient --> SSEHandler : sseHandler
+DefaultEventHandler --> SSEHandler : sseHandler
+DefaultEventHandler ..|> EventHandler
+DefaultEventHandler ..> MessageEvent
+EventHandler ..> MessageEvent
+
+' Service Usage of Model (Dependencies)
+RoomService ..> User
+RoomService ..> RoomData
+RoomService ..> RoomCodes
+RecordingStorageService ..> Recording
+UserSettingsStorageService ..> User
+
+' Layout Hints
+View -[hidden]down-> ViewModel
+ViewModel -[hidden]down-> Services
+Services -[hidden]right-> Model
+
+legend right
+  | Pfeil | Bedeutung |
+  | --> | **Assoziation**: Feste Verbindung (Klassenvariable) |
+  | ..> | **Abhängigkeit**: Vorübergehende Nutzung (z.B. Parameter) |
+  | <#Black>..|> | **Realisierung**: Implementierung eines Interface |
+endlegend
+
 @enduml

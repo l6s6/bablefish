@@ -13,7 +13,6 @@ package "Paket Model" {
         [RoomCodes]<<enumeration>>
         [RoomStatus]<<enumeration>>
     }
-    [LTApiIds]
     [User] --> [Languages] : nutzt
     [RoomData] --> [RoomStatus] : nutzt
     [RoomData] --> [RoomCodes] : nutzt
