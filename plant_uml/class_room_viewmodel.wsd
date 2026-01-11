@@ -2,7 +2,6 @@
 skinparam classAttributeIconSize 0
 class RoomViewModel<<ChangeNotifier>> {
     - roomService : RoomService
-    - audioService : AudioService
     - recordingViewModel : RecordingViewModel
     - currentUser : User
     - currentRoom : RoomData

@@ -3,7 +3,7 @@ skinparam classAttributeIconSize 0
 class SettingsViewModel<<ChangeNotifier>> {
     - UserSettingsStorageService storageService
     - User user
-    + SettingsViewModel(UserSettingsStorageService storageService)
+    + SettingsViewModel(user: User, UserSettingsStorageService storageService)
     + loadSettings() : Future<void> 
     +  updateSettings(User user) : Future<void>
 }

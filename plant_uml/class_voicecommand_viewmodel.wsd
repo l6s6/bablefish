@@ -2,9 +2,11 @@
 skinparam classAttributeIconSize 0
 class VoiceCommandViewModel<<ChangeNotifier>> {
    - voiceCommandService: VoiceCommandService
+   - earableService: EarableService
+   - audioService: AudioService
    - lastCommand: String
    - isListening: bool
-   + VoiceCommandViewModel()
+   + VoiceCommandViewModel(voiceCommandService: VoiceCommandService, earableService: EarableService, audioService: AudioService)
    + startListening(): void
    + stopListening(): void
    + onCommandRecognized(command: String): void
