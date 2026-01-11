@@ -1,10 +1,10 @@
-@startuml Architecture_Overview
-
+@startuml 
 
 node "Smartphone (Android)" <<Device>> {
-    package "Bablefish App (Flutter)"{
+    package "Bablefish App (Flutter)" {
         [View] <<UI>>
         [ViewModel] <<Logic>>
+        [Service Layer] <<Infrastructure>>
         [Model] <<Data>>
     }
 }
@@ -21,12 +21,19 @@ node "Hardware" {
     [OpenEarable] <<Peripheral>>
 }
 
-' Verbindungen
-[View] -right-> [ViewModel]
-[ViewModel] -left-> [View]
-[ViewModel] -right-> [Model]
-[Model] -left-> [ViewModel]
-[ViewModel] --down-> [KIT Lecture Translator] : <<HTTPS>>
-[ViewModel] --down-> [Firebase] : <<HTTPS>>
-[OpenEarable] <-> [ViewModel] : <<BLE>>
+' Interne Kommunikation
+[View] <-> [ViewModel] : observe / notify
+[ViewModel] -right-> [Model] : manages
+[ViewModel] -down-> [Service Layer] : uses
+[Service Layer] -up-> [Model] : creates/updates
+
+' Externe Kommunikation (nur über Services!)
+[Service Layer] --down-> [KIT Lecture Translator] : <<HTTPS/SSE>>
+[Service Layer] --down-> [Firebase] : <<HTTPS/Realtime>>
+[Service Layer] <-> [OpenEarable] : <<BLE>>
+
+note right of [Service Layer]
+  Kapselt APIs & Hardware-Details.
+end note
+
 @enduml

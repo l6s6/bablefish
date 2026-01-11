@@ -1,27 +1,34 @@
-@startuml 
-skinparam componentStyle uml2
+@startuml Bablefish_Package_Symmetry
 skinparam packageStyle rect
 skinparam linetype ortho
 
-package "View Layer" as VIEWS 
+package "View Layer" as VIEWS #FFE7E7
 note right of VIEWS : UI Widgets & Navigation
 
-package "ViewModel Layer" as VMS
+package "ViewModel Layer" as VMS #E7F2FF
 note right of VMS : State Management & UI-Logik
 
-package "Service Layer" as SERVICES 
+package "Service Layer" as SERVICES #F2FFE7
 note right of SERVICES : APIs, Firebase & Hardware-Abstraktion
 
-package "Model Layer" as MODELS 
+package "Model Layer" as MODELS #FFF9E7
 note right of MODELS : Datenstrukturen & Entities
 
-' Abhängigkeiten (Dependencies)
-VIEWS ..> VMS : observes
-VMS ..> SERVICES : uses
-VMS ..> MODELS : uses
-SERVICES ..> MODELS : manages/creates
+' --- Abhängigkeiten entsprechend dem Verteilungsdiagramm ---
 
-' Layout-Stabilisierung
+' 1. View beobachtet ViewModel (Reaktivität)
+VIEWS ..> VMS : observes
+
+' 2. ViewModel nutzt Services zur Datenbeschaffung
+VMS ..> SERVICES : uses
+
+' 3. ViewModel verwaltet den App-Status (Models)
+VMS ..> MODELS : manages
+
+' 4. Services erzeugen/aktualisieren fachliche Daten
+SERVICES ..> MODELS : creates/updates
+
+' Layout-Stabilisierung (vertikale Ausrichtung)
 VIEWS -[hidden]down- VMS
 VMS -[hidden]down- SERVICES
 SERVICES -[hidden]down- MODELS
