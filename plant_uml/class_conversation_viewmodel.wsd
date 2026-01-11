@@ -4,7 +4,7 @@ class ConversationViewModel<<ChangeNotifier>> {
     - transcript : String
     - isConnected : bool
     - translatorViewModel: TranslatorViewModel
-    + ConversationViewModel(translatorViewModel: TranslatorViewModel)
+    + ConversationViewModel(TranslatorViewModel translatorViewModel)
     + startConversation() : void
     + stopConversation() : void
     + appendTranscript(String text) : void

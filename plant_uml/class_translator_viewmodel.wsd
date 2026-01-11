@@ -7,7 +7,7 @@ class TranslatorViewModel<<ChangeNotifier>> {
     - partialTranscript : String
     - finalTranscript : String
     - isStreaming : bool
-    + TranslatorViewModel(ltConnection: LTConnection, \nearableService: EarableService, audioService: AudioService)
+    + TranslatorViewModel(LTConnection ltConnection, \n EarableService earableService, AudioService audioService)
     + startStreaming() : void
     + stopStreaming() : void
     + updatePartial(String text) : void

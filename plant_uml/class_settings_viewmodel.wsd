@@ -3,8 +3,8 @@ skinparam classAttributeIconSize 0
 class SettingsViewModel<<ChangeNotifier>> {
     - storageService : UserSettingsStorageService
     - user : User
-    + SettingsViewModel(storageService: UserSettingsStorageService)
+    + SettingsViewModel(User user, UserSettingsStorageService storageService)
     + loadSettings() : Future<void> 
-    +  updateSettings(user: User) : Future<void>
+    + updateSettings(User user) : Future<void>
 }
 @enduml

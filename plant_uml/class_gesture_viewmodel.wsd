@@ -4,7 +4,7 @@ class GestureViewModel<<ChangeNotifier>> {
     - earableService: EarableService
     - lastGesture: String
     - lastGestureTime: DateTime
-    + GestureViewModel(earableService: EarableService)
+    + GestureViewModel(EarableService earableService)
     + onGestureDetected(String gesture): void
     + resetGesture(): void
 }

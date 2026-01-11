@@ -5,7 +5,7 @@ class RecordingViewModel <<ChangeNotifier>>{
     - earableService: EarableService
     - audioService: AudioService
     - recordings: List<Recording>
-    + RecordingViewModel(storageService: RecordingStorageService, \nearableService: EarableService, audioService: AudioService)
+    + RecordingViewModel(RecordingStorageService storageService, \n EarableService earableService, AudioService audioService)
     + fetchRecordings(): Future<void>
     + addRecording(Recording recording): Future<void>
     + renameRecording(String id, String newTitle): Future<void>

@@ -6,10 +6,10 @@ class VoiceCommandViewModel<<ChangeNotifier>> {
    - audioService: AudioService
    - lastCommand: String
    - isListening: bool
-   + VoiceCommandViewModel(voiceCommandService: VoiceCommandService, earableService: EarableService, audioService: AudioService)
+   + VoiceCommandViewModel(VoiceCommandService voiceCommandService, \n EarableService earableService, AudioService audioService)
    + startListening(): void
    + stopListening(): void
-   + onCommandRecognized(command: String): void
+   + onCommandRecognized(String command): void
    + resetCommand(): void
 }
 @enduml
