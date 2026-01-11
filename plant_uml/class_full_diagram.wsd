@@ -230,10 +230,10 @@ package "Model Layer" <<Model>> {
 package "Services Layer" <<Services>> {
     class SSEClient {
         ' sseHandler entfernt -> Pfeil
+        - eventSourceSse: EventSource
         - url : String
         - localhost : bool
 
-        + SSEClient(url : String, sseHandler : SSEHandler, localhost : bool)
         + initSse() : void
         + disconnect() : void
     }
