@@ -6,7 +6,7 @@ class RoomViewModel<<ChangeNotifier>> {
     - currentUser : User
     - currentRoom : RoomData
     - isLoading : bool
-    + RoomViewModel(RoomService roomService, AudioService audioService, \nRecordingViewModel recordingViewModel)
+    + RoomViewModel(RoomService roomService, RecordingViewModel recordingViewModel)
     + createRoom(User user, String hostSessionId) : Future<bool>
     + joinRoom(String roomCode, User user) : Future<bool>
     + leaveRoom(User user) : Future<void>

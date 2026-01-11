@@ -31,11 +31,11 @@ package "View Layer" <<View>> {
         - controller : PlatformTabController
         - tabs : List<Widget>
         + initState() : void
-        + build(BuildContext context) : Widget
+        + build(context: BuildContext) : Widget
     }
 
     class SessionsPage <<StatefulWidget>>{
-        + build(BuildContext context) : Widget
+        + build(context: BuildContext) : Widget
     }
 
     class JoinRoomPage <<StatefulWidget>> {    
@@ -44,20 +44,20 @@ package "View Layer" <<View>> {
         - isScanning : bool
         - isLoading : bool
         + dispose() : void
-        + build(BuildContext context) : Widget
+        + build(context: BuildContext) : Widget
     }
 
     class ConversationPage <<StatefulWidget>> {    
-        + build(BuildContext context) :  Widget
+        + build(context: BuildContext) :  Widget
     }
 
     class ShareRoomPage <<StatefulWidget>> {
         ' roomCode entfernt -> Pfeil
-        + build(BuildContext context) : Widget
+        + build(context: BuildContext) : Widget
     }
 
     class RecordingsListPage <<StatelessWidget>> {    
-        + build(BuildContext context) : Widget 
+        + build(context: BuildContext) : Widget 
     }
 
     class RecordingPage <<StatefulWidget>> {    
@@ -67,7 +67,7 @@ package "View Layer" <<View>> {
         - currentPosition : Duration
         - totalDuration : Duration
 
-        + build(BuildContext context) : Widget
+        + build(context: BuildContext) : Widget
     }
 
     class SettingsPage <<StatefulWidget>> {
@@ -76,7 +76,7 @@ package "View Layer" <<View>> {
         - currentVolume : double
         - userID : String
         + initState() : void
-        + build(BuildContext context) : Widget
+        + build(context: BuildContext) : Widget
     }
 
     class CustomButton <<StatelessWidget>> {    
@@ -84,7 +84,7 @@ package "View Layer" <<View>> {
         - text : String
         - isPrimary : bool
 
-        + build(BuildContext context) : Widget
+        + build(context: BuildContext) : Widget
     }
     
 
@@ -112,25 +112,25 @@ package "ViewModel Layer" <<ViewModel>> {
     class RoomViewModel<<ChangeNotifier>> {
         ' Services & User/RoomData entfernt -> Pfeile
         - isLoading : bool
-        + createRoom(User user, String hostSessionId) : Future<bool>
-        + joinRoom(String roomCode, User user) : Future<bool>
-        + leaveRoom(User user) : Future<void>
+        + createRoom(user: User, hostSessionId: String) : Future<bool>
+        + joinRoom(roomCode: String, user: User) : Future<bool>
+        + leaveRoom(user: User) : Future<void>
     }
 
     class RecordingViewModel<<ChangeNotifier>> {
         ' storageService & recordings entfernt -> Pfeile
         + fetchRecordings() : Future<void>
-        + addRecording(Recording recording) : Future<void>
-        + toggleFavorites(String id) : void
-        + renameRecording(String id, String newTitle) : Future<void>
-        + deleteRecording(String id) : Future<void>
-        + exportRecording(Recording recording) : Future<void>
+        + addRecording(recording: Recording) : Future<void>
+        + toggleFavorites(id: String) : void
+        + renameRecording(id: String, newTitle: String) : Future<void>
+        + deleteRecording(id: String) : Future<void>
+        + exportRecording(recording: Recording) : Future<void>
     }
     
     class SettingsViewModel<<ChangeNotifier>> {
         ' storageService & user entfernt -> Pfeile
         +  loadSettings() : Future<void>
-        + updateSettings(User user) : Future<void> 
+        + updateSettings(user: User) : Future<void> 
     }
 
     class ConversationViewModel<<ChangeNotifier>> {
@@ -139,8 +139,8 @@ package "ViewModel Layer" <<ViewModel>> {
         ' translatorViewModel entfernt -> Pfeil
         + startConversation() : void
         + stopConversation() : void
-        + appendTranscript(String text) : void
-        + setConnected(bool value) : void
+        + appendTranscript(text: String) : void
+        + setConnected(value: bool) : void
     }
     
     class TranslatorViewModel<<ChangeNotifier>> {
@@ -150,15 +150,15 @@ package "ViewModel Layer" <<ViewModel>> {
         - isStreaming : bool
         + startStreaming() : void
         + stopStreaming() : void
-        + updatePartial(String text) : void
-        + commitFinal(String text) : void
+        + updatePartial(text: String) : void
+        + commitFinal(text: String) : void
     }
     
     class GestureViewModel<<ChangeNotifier>> {
-        - String lastGesture
-        - DateTime lastGestureTime
-        + void onGestureDetected(String gesture)
-        + void resetGesture()
+        - lastGesture: String
+        - lastGestureTime: DateTime
+        + onGestureDetected(gesture: String): void
+        + resetGesture(): void
     }
 
     class VoiceCommandViewModel<<ChangeNotifier>> {
@@ -194,7 +194,7 @@ package "Model Layer" <<Model>> {
         - ttsVolume: int
         + fromJSON(json: Map<String, dynamic>): User
         + toJson(): Map<String, dynamic>
-        + inital(String newUserId): User
+        + inital(newUserId: String): User
     }
 
     class RoomData {
@@ -292,6 +292,22 @@ package "Services Layer" <<Services>> {
         + runSessionWithPrompt(systemPrompt : String) : void
     }
 
+    class LTMessage {
+        - message: JSONObject
+        + toString(): String
+    }
+
+    class LTMessageList {
+        - msgList: LinkedList<LTMessage>
+        - maxSize: int
+        - hasNewMsg: boolean
+
+        + add(message: JSONObject): void
+        + toString(): String
+        + hasNewMsg(): boolean
+        + getNewestMsg(): LTMessage 
+    }
+
     class RoomService {
         - database: FirebaseDatabase
         + createRoom(user: User): Future<RoomData?>
@@ -379,21 +395,29 @@ RecordingsListPage ..> RecordingViewModel
 
 ' ViewModel Internal & -> Service/Model
 RoomViewModel --> RoomService : roomService
-RoomViewModel --> AudioService : audioService
 RoomViewModel --> RecordingViewModel : recordingViewModel
 RoomViewModel --> User : currentUser
 RoomViewModel --> RoomData : currentRoom
 
 RecordingViewModel --> RecordingStorageService : storageService
 RecordingViewModel o--> Recording : recordings
+RecordingViewModel --> EarableService : earableService
+RecordingViewModel --> AudioService : audioService
 
 SettingsViewModel --> UserSettingsStorageService : storageService
 SettingsViewModel --> User : user
 
 ConversationViewModel --> TranslatorViewModel : translatorViewModel
+
 TranslatorViewModel --> LTConnection : ltConnection
+TranslatorViewModel --> EarableService : earableService
+TranslatorViewModel --> AudioService : audioService
+
+GestureViewModel --> EarableService : earableService
 
 VoiceCommandViewModel --> VoiceCommandService : voiceCommandService
+VoiceCommandViewModel --> EarableService : earableService
+VoiceCommandViewModel --> AudioService : audioService
 
 ' Model Internal
 User --> Languages : language
@@ -404,6 +428,8 @@ RoomData --> RoomStatus : status
 
 ' Service Internal
 LTConnection --> SSEClient : sseClient
+LTConnection --> LTMessageList : msgList
+LTMessageList "1" *-- "0..maxSize" LTMessage : messages
 SSEClient --> SSEHandler : sseHandler
 DefaultEventHandler --> SSEHandler : sseHandler
 DefaultEventHandler ..|> EventHandler
@@ -417,12 +443,6 @@ RoomService ..> RoomCodes
 RecordingStorageService ..> Recording
 UserSettingsStorageService ..> User
 
-VoiceCommandService --> EarableService
-VoiceCommandService --> AudioService
-GestureViewModel --> EarableService
-TranslatorViewModel --> EarableService
-TranslatorViewModel --> AudioService
-RecordingViewModel --> EarableService
 
 
 @enduml
