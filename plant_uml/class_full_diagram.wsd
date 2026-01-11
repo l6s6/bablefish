@@ -33,10 +33,6 @@ package "View Layer" <<View>> {
         + initState() : void
         + build(BuildContext context) : Widget
     }
-    note right of BablefishView
-       Verwaltet Tab-Navigation
-       zwischen Sessions & History
-    end note
 
     class SessionsPage <<StatefulWidget>>{
         + build(BuildContext context) : Widget
@@ -90,24 +86,21 @@ package "View Layer" <<View>> {
 
         + build(BuildContext context) : Widget
     }
-    note bottom of CustomButton
-       Wiederverwendbare UI-Komponente
-    end note
     
 
     ' --- VIEW INTERNE NAVIGATIONS STRUKTUR ---
-    BablefishView -down-> SessionsPage : verwaltet
-    BablefishView -down-> RecordingsListPage : verwaltet
+    BablefishView ..> SessionsPage : verwaltet
+    BablefishView ..> RecordingsListPage : verwaltet
 
-    SessionsPage -down-> JoinRoomPage : navigiert zu
-    SessionsPage -down-> ConversationPage : tritt bei
-    JoinRoomPage -right-> ConversationPage : tritt bei
-    ConversationPage -down-> ShareRoomPage : öffnet (Overlay)
+    SessionsPage ..> JoinRoomPage : navigiert zu
+    SessionsPage ..> ConversationPage : tritt bei
+    JoinRoomPage ..> ConversationPage : tritt bei
+    ConversationPage ..> ShareRoomPage : öffnet (Overlay)
 
-    RecordingsListPage -down-> RecordingPage : öffnet Selektion
+    RecordingsListPage ..> RecordingPage : öffnet Selektion
 
-    ConversationPage .right.> SettingsPage : öffnet
-    RecordingsListPage .down.> SettingsPage : öffnet
+    ConversationPage ..> SettingsPage : öffnet
+    RecordingsListPage ..> SettingsPage : öffnet
 
     SessionsPage ..> CustomButton : nutzt
     JoinRoomPage ..> CustomButton : nutzt
@@ -370,7 +363,7 @@ package "Services Layer" <<Services>> {
 ' ---- ATTRIBUTE CONNECTIONS (VARIABLES) ----
 
 ' View -> Model
-RecordingPage --> Recording : recording
+RecordingPage o--> Recording : recording
 SettingsPage --> Languages : selectedLanguage
 ShareRoomPage --> RoomCodes : roomCode
 
@@ -424,16 +417,12 @@ RoomService ..> RoomCodes
 RecordingStorageService ..> Recording
 UserSettingsStorageService ..> User
 
-' Layout Hints
-View -[hidden]down-> ViewModel
-ViewModel -[hidden]down-> Services
-Services -[hidden]right-> Model
+VoiceCommandService --> EarableService
+VoiceCommandService --> AudioService
+GestureViewModel --> EarableService
+TranslatorViewModel --> EarableService
+TranslatorViewModel --> AudioService
+RecordingViewModel --> EarableService
 
-legend right
-  | Pfeil | Bedeutung |
-  | --> | **Assoziation**: Feste Verbindung (Klassenvariable) |
-  | ..> | **Abhängigkeit**: Vorübergehende Nutzung (z.B. Parameter) |
-  | <#Black>..|> | **Realisierung**: Implementierung eines Interface |
-endlegend
 
 @enduml

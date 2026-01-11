@@ -1,10 +1,10 @@
 @startuml
 skinparam classAttributeIconSize 0
 class SettingsViewModel<<ChangeNotifier>> {
-    - UserSettingsStorageService storageService
-    - User user
-    + SettingsViewModel(user: User, UserSettingsStorageService storageService)
+    - storageService : UserSettingsStorageService
+    - user : User
+    + SettingsViewModel(storageService: UserSettingsStorageService)
     + loadSettings() : Future<void> 
-    +  updateSettings(User user) : Future<void>
+    +  updateSettings(user: User) : Future<void>
 }
 @enduml
