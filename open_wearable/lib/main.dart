@@ -257,6 +257,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         ),
         builder: (context) => GlobalAppBannerOverlay(
           child: PlatformApp.router(
+            debugShowCheckedModeBanner: false,
             routerConfig: router,
             localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
               DefaultMaterialLocalizations.delegate,
