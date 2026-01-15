@@ -1,5 +1,4 @@
 @startuml
-skinparam componentStyle uml2
 skinparam linetype ortho
 skinparam nodesep 60
 skinparam ranksep 50
@@ -27,10 +26,8 @@ package "Paket View" {
         [RecordingPage] as RecDetail
     }
     
-    package "Common & Settings" as CommonPkg  {
         [SettingsPage] as Settings
         [CustomButton] as Button 
-    }
 }
 
 ' --- Navigation & Logik ---
