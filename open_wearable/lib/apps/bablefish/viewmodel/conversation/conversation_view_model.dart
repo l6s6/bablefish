@@ -11,9 +11,11 @@ class ConversationViewModel extends ChangeNotifier {
     required TranslatorViewModel translatorViewModel,
   }) : _translatorViewModel = translatorViewModel;
 
+  //Getters for View
   String get transcript => _transcript;
   bool get isConnected => _isConnected;
   TranslatorViewModel get translatorViewModel => _translatorViewModel;
+
 
   void startConversation() {
     // TODO: _transcript = '';
