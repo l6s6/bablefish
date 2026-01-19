@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
+import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 
 /// This class represents the bablefish apps start view where the user can create or join a room.
 class SessionsPage extends StatefulWidget {
@@ -38,6 +40,7 @@ class _SessionsPageState extends State<SessionsPage> {
 
   @override
   Widget build(BuildContext context) {
+    bool isLoading = false;
     // bool isLoading = context.watch<RoomViewModel>().isLoading; TODO
     return Scaffold(
       appBar: AppBar(
@@ -46,63 +49,72 @@ class _SessionsPageState extends State<SessionsPage> {
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
-              /*
-              TODO
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (context) => SettingsPage(),
+                  builder: (context) => const SettingsPage(),
                 ),
               );
-
-               */
             },
           ),
         ],
       ),
-      body: Container(
-        padding: const EdgeInsets.all(16.0),
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const Spacer(flex: 1),
-            const Text(
-              'Welcome to\nBablefish',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 50, fontWeight: FontWeight.w900),
-            ),
-            Spacer(
-              flex: 2,
-            ),
-            /*
-            if (isLoading)
-              const CircularProgressIndicator()
-            else
-              CustomButton(
-                isPrimary: true,
-                onPressed: _createRoom,
-                text: 'Create Room',
-              ),
-            const SizedBox(height: 30),
-            CustomButton(
-              isPrimary: false,
-              onPressed: () {
-                //TODO: create Session
-                Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (context) => JoinRoomPage(),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
+                  minWidth: constraints.maxWidth),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Spacer(flex: 1),
+                      const Text(
+                        'Welcome to\nBablefish',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 50, fontWeight: FontWeight.w900),
+                      ),
+                      const Spacer(
+                        flex: 2,
+                      ),
+                      if (isLoading)
+                        const CircularProgressIndicator()
+                      else
+                        CustomButton(
+                          isPrimary: true,
+                          onPressed: () => {}, //_createRoom,
+                          text: 'Create Room',
+                        ),
+                      const SizedBox(height: 30),
+                      CustomButton(
+                        isPrimary: false,
+                        onPressed: () {
+                          /*
+                          //TODO: create Session
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (context) => JoinRoomPage(),
+                            ),
+                          );
+
+                           */
+                        },
+                        text: 'Join Room',
+                      ),
+                      const SizedBox(height: 100),
+                    ],
                   ),
-                );
-              },
-              text: 'Join Room',
+                ),
+              ),
             ),
-            TODO
-             */
-            const SizedBox(height: 100),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

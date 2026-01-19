@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 
 /// This class represents the view for the list of recordings.
 class RecordingsListPage extends StatelessWidget {
@@ -38,15 +39,12 @@ class RecordingsListPage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
-              /*
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
                   builder: (context) => const SettingsPage(),
                 ),
               );
-              TODO
-               */
             },
           ),
         ],
