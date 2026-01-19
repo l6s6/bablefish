@@ -62,10 +62,13 @@ dependencies:
   http: ^1.6.0
   record: ^6.1.2
   just_audio: ^0.10.5
+  flutter_sound: ^9.30.0
+  flutter_voice_commands: ^0.0.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
