@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 
 /// This class represents the view for the settings page.
@@ -24,15 +25,21 @@ class _SettingsPageState extends State<SettingsPage> {
     /*
     final settingsViewModel = context.read<SettingsViewModel>();
     final userSettings = settingsViewModel.userSettings;
+     */
+
+    final user = User(
+      language: Languages.english,
+      username: "test",
+      ttsVolume: 80,
+      userId: 'placeholder-id',
+    );
 
     _usernameController = TextEditingController(
-      text: userSettings.username,
+      text: user.username,
     );
-    _selectedLanguage = userSettings.language;
-    _currentVolume = userSettings.ttsVolume.toDouble();
-    _userID = userSettings.userId;
-
-     */
+    _selectedLanguage = user.language;
+    _currentVolume = user.ttsVolume.toDouble();
+    _userID = user.userId;
   }
 
   @override
@@ -182,10 +189,10 @@ class _SettingsPageState extends State<SettingsPage> {
             // This part stays at the bottom and is not scrollable
             const SizedBox(height: 100),
             CustomButton(
-                isPrimary: true,
-                onPressed: _saveSettings,
-                text: 'Save Changes'),
-            const SizedBox(height: 24), // Padding at the very bottom
+              isPrimary: true,
+              onPressed: _saveSettings,
+              text: 'Save Changes',
+            ),
           ],
         ),
       ),
