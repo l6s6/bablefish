@@ -1,7 +1,7 @@
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
-import 'package:open_wearable/apps/bablefish/model/user_model.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
 
 /// This class represents a room.
 class RoomData {
