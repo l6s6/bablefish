@@ -10,20 +10,20 @@ class UserSettingsStorageService {
   static const _userSettingsKey = 'user_settings';
   final _uuid = Uuid();
 
-  /// Save user settings to local storage
+  /// Save user settings to local storage in JSON format
   Future<void> saveSettings(User user) async {
     final prefs = await SharedPreferences.getInstance();
     final userJson = json.encode(user.toJson());
     await prefs.setString(_userSettingsKey, userJson);
   }
 
-  /// Load user settings from local storage
+  /// Load user settings from local storage or create a new one if no settings are found
   Future<User> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     final userJson = prefs.getString(_userSettingsKey);
 
     if (userJson == null) {
-      // Return default settings if nothing is saved yet
+      // No user settings found => create a new one since this is the first time the app is opened
       return User.initial(_uuid.v4());
     }
 
