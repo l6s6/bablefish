@@ -1,5 +1,7 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+
 import 'package:open_wearable/apps/bablefish/model/user.dart';
+
 import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
 
 class SettingsViewModel extends ChangeNotifier {
