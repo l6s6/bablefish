@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:intl/intl.dart';
-import 'package:open_wearable/apps/bablefish/model/recording_model.dart';
+import 'package:open_wearable/apps/bablefish/model/recording.dart';
 //import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
 
 /// This class represents a list item for a recording.
