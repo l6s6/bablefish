@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'package:flutter_voice_commands/flutter_voice_commands.dart';
+//import 'package:flutter_voice_commands/flutter_voice_commands.dart';
 
 class VoiceCommandService {
-  final FlutterVoiceCommands _engine = FlutterVoiceCommands();
+  //final FlutterVoiceCommands _engine = FlutterVoiceCommands();
 
   bool _isInitialized = false;
   bool _isListening = false;
@@ -17,7 +17,7 @@ class VoiceCommandService {
   /// Initializes the voice command engine and checks permissions.
   Future<void> init() async {
     // TODO: Initialize engine (e.g., hasPermission / requestPermission / initialize).
-    await _engine.initialize();
+    //await _engine.initialize();
     _isInitialized = true;
   }
 
@@ -35,13 +35,13 @@ class VoiceCommandService {
 
   /// Stops listening.
   Future<void> stopListening() async {
-    await _engine.stop();
+    //await _engine.stop();
     _isListening = false;
   }
 
   /// Releases resources.
   void dispose() {
-    _engine.dispose();
+    //_engine.dispose();
   }
 
 }

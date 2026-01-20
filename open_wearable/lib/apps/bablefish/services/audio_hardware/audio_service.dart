@@ -1,7 +1,10 @@
 import 'package:flutter_sound/flutter_sound.dart';
 
+
 class AudioService {
   final FlutterSoundRecorder _recorder = FlutterSoundRecorder();
+
+  final FlutterSoundPlayer _player = FlutterSoundPlayer();
 
   bool _isInitialized = false;
   bool _noiseSuppressionEnabled = true;
@@ -31,7 +34,6 @@ class AudioService {
 
   /// Enables/disables optional audio preprocessing (e.g., noise suppression).
   Future<void> setNoiseSuppression(bool enabled) async {
-    // TODO: Implement toggling of preprocessing
     _noiseSuppressionEnabled = enabled;
   }
 
