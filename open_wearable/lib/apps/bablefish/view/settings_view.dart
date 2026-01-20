@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
 
 /// This class represents the view for the settings page.
 class SettingsPage extends StatefulWidget {
@@ -25,7 +26,7 @@ class _SettingsPageState extends State<SettingsPage> {
     /*
     final settingsViewModel = context.read<SettingsViewModel>();
     final userSettings = settingsViewModel.userSettings;
-     */
+    */
 
     final user = User(
       language: Languages.english,
