@@ -2,15 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
 
+/// Manages loading and saving user settings.
 class SettingsViewModel extends ChangeNotifier {
   User _user;
   final UserSettingsStorageService _storageService;
 
   // Constructor
-  SettingsViewModel(
-      {required User user, required UserSettingsStorageService storageService})
-      : _user = user,
-        _storageService = storageService;
+  SettingsViewModel(this._user)
+      : _storageService = UserSettingsStorageService();
 
   User get user => _user;
 

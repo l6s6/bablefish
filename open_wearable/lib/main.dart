@@ -1,9 +1,12 @@
 import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart' hide logger;
+import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
 import 'package:open_wearable/models/log_file_manager.dart';
 import 'package:open_wearable/models/wearable_connector.dart';
 import 'package:open_wearable/router.dart';
@@ -24,6 +27,8 @@ void main() async {
   initOpenWearableLogger(logFileManager.libLogger);
   initLogger(logFileManager.logger);
 
+  final user = await UserSettingsStorageService().loadSettings();
+
   runApp(
     MultiProvider(
       providers: [
@@ -39,6 +44,9 @@ void main() async {
           create: (context) => AppBannerController(),
         ),
         ChangeNotifierProvider.value(value: logFileManager),
+        ChangeNotifierProvider(
+          create: (context) => SettingsViewModel(user),
+        ),
       ],
       child: const MyApp(),
     ),
@@ -98,7 +106,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       );
     });
 
-    _wearableProvEventSub = wearablesProvider.wearableEventStream.listen((event) {
+    _wearableProvEventSub =
+        wearablesProvider.wearableEventStream.listen((event) {
       if (!mounted) return;
 
       // Handle firmware update available events with a dialog
@@ -127,7 +136,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   child: const Text('Update Now'),
                   onPressed: () {
                     // Set the selected peripheral for firmware update
-                    final updateProvider = Provider.of<FirmwareUpdateRequestProvider>(
+                    final updateProvider =
+                        Provider.of<FirmwareUpdateRequestProvider>(
                       rootNavigatorKey.currentContext!,
                       listen: false,
                     );
@@ -165,8 +175,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             content: Text(
               event.description,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: textColor,
-              ),
+                    color: textColor,
+                  ),
             ),
             backgroundColor: backgroundColor,
             key: ValueKey(id),
