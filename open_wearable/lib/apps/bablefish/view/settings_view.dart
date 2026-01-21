@@ -3,6 +3,7 @@ import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
+import 'package:provider/provider.dart';
 
 /// This class represents the view for the settings page.
 class SettingsPage extends StatefulWidget {
@@ -22,18 +23,8 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     // Load initial values from the ViewModel without listening to changes
-
-    /*
     final settingsViewModel = context.read<SettingsViewModel>();
-    final userSettings = settingsViewModel.userSettings;
-    */
-
-    final user = User(
-      language: Languages.english,
-      username: "test",
-      ttsVolume: 80,
-      userId: 'placeholder-id',
-    );
+    final user = settingsViewModel.user;
 
     _usernameController = TextEditingController(
       text: user.username,
@@ -51,22 +42,19 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// Saves the current settings to the ViewModel.
   void _saveSettings() {
-    /*
     final settingsViewModel = context.read<SettingsViewModel>();
 
     // Create new settings object from the UI controls
-    final newSettings = UserSettings(
+    final newSettings = User(
       username: _usernameController.text,
       language: _selectedLanguage,
       ttsVolume: _currentVolume.round(),
-      userId: settingsViewModel.userSettings.userId,
+      userId: settingsViewModel.user.userId,
     );
 
     // Update settings via the ViewModel, which handles saving
     settingsViewModel.updateSettings(newSettings);
     Navigator.of(context).pop();
-
-     */
   }
 
   /// Helper to get a display-friendly string from the enum

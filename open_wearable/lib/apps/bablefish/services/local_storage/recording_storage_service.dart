@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Recording that handles storage of recordings.
+/// This class is responsible for saving and loading recordings.
+/// It uses SharedPreferences to store the recordings in local storage.
 class RecordingStorageService {
   static const _recordingsKey = 'recordings_key';
 

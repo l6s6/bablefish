@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 /// This class is responsible for saving and loading user settings.
-/// It uses SharedPreferences to store the user settings.
+/// It uses SharedPreferences to store the user settings in local storage.
 class UserSettingsStorageService {
   static const _userSettingsKey = 'user_settings';
   final _uuid = Uuid();
