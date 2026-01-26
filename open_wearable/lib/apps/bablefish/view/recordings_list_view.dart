@@ -35,14 +35,14 @@ class RecordingsListPage extends StatelessWidget {
 
     sortedRecordings.add(
       Recording(
-        title: 'Example Recording',
+        title: 'Example Recording 1',
         partnerName: 'partnerName',
         startTime: DateTime(
           DateTime.now().year,
           DateTime.now().month,
           DateTime.now().day,
           DateTime.now().hour,
-          DateTime.now().minute - 2,
+          DateTime.now().minute - 10,
         ),
         endTime: DateTime.now(),
         isFavourite: true,
@@ -54,7 +54,7 @@ class RecordingsListPage extends StatelessWidget {
 
     sortedRecordings.add(
       Recording(
-        title: 'Example Recording',
+        title: 'Example Recording 2',
         partnerName: 'partnerName',
         startTime: DateTime(
           DateTime.now().year,
