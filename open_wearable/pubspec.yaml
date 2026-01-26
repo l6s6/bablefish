@@ -63,7 +63,6 @@ dependencies:
   record: ^6.1.2
   just_audio: ^0.10.5
   flutter_sound: ^9.30.0
-
 dev_dependencies:
   flutter_test:
     sdk: flutter

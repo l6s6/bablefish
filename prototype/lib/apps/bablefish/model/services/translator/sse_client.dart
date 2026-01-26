@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:eventsource3/eventsource.dart';
-import 'package:open_wearable/apps/bablefish/model/services/translator_service/sse_handler.dart';
+import 'package:open_wearable/apps/bablefish/model/services/translator/sse_handler.dart';
 class SseClient {
 
   final String _CONNECTION_ERROR_MESSAGE = "Server won't connect";
   final String _url;
   final SseHandler _sseHandler;
+
   EventSource? _es;
   StreamSubscription<Event>? _sub;
 
