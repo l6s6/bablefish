@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
-import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/recording_edit_dialog.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
@@ -53,6 +51,25 @@ class RecordingsListPage extends StatelessWidget {
       ),
     );
 
+    sortedRecordings.add(
+      Recording(
+        title: 'Example Recording',
+        partnerName: 'partnerName',
+        startTime: DateTime(
+          DateTime.now().year,
+          DateTime.now().month,
+          DateTime.now().day,
+          DateTime.now().hour,
+          DateTime.now().minute - 2,
+        ),
+        endTime: DateTime.now(),
+        isFavourite: true,
+        transcript: 'transcript',
+        audioFilePath: 'audioFilePath',
+        id: 'example-id2',
+      ),
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recordings'),
@@ -71,7 +88,7 @@ class RecordingsListPage extends StatelessWidget {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(5, 10, 0, 10),
+        padding: const EdgeInsets.fromLTRB(15, 10, 0, 10),
         child: ListView.builder(
           itemCount: sortedRecordings.length,
           itemBuilder: (context, index) {
@@ -93,7 +110,6 @@ class _RecordingTile extends StatelessWidget {
   final VoidCallback _onMorePressed;
 
   const _RecordingTile({
-    super.key,
     required Recording recording,
     required VoidCallback onMorePressed,
   })  : _recording = recording,
@@ -101,31 +117,43 @@ class _RecordingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PlatformListTile(
-      title: Text(_recording.title),
-      subtitle: Text(
-        DateFormat("MMM dd, yyyy HH:mm").format(_recording.endTime),
-        style: TextStyle(color: Colors.grey[600]),
-      ),
-      leading: const Icon(Icons.mic),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 5),
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          if (_recording.isFavourite) const Icon(Icons.star),
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: _onMorePressed,
+          Row(
+            children: [
+              const Icon(Icons.mic),
+              SizedBox(width: 35),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _recording.title,
+                    style: TextStyle(fontSize: 16),
+                  ),
+                  Text(
+                    DateFormat("MMM dd, yyyy HH:mm").format(_recording.endTime),
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_recording.isFavourite) const Icon(Icons.star),
+              IconButton(
+                icon: const Icon(Icons.more_vert),
+                onPressed: _onMorePressed,
+              ),
+            ],
           ),
         ],
       ),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (context) => RecordingPage(recording: _recording),
-          ),
-        );
-      },
     );
   }
 }
