@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
+import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
+import 'package:provider/provider.dart';
 
 /// This class represents the bablefish apps start view where the user can create or join a room.
 class SessionsPage extends StatefulWidget {
@@ -11,19 +16,18 @@ class SessionsPage extends StatefulWidget {
 }
 
 class _SessionsPageState extends State<SessionsPage> {
-  /*
-  TODO
   void _createRoom() async {
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
-    final userSettings = settingsViewModel.userSettings;
-    final String sessionID = "hostID"; //TODO
+    final userSettings = settingsViewModel.user;
 
-    final success = await roomViewModel.createRoom(userSettings, sessionID);
+    final success = await roomViewModel.createRoom(userSettings);
 
     if (!mounted) return;
 
     if (success) {
+      // PushAndRemoveUntil to prevent user from leaving room
+      // accidentally by pressing back button
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
@@ -36,12 +40,9 @@ class _SessionsPageState extends State<SessionsPage> {
     }
   }
 
-   */
-
   @override
   Widget build(BuildContext context) {
-    bool isLoading = false;
-    // bool isLoading = context.watch<RoomViewModel>().isLoading; TODO
+    bool isLoading = context.watch<RoomViewModel>().isLoading;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bablefish'),
@@ -87,23 +88,19 @@ class _SessionsPageState extends State<SessionsPage> {
                       else
                         CustomButton(
                           isPrimary: true,
-                          onPressed: () => {}, //_createRoom,
+                          onPressed: _createRoom,
                           text: 'Create Room',
                         ),
                       const SizedBox(height: 30),
                       CustomButton(
                         isPrimary: false,
                         onPressed: () {
-                          /*
-                          //TODO: create Session
                           Navigator.push(
                             context,
                             MaterialPageRoute<void>(
                               builder: (context) => JoinRoomPage(),
                             ),
                           );
-
-                           */
                         },
                         text: 'Join Room',
                       ),

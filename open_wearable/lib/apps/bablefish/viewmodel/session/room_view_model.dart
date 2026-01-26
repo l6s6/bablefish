@@ -1,12 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
-
-import 'package:open_wearable/apps/bablefish/model/user.dart';
-import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
-
-import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/model/room_data.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
 
 class RoomViewModel extends ChangeNotifier {
   final RoomService _roomService;
@@ -29,8 +28,7 @@ class RoomViewModel extends ChangeNotifier {
   RoomData? get currentRoom => _currentRoom;
   bool get isLoading => _isLoading;
 
-
-  Future<bool> createRoom(User user, String hostSessionId) async {
+  Future<bool> createRoom(User user) async {
     _isLoading = true;
     notifyListeners();
 

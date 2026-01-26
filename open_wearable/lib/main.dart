@@ -9,8 +9,10 @@ import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_servi
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
+import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
 import 'package:open_wearable/models/log_file_manager.dart';
 import 'package:open_wearable/models/wearable_connector.dart';
 import 'package:open_wearable/router.dart';
@@ -37,6 +39,12 @@ void main() async {
       RecordingStorageService();
   final EarableService earableService = EarableService();
   final AudioService audioService = AudioService();
+  final RecordingViewModel recordingViewModel = RecordingViewModel(
+    storageService: recordingStorageService,
+    earableService: earableService,
+    audioService: audioService,
+  );
+  final RoomService roomService = RoomService();
 
   runApp(
     MultiProvider(
@@ -61,12 +69,14 @@ void main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => RecordingViewModel(
-            storageService: recordingStorageService,
-            earableService: earableService,
-            audioService: audioService,
-          ),
+          create: (context) => recordingViewModel,
         ),
+        ChangeNotifierProvider(
+          create: (context) => RoomViewModel(
+            roomService: roomService,
+            recordingViewModel: recordingViewModel,
+          ),
+        )
       ],
       child: const MyApp(),
     ),
@@ -272,6 +282,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.fromSeed(seedColor: Colors.blue);
     return PlatformProvider(
       settings: PlatformSettingsData(
         iosUsesMaterialWidgets: true,
@@ -279,7 +290,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       builder: (context) => PlatformTheme(
         materialLightTheme: ThemeData(
           useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+          colorScheme: colorScheme,
+          sliderTheme: SliderThemeData(
+            trackHeight: 20,
+            inactiveTickMarkColor: Colors.grey[200],
+            activeTickMarkColor: Colors.grey[800],
+            activeTrackColor: Colors.grey[800],
+            inactiveTrackColor: Colors.grey[200],
+            thumbColor: Colors.grey[800],
+            year2023: false,
+            showValueIndicator: ShowValueIndicator.onDrag,
+          ),
           cardTheme: const CardThemeData(
             color: Colors.white,
             elevation: 0,
