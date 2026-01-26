@@ -3,7 +3,6 @@
 
 
 import 'dart:async';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:open_earable_flutter/open_earable_flutter.dart';
@@ -12,36 +11,36 @@ import 'package:open_earable_flutter/open_earable_flutter.dart';
 ///
 /// Provides streams for button states / sensor data and (project-specific)
 class EarableService {
-
-  final Wearable _openEarable;
+  Wearable? _openEarable;
 
   bool _isMicStreaming = false;
   bool get isMicStreaming => _isMicStreaming;
 
   final StreamController<Uint8List> _micStream =
-  StreamController<Uint8List>.broadcast();
+      StreamController<Uint8List>.broadcast();
   Stream<Uint8List> listenToMicStream() => _micStream.stream;
 
-
   final StreamController<int> _buttonStateStream =
-  StreamController<int>.broadcast();
+      StreamController<int>.broadcast();
   final StreamController<dynamic> _sensorStream =
-  StreamController<dynamic>.broadcast();
-
+      StreamController<dynamic>.broadcast();
 
   StreamSubscription<dynamic>? _buttonSub;
   final List<StreamSubscription<dynamic>> _sensorSubs = [];
   StreamSubscription? _micSub;
 
-  EarableService({required Wearable wearable}):
-        _openEarable = wearable;
+  EarableService();
 
+  void connectTo(Wearable wearable) {
+    _openEarable = wearable;
+  }
 
   Stream<int> listenToButtonStates() => _buttonStateStream.stream;
 
   Stream<dynamic> listenToSensors() => _sensorStream.stream;
 
-  dynamic _pickBestConfigValue(SensorConfiguration cfg, {required int targetSampleRate}) {
+  dynamic _pickBestConfigValue(SensorConfiguration cfg,
+      {required int targetSampleRate}) {
     // Generic strategy:
     // - If SensorFrequencyConfiguration, pick the value with frequency closest to targetSampleRate
     // - Otherwise, pick the first non-off value
@@ -86,30 +85,38 @@ class EarableService {
   dynamic _firstNonOff(SensorConfiguration cfg) {
     if (cfg.values.isEmpty) return null;
     if (cfg.offValue == null) return cfg.values.first;
-    return cfg.values.firstWhere((v) => v != cfg.offValue, orElse: () => cfg.values.first);
+    return cfg.values
+        .firstWhere((v) => v != cfg.offValue, orElse: () => cfg.values.first);
   }
 
-
   Future<void> startMicStream({int sampleRate = 16000}) async {
-    final sensorManager = _openEarable.getCapability<SensorManager>();
+    final wearable = _openEarable;
+    if (wearable == null) {
+      throw StateError("No connected Wearable attached to EarableService.");
+    }
 
-    if(sensorManager == null) {
-      throw StateError("No connected WearableManager attached to EarableService.");
+    final sensorManager = wearable.getCapability<SensorManager>();
+
+    if (sensorManager == null) {
+      throw StateError(
+          "No connected WearableManager attached to EarableService.");
     }
     if (_isMicStreaming) return;
 
     //find mic-sensor by name
     final micSensor = sensorManager.sensors.firstWhere(
-        (s) => s.sensorName.toLowerCase().contains('mic'),
-      orElse: () => throw StateError("Mic sensor not found. Available sensors: "
-          "${sensorManager.sensors.map((s) => s.sensorName).join(', ')}",
+      (s) => s.sensorName.toLowerCase().contains('mic'),
+      orElse: () => throw StateError(
+        "Mic sensor not found. Available sensors: "
+        "${sensorManager.sensors.map((s) => s.sensorName).join(', ')}",
       ),
     );
 
     //configure mic-sensor for streaming
     for (final cfg in micSensor.relatedConfigurations) {
-      final valueToSet = _pickBestConfigValue(cfg, targetSampleRate: sampleRate);
-      if  (valueToSet != null) {
+      final valueToSet =
+          _pickBestConfigValue(cfg, targetSampleRate: sampleRate);
+      if (valueToSet != null) {
         cfg.setConfiguration(valueToSet);
       }
     }
@@ -143,24 +150,20 @@ class EarableService {
     _isMicStreaming = true;
   }
 
-
   Future<void> stopMicStream() async {
-    if (! _isMicStreaming) return;
+    if (!_isMicStreaming) return;
     await _micSub?.cancel();
     _micSub = null;
     _isMicStreaming = false;
   }
 
-
   void dispose() async {
     await _buttonSub?.cancel();
     for (final s in _sensorSubs) {
-    await s.cancel();
+      await s.cancel();
     }
     await _buttonStateStream.close();
     await _sensorStream.close();
     await _micStream.close();
   }
-
-
 }

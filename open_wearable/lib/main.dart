@@ -5,8 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart' hide logger;
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
+import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
 import 'package:open_wearable/models/log_file_manager.dart';
 import 'package:open_wearable/models/wearable_connector.dart';
 import 'package:open_wearable/router.dart';
@@ -26,8 +30,13 @@ void main() async {
   LogFileManager logFileManager = await LogFileManager.create();
   initOpenWearableLogger(logFileManager.libLogger);
   initLogger(logFileManager.logger);
-
-  final user = await UserSettingsStorageService().loadSettings();
+  ;
+  final userSettingsStorageService = UserSettingsStorageService();
+  final user = await userSettingsStorageService.loadSettings();
+  final RecordingStorageService recordingStorageService =
+      RecordingStorageService();
+  final EarableService earableService = EarableService();
+  final AudioService audioService = AudioService();
 
   runApp(
     MultiProvider(
@@ -44,8 +53,19 @@ void main() async {
           create: (context) => AppBannerController(),
         ),
         ChangeNotifierProvider.value(value: logFileManager),
+        // Added Bablefish ViewModels
         ChangeNotifierProvider(
-          create: (context) => SettingsViewModel(user),
+          create: (context) => SettingsViewModel(
+            storageService: userSettingsStorageService,
+            user: user,
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => RecordingViewModel(
+            storageService: recordingStorageService,
+            earableService: earableService,
+            audioService: audioService,
+          ),
         ),
       ],
       child: const MyApp(),
