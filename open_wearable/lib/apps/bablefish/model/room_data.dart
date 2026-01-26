@@ -64,16 +64,14 @@ class RoomData {
         ttsVolume: json['hostVolume'],
       ),
       hostSessionId: json['hostSessionId'],
-      guest: User(
+      guest: json['guestUserId'] != null
+          ? User(
         userId: json['guestUserId'],
-        username: json['guestUsername'],
-        language: parseEnum(
-          Languages.values,
-          json['guestLanguage'],
-          Languages.english,
-        ),
-        ttsVolume: json['guestVolume'],
-      ),
+        username: json['guestUsername'] ?? '',
+        language: parseEnum(Languages.values, json['guestLanguage'], Languages.english),
+        ttsVolume: (json['guestVolume'] as num?)?.toInt() ?? 80,
+      )
+          : null,
       guestSessionId: json['guestSessionId'],
       roomCode: parseEnum(RoomCodes.values, json['roomCode'], RoomCodes.berlin),
       status: parseEnum(RoomStatus.values, json['status'], RoomStatus.waiting),

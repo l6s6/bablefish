@@ -64,7 +64,8 @@ class RoomViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    // TODO: roomService.leaveRoom(...)
+    await _roomService.leaveRoom(_currentRoom!.roomCode, user);
+
     // TODO: stop listener + cleanup
 
     await _roomSubscription?.cancel();
