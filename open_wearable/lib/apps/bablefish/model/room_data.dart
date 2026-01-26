@@ -80,6 +80,7 @@ class RoomData {
     );
   }
 
+
   /// Converts the object to a JSON map.
   Map<String, dynamic> toJson() {
     return {

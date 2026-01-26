@@ -30,9 +30,9 @@ class _SessionsPageState extends State<SessionsPage> {
   void _createRoom() async {
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
-    final userSettings = settingsViewModel.user;
+    final user = settingsViewModel.user;
 
-    final success = await roomViewModel.createRoom(userSettings);
+    final success = await roomViewModel.createRoom(user);
 
     if (!mounted) return;
 

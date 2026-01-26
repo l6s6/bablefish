@@ -34,13 +34,14 @@ class RoomViewModel extends ChangeNotifier {
 
     _currentUser = user;
 
-    // TODO: roomService.createRoom(user)
+    _currentRoom = await _roomService.createRoom(user);
+
     // TODO: _listenToRoomChanges(roomCode)
-    // TODO: set _currentRoom
 
     _isLoading = false;
+
     notifyListeners();
-    return false;
+    return _currentRoom != null;
   }
 
   Future<bool> joinRoom(String roomCode, User user) async {

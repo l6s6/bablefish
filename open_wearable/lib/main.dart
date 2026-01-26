@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
@@ -44,6 +45,7 @@ void main() async {
     earableService: earableService,
     audioService: audioService,
   );
+  await Firebase.initializeApp();
   final RoomService roomService = RoomService();
 
   runApp(
