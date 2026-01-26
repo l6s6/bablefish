@@ -5,7 +5,14 @@ import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
 import 'package:provider/provider.dart';
 
-/// This class represents the view for the settings page.
+/// Settings page for configuring user preferences.
+///
+/// Allows users to customize:
+/// - Profile: Username
+/// - Language: Preferred conversation language
+/// - Audio: TTS (Text-to-Speech) volume level
+///
+/// Changes are saved to persistent storage via the SettingsViewModel.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -40,7 +47,10 @@ class _SettingsPageState extends State<SettingsPage> {
     super.dispose();
   }
 
-  /// Saves the current settings to the ViewModel.
+  /// Validates and saves the current settings to persistent storage.
+  ///
+  /// Creates a new User object with updated values and passes it to
+  /// the SettingsViewModel. Closes the settings page on success.
   void _saveSettings() {
     final settingsViewModel = context.read<SettingsViewModel>();
 
@@ -52,12 +62,12 @@ class _SettingsPageState extends State<SettingsPage> {
       userId: settingsViewModel.user.userId,
     );
 
-    // Update settings via the ViewModel, which handles saving
+    // Update settings via the ViewModel, which handles persistence
     settingsViewModel.updateSettings(newSettings);
     Navigator.of(context).pop();
   }
 
-  /// Helper to get a display-friendly string from the enum
+  /// Converts language enum to display-friendly string (capitalized).
   String _displayLanguage(Languages language) {
     return language.name[0].toUpperCase() + language.name.substring(1);
   }
@@ -72,11 +82,13 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
         child: Column(
           children: [
+            // Display user ID (for debugging/reference)
             Text(
               "id: $_userID",
               style: TextStyle(color: Colors.grey[400]),
             ),
             const SizedBox(height: 16),
+            // Profile Settings Section
             Text(
               'Profile Settings',
               style: Theme.of(context)
@@ -85,7 +97,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 24),
-            // Username Text Field
+            // Username input field
             TextField(
               controller: _usernameController,
               decoration: const InputDecoration(
@@ -96,8 +108,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             const SizedBox(height: 40),
 
+            // Language Section
             Text(
-              'Language & Region',
+              'Language',
               style: Theme.of(context)
                   .textTheme
                   .titleLarge
@@ -105,7 +118,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             const SizedBox(height: 24),
 
-            // Language Autocomplete Field
+            // Language selection with autocomplete
             Autocomplete<Languages>(
               displayStringForOption: _displayLanguage,
               initialValue: TextEditingValue(
@@ -115,6 +128,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (textEditingValue.text.isEmpty) {
                   return const Iterable<Languages>.empty();
                 }
+                // Filter languages based on user input
                 return Languages.values.where((Languages option) {
                   return option.name
                       .toLowerCase()
@@ -146,6 +160,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             const SizedBox(height: 40),
 
+            // Audio Settings Section
             Text(
               'Audio Settings',
               style: Theme.of(context)
@@ -154,7 +169,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            // Volume Slider
+            // TTS Volume slider (0-100)
             Row(
               children: [
                 const Icon(Icons.volume_down),
@@ -175,8 +190,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 const Icon(Icons.volume_up),
               ],
             ),
-            // This part stays at the bottom and is not scrollable
             const SizedBox(height: 100),
+            // Save button
             CustomButton(
               isPrimary: true,
               onPressed: _saveSettings,

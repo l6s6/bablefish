@@ -7,7 +7,15 @@ import 'package:open_wearable/apps/bablefish/view/widgets/recording_edit_dialog.
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
 import 'package:provider/provider.dart';
 
-/// This class represents the view for the list of recordings.
+/// List view displaying all saved conversation recordings.
+///
+/// Recordings are sorted with favorites at the top, then by date (newest first).
+/// Each recording tile shows:
+/// - Title and end date/time
+/// - Favorite indicator (star icon)
+/// - More options button (rename, favorite, export, delete)
+///
+/// Tapping a recording opens the detail view for playback.
 class RecordingsListPage extends StatelessWidget {
   const RecordingsListPage({super.key});
 
@@ -15,13 +23,13 @@ class RecordingsListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final recordingsViewModel = context.watch<RecordingViewModel>();
 
-    // Create a mutable copy of the recordings to sort them.
+    // Create a mutable copy of the recordings to sort them
     final sortedRecordings =
         List<Recording>.from(recordingsViewModel.recordings);
 
     // Sort the list:
-    // 1. Favorites are moved to the top.
-    // 2. Within groups, items are sorted by date, with the newest first.
+    // 1. Favorites are moved to the top
+    // 2. Within groups, items are sorted by date, with the newest first
     sortedRecordings.sort((a, b) {
       if (a.isFavourite && !b.isFavourite) {
         return -1; // a (favourite) comes before b (not favourite)
@@ -29,10 +37,11 @@ class RecordingsListPage extends StatelessWidget {
       if (!a.isFavourite && b.isFavourite) {
         return 1; // b (favourite) comes before a (not favourite)
       }
-      // If both are favourites or both are not, sort by date descending.
+      // If both are favourites or both are not, sort by date descending
       return b.endTime.compareTo(a.endTime);
     });
 
+    // Add example recordings for demonstration/testing
     sortedRecordings.add(
       Recording(
         title: 'Example Recording 1',
@@ -105,7 +114,10 @@ class RecordingsListPage extends StatelessWidget {
   }
 }
 
-/// This class represents a list item for a recording.
+/// Individual list item representing a single recording.
+///
+/// Displays recording metadata and navigation/action buttons.
+/// Tapping the tile navigates to the recording detail/playback page.
 class _RecordingTile extends StatelessWidget {
   final Recording _recording;
   final VoidCallback _onMorePressed;
@@ -120,6 +132,7 @@ class _RecordingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
+        // Navigate to recording detail page for playback
         Navigator.push(
           context,
           MaterialPageRoute<void>(
@@ -133,6 +146,7 @@ class _RecordingTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.max,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            // Left side: icon and recording info
             Row(
               children: [
                 const Icon(Icons.mic),
@@ -153,6 +167,7 @@ class _RecordingTile extends StatelessWidget {
                 ),
               ],
             ),
+            // Right side: favorite indicator and more options button
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [

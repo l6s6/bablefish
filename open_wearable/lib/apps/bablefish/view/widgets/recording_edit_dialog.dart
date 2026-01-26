@@ -1,10 +1,12 @@
-// lib/apps/bablefish/view/recording_options_helper.dart
-
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
 import 'package:provider/provider.dart';
 
+/// Shows a modal bottom sheet with options for managing a recording.
+///
+/// Displays a list of actions: rename, toggle favorite, export, and delete.
+/// Each action triggers its respective dialog or view model method.
 void showRecordingOptions(BuildContext context, Recording recording) {
   final viewModel = context.read<RecordingViewModel>();
 
@@ -14,25 +16,29 @@ void showRecordingOptions(BuildContext context, Recording recording) {
       return SafeArea(
         child: Wrap(
           children: <Widget>[
+            // Rename option
             ListTile(
               leading: const Icon(Icons.edit),
               title: const Text('Rename'),
               onTap: () {
-                Navigator.pop(bottomSheetContext); // Schließe das Bottom Sheet
+                Navigator.pop(bottomSheetContext);
                 _showRenameDialog(context, recording, viewModel);
               },
             ),
+            // Toggle favorite option
             ListTile(
               leading: recording.isFavourite
                   ? const Icon(Icons.star, color: Colors.amber)
                   : const Icon(Icons.star_border),
               title: Text(
-                  recording.isFavourite ? 'Unfavourite' : 'Add to favourites'),
+                recording.isFavourite ? 'Unfavourite' : 'Add to favourites',
+              ),
               onTap: () {
                 viewModel.toggleFavourite(recording.id);
                 Navigator.pop(bottomSheetContext);
               },
             ),
+            // Export option
             ListTile(
               leading: const Icon(Icons.share),
               title: const Text('Export'),
@@ -41,6 +47,7 @@ void showRecordingOptions(BuildContext context, Recording recording) {
                 Navigator.pop(bottomSheetContext);
               },
             ),
+            // Delete option (styled in red to indicate danger)
             ListTile(
               leading: const Icon(Icons.delete, color: Colors.red),
               title: const Text('Delete', style: TextStyle(color: Colors.red)),
@@ -56,7 +63,10 @@ void showRecordingOptions(BuildContext context, Recording recording) {
   );
 }
 
-/// Privater Helper-Dialog für die Umbenennung.
+/// Shows a dialog to rename a recording.
+///
+/// Displays a text field pre-filled with the current recording title.
+/// On save, updates the recording title via the view model.
 void _showRenameDialog(
     BuildContext context, Recording recording, RecordingViewModel viewModel) {
   final TextEditingController textController =
@@ -90,7 +100,12 @@ void _showRenameDialog(
   );
 }
 
-/// Privater Helper-Dialog zur Bestätigung des Löschens.
+/// Shows a confirmation dialog before deleting a recording.
+///
+/// Warns the user that deletion is irreversible. On confirmation:
+/// - Closes the alert dialog
+/// - Closes the RecordingPage if currently open
+/// - Deletes the recording via the view model
 void _showDeleteConfirmationDialog(
     BuildContext context, Recording recording, RecordingViewModel viewModel) {
   showDialog(
@@ -109,11 +124,11 @@ void _showDeleteConfirmationDialog(
             style: TextButton.styleFrom(foregroundColor: Colors.red),
             child: const Text('Delete'),
             onPressed: () {
-              // Schließe den Alert-Dialog und die potentielle Detail-Seite
-              Navigator.pop(dialogContext); // Schließt den Alert
-              // Prüfen, ob die aktuelle Route die RecordingPage ist und ggf. schließen
+              // Close the alert dialog
+              Navigator.pop(dialogContext);
+              // Check if the current route is the RecordingPage and close it if so
               if (ModalRoute.of(context)?.settings.name == 'RecordingPage') {
-                Navigator.pop(context); // Schließt die RecordingPage
+                Navigator.pop(context);
               }
               viewModel.deleteRecording(recording.id);
             },

@@ -6,7 +6,13 @@ import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view
 import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
 import 'package:provider/provider.dart';
 
-/// This class represents the view when a user wants to join a room.
+/// View for joining an existing conversation room.
+///
+/// Provides two methods to join a room:
+/// 1. QR code scanning using the device camera
+/// 2. Manual entry of the room code via text field
+///
+/// On successful join, navigates to the ConversationPage.
 class JoinRoomPage extends StatefulWidget {
   const JoinRoomPage({super.key});
 
@@ -17,8 +23,8 @@ class JoinRoomPage extends StatefulWidget {
 class _JoinRoomPageState extends State<JoinRoomPage> {
   final TextEditingController _manualController = TextEditingController();
   final MobileScannerController _cameraController = MobileScannerController();
-  bool _isScanning = true;
-  bool _isLoading = false;
+  bool _isScanning = true; // Flag to prevent multiple scans
+  bool _isLoading = false; // Flag to show loading indicator during join
 
   @override
   void dispose() {
@@ -27,7 +33,10 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     super.dispose();
   }
 
-  /// Handles the successful scan of a qr-code.
+  /// Callback triggered when a QR code is detected by the camera.
+  ///
+  /// Extracts the room code from the barcode and initiates the join process.
+  /// Uses [_isScanning] flag to prevent processing multiple detections.
   void _onCodeDetected(BarcodeCapture capture) {
     if (!_isScanning) return;
     final String? code = capture.barcodes.first.rawValue;
@@ -39,7 +48,11 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     }
   }
 
-  /// Joins a room with the given room code.
+  /// Attempts to join a room with the provided room code.
+  ///
+  /// Calls the RoomViewModel to perform the join operation.
+  /// On success, navigates to ConversationPage and clears navigation stack.
+  /// Shows loading indicator during the process.
   void _joinRoom(String roomCode) async {
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
@@ -57,6 +70,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     if (!mounted) return;
 
     if (success) {
+      // Clear navigation stack and navigate to conversation
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
@@ -67,7 +81,9 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     }
   }
 
-  /// Submits the manual code entered by the user.
+  /// Validates and submits the manually entered room code.
+  ///
+  /// Trims whitespace and checks if the code is non-empty before joining.
   void _submitManualCode() {
     final code = _manualController.text.trim();
     if (code.isNotEmpty) {
@@ -86,7 +102,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Scanner-Fenster
+            // QR code scanner window
             Container(
               height: 350,
               width: 350,
@@ -103,6 +119,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
               ),
             ),
             const SizedBox(height: 40),
+            // Divider with "OR" text
             const Row(
               children: [
                 Expanded(child: Divider()),
@@ -117,6 +134,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
               ],
             ),
             const SizedBox(height: 20),
+            // Manual entry section
             const Text(
               'Input room code manually:',
               style: TextStyle(
@@ -125,14 +143,16 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
               ),
             ),
             const SizedBox(height: 12),
+            // Text field for manual code entry
             TextField(
               controller: _manualController,
-              onSubmitted: _joinRoom,
+              onSubmitted: _joinRoom, // Allow submission via keyboard enter
               decoration: InputDecoration(
                 hintText: 'Enter code here',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
+                // Clear button to reset input
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.clear),
                   onPressed: _manualController.clear,
@@ -140,6 +160,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
               ),
             ),
             const SizedBox(height: 50),
+            // Show loading indicator or join button
             if (_isLoading)
               const CircularProgressIndicator()
             else

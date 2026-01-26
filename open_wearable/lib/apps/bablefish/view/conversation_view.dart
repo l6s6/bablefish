@@ -8,7 +8,14 @@ import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.d
 import 'package:open_wearable/widgets/home_page.dart';
 import 'package:provider/provider.dart';
 
-/// This class represents the view when a user is in a room.
+/// Main conversation view displayed when a user is in an active room.
+///
+/// Handles three primary states:
+/// 1. Loading/Syncing: Room data is being loaded or the room was closed
+/// 2. Waiting: Waiting for a conversation partner to join
+/// 3. Active: Connected with a partner and ready for conversation
+///
+/// Provides functionality to leave the room with a confirmation dialog.
 class ConversationPage extends StatefulWidget {
   const ConversationPage({super.key});
 
@@ -17,11 +24,17 @@ class ConversationPage extends StatefulWidget {
 }
 
 class _ConversationPageState extends State<ConversationPage> {
+  /// Handles the room leaving process with user confirmation.
+  ///
+  /// Shows a confirmation dialog before leaving. On confirmation:
+  /// - Calls the view model to leave the room
+  /// - Navigates back to HomePage and then to BablefishView
   void _leaveRoom() async {
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
     final user = settingsViewModel.user;
 
+    // Show confirmation dialog
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
@@ -44,13 +57,14 @@ class _ConversationPageState extends State<ConversationPage> {
 
     if (confirmed == true) {
       roomViewModel.leaveRoom(user);
-      // Push to APps page first to restore stack
+      // Restore navigation stack by going to HomePage first
       Navigator.pushReplacement(
         context,
         MaterialPageRoute<void>(
           builder: (context) => const HomePage(),
         ),
       );
+      // Then navigate to BablefishView
       Navigator.push(
         context,
         MaterialPageRoute<void>(
@@ -71,6 +85,7 @@ class _ConversationPageState extends State<ConversationPage> {
       appBar: AppBar(
         title: const Text('Conversation'),
         actions: [
+          // Leave room button (styled as call end)
           IconButton(
             onPressed: () async {
               _leaveRoom();
@@ -84,7 +99,7 @@ class _ConversationPageState extends State<ConversationPage> {
         width: double.infinity,
         child: Builder(
           builder: (context) {
-            // State 1: The room data is loading or the room has been closed by the host.
+            // State 1: Loading - Room data is being synced or room was closed by host
             if (room == null) {
               return const Center(
                 child: Column(
@@ -98,7 +113,7 @@ class _ConversationPageState extends State<ConversationPage> {
               );
             }
 
-            // State 2: The partner has left, and we are waiting for a new one to join.
+            // State 2: Waiting - Partner has left, waiting for someone to join
             if (room.status == RoomStatus.waiting) {
               return Center(
                 child: Column(
@@ -114,7 +129,7 @@ class _ConversationPageState extends State<ConversationPage> {
                       isPrimary: false,
                       onPressed: () {
                         /*
-                        TODO
+                        TODO: Implement share room functionality
                         Navigator.push(
                           context,
                           MaterialPageRoute<void>(
@@ -132,17 +147,21 @@ class _ConversationPageState extends State<ConversationPage> {
               );
             }
 
-            // State 3: Everything is connected and the conversation is active.
+            // State 3: Active - Connected with partner, conversation is active
+            // Determine if current user is the host or guest
             final bool isHost = room.host.userId == user.userId;
+            // Get partner's username (guest if user is host, host if user is guest)
             final String partnerUsername =
                 (isHost ? room.guest?.username : room.host.username) ??
                     'Partner';
+            // Get partner's language preference
             final Languages? partnerLanguage =
                 isHost ? room.guest?.language : room.host.language;
 
             return Column(
               children: [
                 const Spacer(flex: 1),
+                // Display connection information
                 Text(
                   'You are connected with:',
                   style: Theme.of(context).textTheme.titleLarge,
@@ -155,12 +174,14 @@ class _ConversationPageState extends State<ConversationPage> {
                       .displaySmall
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
+                // Show partner's language if available
                 if (partnerLanguage != null)
                   Text(
                     '(${partnerLanguage.name})',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 const Spacer(flex: 2),
+                // Placeholder for transcript display
                 Text(
                   "Transcript",
                   style: const TextStyle(fontSize: 20),

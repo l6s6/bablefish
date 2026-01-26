@@ -7,7 +7,14 @@ import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view
 import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
 import 'package:provider/provider.dart';
 
-/// This class represents the bablefish apps start view where the user can create or join a room.
+/// Landing page for the Bablefish app sessions feature.
+///
+/// Provides two main actions:
+/// - Create Room: Starts a new conversation room as host
+/// - Join Room: Allows joining an existing room via code/QR
+///
+/// Upon successful room creation, navigates to ConversationPage
+/// and clears navigation stack to prevent accidental exits.
 class SessionsPage extends StatefulWidget {
   const SessionsPage({super.key});
 
@@ -16,6 +23,10 @@ class SessionsPage extends StatefulWidget {
 }
 
 class _SessionsPageState extends State<SessionsPage> {
+  /// Creates a new conversation room with the current user as host.
+  ///
+  /// On success, navigates to ConversationPage using pushAndRemoveUntil
+  /// to prevent users from accidentally leaving the room via back button.
   void _createRoom() async {
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
@@ -26,17 +37,16 @@ class _SessionsPageState extends State<SessionsPage> {
     if (!mounted) return;
 
     if (success) {
-      // PushAndRemoveUntil to prevent user from leaving room
-      // accidentally by pressing back button
+      // Clear navigation stack to prevent accidental room exit
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
           builder: (context) => ConversationPage(),
         ),
-        (Route<dynamic> route) => false,
+            (Route<dynamic> route) => false,
       );
     } else {
-      // TODO handle RoomCode already inUse
+      // TODO: Handle case where room code is already in use
     }
   }
 
@@ -74,15 +84,15 @@ class _SessionsPageState extends State<SessionsPage> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const Spacer(flex: 1),
+                      // App title/welcome message
                       const Text(
                         'Welcome to\nBablefish',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             fontSize: 50, fontWeight: FontWeight.w900),
                       ),
-                      const Spacer(
-                        flex: 2,
-                      ),
+                      const Spacer(flex: 2),
+                      // Show loading indicator during room creation
                       if (isLoading)
                         const CircularProgressIndicator()
                       else
@@ -92,6 +102,7 @@ class _SessionsPageState extends State<SessionsPage> {
                           text: 'Create Room',
                         ),
                       const SizedBox(height: 30),
+                      // Navigate to join room page
                       CustomButton(
                         isPrimary: false,
                         onPressed: () {

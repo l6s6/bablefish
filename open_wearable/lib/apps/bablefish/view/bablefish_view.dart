@@ -3,7 +3,11 @@ import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:open_wearable/apps/bablefish/view/recordings_list_view.dart';
 import 'package:open_wearable/apps/bablefish/view/sessions_view.dart';
 
-/// This class represents the main view of the bablefish app.
+/// Main view of the Bablefish app with a tabbed interface.
+///
+/// Provides navigation between two main sections:
+/// - Sessions: Displays active or past conversation sessions
+/// - Recordings: Shows a list of saved recordings
 class BablefishView extends StatefulWidget {
   const BablefishView({super.key});
 
@@ -18,7 +22,9 @@ class _BablefishViewState extends State<BablefishView> {
   @override
   void initState() {
     super.initState();
+    // Initialize tab controller with Sessions tab selected by default
     _controller = PlatformTabController(initialIndex: 0);
+    // Define the two main tabs/pages
     _tabs = [
       SessionsPage(),
       RecordingsListPage(),
@@ -29,10 +35,12 @@ class _BablefishViewState extends State<BablefishView> {
   Widget build(BuildContext context) {
     return PlatformTabScaffold(
       tabController: _controller,
+      // Use IndexedStack to preserve state of tabs when switching
       bodyBuilder: (context, index) => IndexedStack(
         index: index,
         children: _tabs,
       ),
+      // Define bottom navigation items
       items: [
         BottomNavigationBarItem(
           icon: Icon(Icons.people),

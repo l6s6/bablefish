@@ -6,7 +6,16 @@ import 'package:open_wearable/apps/bablefish/view/widgets/recording_edit_dialog.
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
 import 'package:provider/provider.dart';
 
-/// This class represents the view for a recording.
+/// Detail view for playing and managing a single recording.
+///
+/// Provides audio playback controls including:
+/// - Play/Pause functionality
+/// - Seek forward/backward by 10 seconds
+/// - Timeline slider for seeking to specific positions
+/// - Real-time position and duration display
+///
+/// Also displays recording metadata (title, date/time) and provides
+/// access to recording options (rename, favorite, export, delete).
 class RecordingPage extends StatefulWidget {
   final Recording recording;
   const RecordingPage({super.key, required this.recording});
@@ -27,6 +36,7 @@ class _RecordingPageState extends State<RecordingPage> {
     _audioPlayer = AudioPlayer();
     _setInitialAudio();
 
+    // Listen to player state changes (playing/paused)
     _audioPlayer.playerStateStream.listen((playerState) {
       if (mounted) {
         setState(() {
@@ -35,6 +45,7 @@ class _RecordingPageState extends State<RecordingPage> {
       }
     });
 
+    // Listen to position updates for progress tracking
     _audioPlayer.positionStream.listen((position) {
       if (mounted) {
         setState(() {
@@ -43,6 +54,7 @@ class _RecordingPageState extends State<RecordingPage> {
       }
     });
 
+    // Listen to duration changes (set when audio file is loaded)
     _audioPlayer.durationStream.listen((duration) {
       if (mounted) {
         setState(() {
@@ -52,6 +64,7 @@ class _RecordingPageState extends State<RecordingPage> {
     });
   }
 
+  /// Loads the audio file from the recording's file path.
   Future<void> _setInitialAudio() async {
     await _audioPlayer.setFilePath(widget.recording.audioFilePath);
   }
@@ -62,12 +75,14 @@ class _RecordingPageState extends State<RecordingPage> {
     super.dispose();
   }
 
+  /// Seeks backward by 10 seconds, stopping at the beginning if necessary.
   void _seekBackward() {
     final newPosition = _currentPosition - const Duration(seconds: 10);
     _audioPlayer
         .seek(newPosition > Duration.zero ? newPosition : Duration.zero);
   }
 
+  /// Seeks forward by 10 seconds, stopping at the end if necessary.
   void _seekForward() {
     final newPosition = _currentPosition + const Duration(seconds: 10);
     _audioPlayer
@@ -76,12 +91,14 @@ class _RecordingPageState extends State<RecordingPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch for updates to the recording (e.g., title changes, favorite status)
     final Recording currentRecording = context
         .watch<RecordingViewModel>()
         .recordings
         .firstWhere((r) => r.id == widget.recording.id,
             orElse: () => widget.recording);
 
+    // Format durations for display (HH:MM:SS)
     String currentTimeFormatted =
         _currentPosition.toString().split('.').first.padLeft(8, '0');
     String durationFormatted =
@@ -91,6 +108,7 @@ class _RecordingPageState extends State<RecordingPage> {
       appBar: AppBar(
         title: Text(currentRecording.title),
         actions: [
+          // More options button (rename, favorite, export, delete)
           IconButton(
             icon: const Icon(Icons.more_vert),
             onPressed: () => showRecordingOptions(context, currentRecording),
@@ -102,11 +120,13 @@ class _RecordingPageState extends State<RecordingPage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: <Widget>[
+            // Display recording date and time range
             Text(
               "${DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.startTime)} - ${DateFormat("HH:mm").format(currentRecording.endTime)}",
               style: TextStyle(color: Colors.grey[600]),
             ),
             const Spacer(flex: 1),
+            // Timeline slider for seeking through the recording
             Slider(
               min: 0,
               max: _totalDuration.inSeconds.toDouble() > 0
@@ -118,6 +138,7 @@ class _RecordingPageState extends State<RecordingPage> {
                 _audioPlayer.seek(Duration(seconds: value.round()));
               },
             ),
+            // Display current position and total duration
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 25),
               child: Row(
@@ -135,9 +156,11 @@ class _RecordingPageState extends State<RecordingPage> {
               ),
             ),
             const SizedBox(height: 20),
+            // Playback control buttons: backward, play/pause, forward
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
+                // Skip backward 10 seconds button
                 SizedBox(
                   width: 70,
                   height: 70,
@@ -152,6 +175,7 @@ class _RecordingPageState extends State<RecordingPage> {
                     ),
                   ),
                 ),
+                // Play/Pause button (larger, primary action)
                 SizedBox(
                   width: 100,
                   height: 100,
@@ -171,6 +195,7 @@ class _RecordingPageState extends State<RecordingPage> {
                     ),
                   ),
                 ),
+                // Skip forward 10 seconds button
                 SizedBox(
                   width: 70,
                   height: 70,
