@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,7 +22,7 @@ class RecordingStorageService {
           .map((json) => Recording.fromJson(jsonDecode(json)))
           .toList();
     } catch (e) {
-      print("Error parsing recordings: $e");
+      debugPrint("❌ RecordingStorageService: Error parsing recordings: $e");
       return [];
     }
   }

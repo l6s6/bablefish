@@ -1,4 +1,4 @@
-import 'event_handler.dart';
+import 'package:open_wearable/apps/bablefish/services/translator_service/message_event.dart';
 
 /// Abstract base class for handling SSE events in the LT context.
 ///

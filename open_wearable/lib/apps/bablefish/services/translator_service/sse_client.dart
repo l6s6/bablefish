@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:open_wearable/apps/bablefish/services/translator_service/message_event.dart';
 
 import 'default_event_handler.dart';
 import 'event_handler.dart';
@@ -12,8 +13,6 @@ import 'event_handler.dart';
 /// Manages the connection to the LT server's SSE endpoint for receiving
 /// real-time translation events and TTS audio notifications.
 class SSEClient {
-  // ÄNDERUNG: eventSourceSse als http.Client implementiert statt EventSource
-  // da Dart/Flutter kein natives EventSource hat
   http.Client? _eventSourceSse;
 
   final String url;

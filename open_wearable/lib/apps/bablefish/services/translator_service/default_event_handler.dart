@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:open_wearable/apps/bablefish/services/translator_service/message_event.dart';
 
 import 'event_handler.dart';
 

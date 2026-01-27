@@ -7,8 +7,6 @@ import 'lt_message.dart';
 /// Automatically removes old messages when [maxSize] is exceeded.
 /// Tracks whether new messages have been added since last check.
 class LTMessageList {
-  // ÄNDERUNG: Verwende Queue statt LinkedList da Dart's LinkedList
-  // einen anderen API hat (erfordert LinkedListEntry)
   final Queue<LTMessage> _msgList = Queue<LTMessage>();
   final int maxSize;
   bool _hasNewMsg = false;
