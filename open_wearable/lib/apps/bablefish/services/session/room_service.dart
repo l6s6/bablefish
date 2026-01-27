@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
@@ -11,8 +12,7 @@ import 'package:open_wearable/apps/bablefish/model/user.dart';
 class RoomService {
   final FirebaseDatabase _database = FirebaseDatabase.instanceFor(
     app: Firebase.app(),
-    databaseURL:
-    'https://bablefish-c54ab-default-rtdb.europe-west1.firebasedatabase.app',
+    databaseURL: dotenv.env['FIREBASE_URL'],
   );
 
   /// Creates a LT session and a Firebase room entry.
@@ -43,9 +43,9 @@ class RoomService {
 
   /// Creates a LT session and joins an existing Firebase room.
   Future<RoomData?> joinRoom(
-      User guest,
-      RoomCodes roomCode,
-      ) async {
+    User guest,
+    RoomCodes roomCode,
+  ) async {
     try {
       final roomRef = _database.ref('rooms/${roomCode.name}');
       final snapshot = await roomRef.get();
@@ -55,7 +55,7 @@ class RoomService {
       }
 
       final roomData =
-      RoomData.fromJson(Map<String, dynamic>.from(snapshot.value as Map));
+          RoomData.fromJson(Map<String, dynamic>.from(snapshot.value as Map));
       if (roomData.status != RoomStatus.waiting) {
         return null; // Room is full.
       }

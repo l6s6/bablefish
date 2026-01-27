@@ -62,25 +62,6 @@ class RecordingsListPage extends StatelessWidget {
       ),
     );
 
-    sortedRecordings.add(
-      Recording(
-        title: 'Example Recording 2',
-        partnerName: 'partnerName',
-        startTime: DateTime(
-          DateTime.now().year,
-          DateTime.now().month,
-          DateTime.now().day,
-          DateTime.now().hour,
-          DateTime.now().minute - 2,
-        ),
-        endTime: DateTime.now(),
-        isFavourite: true,
-        transcript: 'transcript',
-        audioFilePath: 'audioFilePath',
-        id: 'example-id2',
-      ),
-    );
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recordings'),
