@@ -16,7 +16,7 @@ void main() {
     group('Enum Values', () {
       /// Verifies that the enum has the expected number of room codes.
       test('should have correct number of room code values', () {
-        expect(RoomCodes.values.length, 54);
+        expect(RoomCodes.values.length, 47);
       });
 
       /// Verifies that specific major cities are present.

@@ -1,9 +1,0 @@
-@echo off
-echo Generiere Test Coverage...
-flutter test --coverage
-
-echo Generiere HTML Report...
-perl C:\Strawberry\perl\bin\genhtml coverage/lcov.info -o coverage/html
-
-echo Öffne Report...
-start coverage/html/index.html
