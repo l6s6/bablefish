@@ -1,12 +1,10 @@
 import 'package:flutter/foundation.dart';
-
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
-
-import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
+import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
 
-class RecordingViewModel extends ChangeNotifier{
+class RecordingViewModel extends ChangeNotifier {
   final RecordingStorageService _storageService;
   final EarableService _earableService;
   final AudioService _audioService;
@@ -25,16 +23,23 @@ class RecordingViewModel extends ChangeNotifier{
   List<Recording> get recordings => List.unmodifiable(_recordings);
 
   Future<void> fetchRecordings() async {
-    // TODO: _recordings
-    //   ..clear()
-    //   ..addAll(await _storageService.loadRecordings());
-    // TODO: sort (z.B. favorites at the top, then and inside favorites by date)
+    _recordings
+      ..clear()
+      ..addAll(await _storageService.loadRecordings());
+    // Sort: favorites first, then by date (newest first)
+    _recordings.sort((a, b) {
+      if (a.isFavourite != b.isFavourite) {
+        return a.isFavourite ? -1 : 1;
+      }
+      return b.startTime.compareTo(a.startTime);
+    });
     notifyListeners();
   }
 
   Future<void> addRecording(Recording recording) async {
-    // TODO: _recordings.add(recording);
-    // TODO: await _storageService.addRecording(recording);
+    _recordings.add(recording);
+    await _storageService.addRecording(recording);
+    debugPrint("✅ Recording added and persisted: ${recording.title}");
     notifyListeners();
   }
 
@@ -61,5 +66,4 @@ class RecordingViewModel extends ChangeNotifier{
     // TODO: export as .txt (transcript) and/or .mp3 (audio)
     // TODO: OS-share / file picker / save-to-downloads logic (platform-dependent)
   }
-
 }

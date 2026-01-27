@@ -10,6 +10,8 @@ import 'package:open_wearable/apps/bablefish/services/translator_service/transla
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../model/recording.dart';
+
 class RoomViewModel extends ChangeNotifier {
   final RoomService _roomService;
   final RecordingViewModel _recordingViewModel;
@@ -242,6 +244,7 @@ class RoomViewModel extends ChangeNotifier {
 
       try {
         await _translatorService.startTranslation(partnerSessionId);
+        await _startRecording(); // Start recording when translation starts
         debugPrint("✅ Translation started successfully!");
         _isTranslationActive = true;
         notifyListeners();
@@ -266,12 +269,51 @@ class RoomViewModel extends ChangeNotifier {
     }
   }
 
+  /// Startet das Recording und merkt sich die Startzeit
   Future<void> _startRecording() async {
-    // TODO: start local audio recording (über RecordingViewModel/AudioService)
+    _startTime = DateTime.now();
+    debugPrint("📝 Recording started at: $_startTime");
   }
 
+  /// Stoppt das Recording und speichert das Transkript
   Future<void> _stopAndSaveRecording() async {
-    // TODO: stop recording + create Recording + _recordingViewModel.addRecording(...)
+    if (_startTime == null || _currentRoom == null || _currentUser == null) {
+      debugPrint("⚠️ Cannot save recording: missing data");
+      return;
+    }
+
+    try {
+      final endTime = DateTime.now();
+      final bool isHost = _currentRoom!.host.userId == _currentUser!.userId;
+      final String partnerName = isHost
+          ? (_currentRoom!.guest?.username ?? "Guest")
+          : _currentRoom!.host.username;
+
+      // Konvertiere Transkript-Liste zu einem String
+      final String transcriptText = _conversationTranscript.join('\n');
+
+      // Erstelle Recording mit dem Transkript
+      final recording = Recording(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        title: "Conversation with $partnerName",
+        partnerName: partnerName,
+        startTime: _startTime!,
+        endTime: endTime,
+        isFavourite: false,
+        transcript: transcriptText,
+        audioFilePath: "", // Kein Audio-File, nur Transkript
+      );
+
+      await _recordingViewModel.addRecording(recording);
+      debugPrint("✅ Recording saved: ${recording.title}");
+      debugPrint("   Transcript length: ${transcriptText.length} characters");
+      debugPrint(
+          "   Duration: ${endTime.difference(_startTime!).inMinutes} minutes");
+
+      _startTime = null;
+    } catch (e) {
+      debugPrint("❌ Error saving recording: $e");
+    }
   }
 
   @override

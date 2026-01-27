@@ -392,10 +392,7 @@ class LTConnection implements SSEHandler {
       // Nur finale Text-Nachrichten und wichtige Events loggen
       if (message.text != null && message.text!.isNotEmpty) {
         if (!message.isUnstable) {
-          // Nur finale Nachrichten
-          final displayText = "${message.sender}: ${message.text}";
-          debugPrint("✅ LTConnection (final): $displayText");
-          onTextReceived?.call(displayText);
+          onTextReceived?.call(message.text.toString());
         }
         // Unstable Messages komplett überspringen (kein Log)
       }
@@ -441,11 +438,13 @@ class LTConnection implements SSEHandler {
         }
 
         _audioQueue.add(bytes);
-        onTextReceived?.call("🔊 Audio empfangen");
 
         if (!_isProcessingQueue) {
           _processAudioQueue();
         }
+
+        // Don't send "Audio empfangen" to transcript - only text messages
+        // onTextReceived?.call("🔊 Audio empfangen");
       }
     } catch (e) {
       debugPrint("❌ LTConnection: Audio download error: $e");

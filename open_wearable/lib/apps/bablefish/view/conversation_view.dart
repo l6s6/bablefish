@@ -269,20 +269,16 @@ class _ConversationPageState extends State<ConversationPage>
                           itemCount: roomViewModel.transcript.length,
                           itemBuilder: (context, index) {
                             final message = roomViewModel.transcript[index];
-                            final isAudio = message.contains('🔊');
                             final isOwnASR = message.contains('🎤 You:');
-                            final isPartnerMT = message.contains('🌐 Partner:');
+                            final isPartnerMT =
+                                message.contains('🌐 $partnerUsername:');
 
                             // Determine color and icon
                             Color cardColor;
                             IconData iconData;
                             Color iconColor;
 
-                            if (isAudio) {
-                              cardColor = Colors.green.shade50;
-                              iconData = Icons.headset;
-                              iconColor = Colors.green;
-                            } else if (isOwnASR) {
+                            if (isOwnASR) {
                               cardColor = Colors.blue.shade50;
                               iconData = Icons.mic;
                               iconColor = Colors.blue;
