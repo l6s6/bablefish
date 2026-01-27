@@ -101,7 +101,7 @@ class _ConversationPageState extends State<ConversationPage>
     print('Lifecycle State geändert: $state');
 
     if (state == AppLifecycleState.paused) {
-      print('App ist geschlossen - lösche jetzt');
+      print('App istn geschlossen - lösche jetzt');
       _leaveRoom(false);
     }
   }
@@ -189,35 +189,118 @@ class _ConversationPageState extends State<ConversationPage>
 
             return Column(
               children: [
-                const Spacer(flex: 1),
+                const SizedBox(height: 16),
                 // Display connection information
                 Text(
-                  'You are connected with:',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  'Connected with:',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Text(
                   partnerUsername,
                   style: Theme.of(context)
                       .textTheme
-                      .displaySmall
+                      .headlineSmall
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 // Show partner's language if available
                 if (partnerLanguage != null)
                   Text(
                     '(${partnerLanguage.name})',
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                const Spacer(flex: 2),
-                // Placeholder for transcript display
-                Text(
-                  "Transcript",
-                  style: const TextStyle(fontSize: 20),
-                  textAlign: TextAlign.center,
+                const SizedBox(height: 8),
+                // Translation status
+                if (roomViewModel.isTranslationActive)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.mic, size: 16, color: Colors.green),
+                        const SizedBox(width: 4),
+                        Text(
+                          roomViewModel.translationStatus,
+                          style: const TextStyle(color: Colors.green),
+                        ),
+                      ],
+                    ),
+                  ),
+                const Divider(),
+                // Transcript display
+                Expanded(
+                  child: roomViewModel.transcript.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.mic_none,
+                                size: 64,
+                                color: Colors.grey[400],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Start speaking...',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Your conversation will appear here',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey[500],
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          reverse: true, // Neueste Nachrichten unten
+                          padding: const EdgeInsets.all(8.0),
+                          itemCount: roomViewModel.transcript.length,
+                          itemBuilder: (context, index) {
+                            final message = roomViewModel.transcript[index];
+                            final isAudio = message.contains('🔊');
+                            final isFromASR = message.contains('asr:');
+
+                            return Card(
+                              margin: const EdgeInsets.symmetric(
+                                  vertical: 4, horizontal: 8),
+                              color: isAudio
+                                  ? Colors.green.shade50
+                                  : (isFromASR
+                                      ? Colors.blue.shade50
+                                      : Colors.grey.shade50),
+                              child: ListTile(
+                                leading: Icon(
+                                  isAudio ? Icons.headset : Icons.text_fields,
+                                  color: isAudio
+                                      ? Colors.green
+                                      : (isFromASR ? Colors.blue : Colors.grey),
+                                ),
+                                title: Text(
+                                  message,
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                                subtitle: Text(
+                                  DateTime.now().toString().substring(11, 19),
+                                  style: const TextStyle(fontSize: 10),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                 ),
-                const Spacer(flex: 2),
-                const SizedBox(height: 100),
+                const SizedBox(height: 8),
               ],
             );
           },

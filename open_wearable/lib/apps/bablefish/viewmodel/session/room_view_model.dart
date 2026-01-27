@@ -6,30 +6,61 @@ import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
+import 'package:open_wearable/apps/bablefish/services/translator_service/translator_service.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class RoomViewModel extends ChangeNotifier {
   final RoomService _roomService;
   final RecordingViewModel _recordingViewModel;
+  final TranslatorService _translatorService;
 
   User? _currentUser;
   RoomData? _currentRoom;
   bool _isLoading = false;
+  bool _isTranslationActive = false;
+  String? _mySessionId;
 
   DateTime? _startTime;
 
   StreamSubscription<RoomData?>? _roomSubscription;
 
+  // Transcript für die UI
+  final List<String> _conversationTranscript = [];
+
   RoomViewModel({
     required RoomService roomService,
     required RecordingViewModel recordingViewModel,
+    TranslatorService? translatorService,
   })  : _roomService = roomService,
-        _recordingViewModel = recordingViewModel;
+        _recordingViewModel = recordingViewModel,
+        _translatorService = translatorService ?? TranslatorService() {
+    // Setup TranslatorService callbacks
+    _setupTranslatorCallbacks();
+  }
 
   //Getters for View
   User? get currentUser => _currentUser;
   RoomData? get currentRoom => _currentRoom;
   bool get isLoading => _isLoading;
+  bool get isTranslationActive => _isTranslationActive;
+  String get translationStatus => _translatorService.status;
+  List<String> get transcript => List.unmodifiable(_conversationTranscript);
+
+  /// Setup callbacks für den TranslatorService
+  void _setupTranslatorCallbacks() {
+    // Callback für Text-Updates vom LT
+    _translatorService.onTranscriptUpdated = (text) {
+      _conversationTranscript.add(text);
+      notifyListeners();
+    };
+
+    // Callback für Status-Updates
+    _translatorService.onStatusChanged = (status) {
+      debugPrint("📊 Status: $status");
+      notifyListeners();
+    };
+  }
 
   Future<bool> createRoom(User user) async {
     _isLoading = true;
@@ -85,7 +116,8 @@ class RoomViewModel extends ChangeNotifier {
 
   void _listenToRoomChanges(RoomCodes roomCode) {
     _roomSubscription?.cancel();
-    _roomSubscription = _roomService.listenToRoom(roomCode).listen((updatedRoomData) async {
+    _roomSubscription =
+        _roomService.listenToRoom(roomCode).listen((updatedRoomData) async {
       final oldStatus = _currentRoom?.status;
       final newStatus = updatedRoomData?.status;
       final previousRoom = _currentRoom;
@@ -93,26 +125,133 @@ class RoomViewModel extends ChangeNotifier {
 
       _currentRoom = updatedRoomData;
 
-      // TODO: Add start / stop Recording
-
+      // Wenn beide Nutzer verbunden sind, LT Session starten
       if (oldStatus == RoomStatus.waiting &&
-          newStatus == RoomStatus.connected &&
-          isHost) {
-        print("As HOST, detected that partner has joined. Starting my streams...");
-        // TODO: Connect to LT
-        await _startRecording();
-        _startTime = DateTime.now();
+          newStatus == RoomStatus.connected) {
+        debugPrint("🎯 Both users connected! Initializing translation...");
+        await _initializeTranslation(isHost);
       }
+      // Wenn Partner Session ID hinzugefügt wurde, Translation starten
+      else if (oldStatus == RoomStatus.connected &&
+          newStatus == RoomStatus.connected) {
+        await _checkAndStartTranslation(isHost);
+      }
+      // Wenn Partner den Raum verlässt
       else if (oldStatus == RoomStatus.connected &&
           (newStatus == RoomStatus.waiting || newStatus == null)) {
-        print("Listener detected that the other user has left. Stopping my streams...");
+        debugPrint("🛑 Partner left. Stopping translation...");
         _currentRoom = previousRoom;
-        await _stopAndSaveRecording();
+        await _stopTranslation();
         _currentRoom = updatedRoomData;
       }
 
       notifyListeners();
     });
+  }
+
+  /// Initialisiert die LT Translation Session wenn beide Nutzer verbunden sind
+  Future<void> _initializeTranslation(bool isHost) async {
+    try {
+      if (_currentUser == null || _currentRoom == null) {
+        debugPrint("❌ Cannot initialize: User or Room is null");
+        return;
+      }
+
+      // Prüfe und fordere Mikrofon-Berechtigung an
+      debugPrint("🎤 Checking microphone permission...");
+      var status = await Permission.microphone.status;
+
+      if (!status.isGranted) {
+        debugPrint("🎤 Requesting microphone permission...");
+        status = await Permission.microphone.request();
+
+        if (!status.isGranted) {
+          debugPrint("❌ Microphone permission denied");
+          _updateStatus("Mikrofon-Berechtigung verweigert");
+          return;
+        }
+      }
+
+      debugPrint("✅ Microphone permission granted");
+
+      debugPrint("🚀 Initializing LT translation session...");
+
+      // 1. Erstelle eigene LT Session
+      _mySessionId = await _translatorService.initializeTranslation(
+        currentUser: _currentUser!,
+        roomData: _currentRoom!,
+        isHost: isHost,
+      );
+
+      debugPrint("✅ My LT session created: $_mySessionId");
+
+      // 2. Speichere eigene Session ID in Firebase
+      await _roomService.updateSessionId(
+        roomCode: _currentRoom!.roomCode,
+        userId: _currentUser!.userId,
+        sessionId: _mySessionId!,
+        isHost: isHost,
+      );
+
+      debugPrint("✅ Session ID saved to Firebase");
+
+      // 3. Prüfe ob Partner bereits Session ID hat
+      await _checkAndStartTranslation(isHost);
+
+      _isTranslationActive = true;
+      notifyListeners();
+    } catch (e) {
+      debugPrint("❌ Error initializing translation: $e");
+      _updateStatus("Fehler: $e");
+    }
+  }
+
+  void _updateStatus(String status) {
+    debugPrint("📊 RoomViewModel: Status update: $status");
+    notifyListeners();
+  }
+
+  /// Prüft ob Partner Session ID vorhanden ist und startet Translation
+  Future<void> _checkAndStartTranslation(bool isHost) async {
+    if (_currentRoom == null || _mySessionId == null) return;
+
+    // Verhindere doppelten Start
+    if (_isTranslationActive && _translatorService.isTranslating) {
+      debugPrint("⚠️ Translation already active, skipping duplicate start");
+      return;
+    }
+
+    final partnerSessionId =
+        isHost ? _currentRoom!.guestSessionId : _currentRoom!.hostSessionId;
+
+    if (partnerSessionId != null && partnerSessionId.isNotEmpty) {
+      debugPrint("🎵 Partner session ID found: $partnerSessionId");
+      debugPrint("🎙️ Starting translation...");
+
+      try {
+        await _translatorService.startTranslation(partnerSessionId);
+        debugPrint("✅ Translation started successfully!");
+        _isTranslationActive = true;
+        notifyListeners();
+      } catch (e) {
+        debugPrint("❌ Error starting translation: $e");
+      }
+    } else {
+      debugPrint("⏳ Waiting for partner's session ID...");
+    }
+  }
+
+  /// Stoppt die Translation
+  Future<void> _stopTranslation() async {
+    try {
+      await _translatorService.stopTranslation();
+      await _stopAndSaveRecording();
+      _isTranslationActive = false;
+      _mySessionId = null;
+      notifyListeners();
+    } catch (e) {
+      debugPrint("❌ Error stopping translation: $e");
+    }
   }
 
   Future<void> _startRecording() async {
@@ -126,6 +265,7 @@ class RoomViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _roomSubscription?.cancel();
+    _translatorService.dispose();
     super.dispose();
   }
 }

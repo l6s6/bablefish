@@ -31,10 +31,20 @@ import 'view_models/wearables_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Load environment variables FIRST before any services need them
+  try {
+    await dotenv.load(fileName: "lib/apps/bablefish/assets/.env");
+    debugPrint("✅ .env loaded successfully");
+  } catch (e) {
+    debugPrint("⚠️ Failed to load .env file: $e");
+    // Continue anyway, services should handle missing env vars
+  }
+
   LogFileManager logFileManager = await LogFileManager.create();
   initOpenWearableLogger(logFileManager.libLogger);
   initLogger(logFileManager.logger);
-  ;
+
   final userSettingsStorageService = UserSettingsStorageService();
   final user = await userSettingsStorageService.loadSettings();
   final RecordingStorageService recordingStorageService =
@@ -46,9 +56,16 @@ void main() async {
     earableService: earableService,
     audioService: audioService,
   );
-  await Firebase.initializeApp();
+
+  // Initialize Firebase AFTER .env is loaded
+  try {
+    await Firebase.initializeApp();
+    debugPrint("✅ Firebase initialized successfully");
+  } catch (e) {
+    debugPrint("❌ Firebase initialization failed: $e");
+  }
+
   final RoomService roomService = RoomService();
-  await dotenv.load(fileName: "/lib/apps/bablefish/assets/.env");
 
   runApp(
     MultiProvider(

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
@@ -12,7 +11,8 @@ import 'package:open_wearable/apps/bablefish/model/user.dart';
 class RoomService {
   final FirebaseDatabase _database = FirebaseDatabase.instanceFor(
     app: Firebase.app(),
-    databaseURL: dotenv.env['FIREBASE_URL'],
+    databaseURL:
+        'https://bablefish-c54ab-default-rtdb.europe-west1.firebasedatabase.app',
   );
 
   /// Creates a LT session and a Firebase room entry.
@@ -27,7 +27,6 @@ class RoomService {
         if (!snapshot.exists) {
           RoomData roomData = RoomData(
             host: user,
-            hostSessionId: 'hostID', // Use the real session ID.
             roomCode: roomCode,
           );
           await roomRef.set(roomData.toJson());
@@ -153,6 +152,29 @@ class RoomService {
       await _database.ref('rooms/${roomCode.name}').remove();
     } catch (e) {
       print('Error deleting room: $e');
+    }
+  }
+
+  /// Updates the LT session ID for a user in the room.
+  ///
+  /// [roomCode] - The room to update
+  /// [userId] - The user whose session ID to update
+  /// [sessionId] - The new LT session ID
+  /// [isHost] - Whether the user is the host
+  Future<void> updateSessionId({
+    required RoomCodes roomCode,
+    required String userId,
+    required String sessionId,
+    required bool isHost,
+  }) async {
+    try {
+      final roomRef = _database.ref('rooms/${roomCode.name}');
+      final fieldName = isHost ? 'hostSessionId' : 'guestSessionId';
+      await roomRef.update({fieldName: sessionId});
+      print('✅ RoomService: Updated $fieldName to $sessionId');
+    } catch (e) {
+      print('❌ RoomService: Error updating session ID: $e');
+      rethrow;
     }
   }
 }

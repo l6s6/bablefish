@@ -1,0 +1,210 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:open_wearable/apps/bablefish/model/room_data.dart';
+import 'package:open_wearable/apps/bablefish/model/room_status.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
+
+import 'lt_connection.dart';
+
+/// Service that manages the simultaneous translation between two users.
+///
+/// Workflow:
+/// 1. User A creates a room (host)
+/// 2. User B joins the room (guest)
+/// 3. When both are connected (RoomStatus.connected):
+///    - Each user creates their own LT session
+///    - Session IDs are exchanged via Firebase
+///    - Each user sends audio to their own session
+///    - Each user listens to the partner's session for translations
+///
+/// This enables real-time bidirectional translation like an interpreter.
+class TranslatorService extends ChangeNotifier {
+  LTConnection? _ltConnection;
+
+  String? _mySessionId;
+  String? _partnerSessionId;
+
+  bool _isTranslating = false;
+  String _status = "Bereit";
+
+  final List<String> _transcript = [];
+
+  // Callbacks
+  Function(String)? onStatusChanged;
+  Function(String)? onTranscriptUpdated;
+  Function(String)? onSessionIdCreated;
+
+  // Getters
+  bool get isTranslating => _isTranslating;
+  String get status => _status;
+  List<String> get transcript => List.unmodifiable(_transcript);
+  String? get mySessionId => _mySessionId;
+  String? get partnerSessionId => _partnerSessionId;
+
+  /// Initialize translation for a room.
+  ///
+  /// Call this when both users are in the room (RoomStatus.connected).
+  ///
+  /// [currentUser] - The current user's data
+  /// [roomData] - The room data containing both users' info
+  /// [isHost] - Whether the current user is the host
+  Future<String> initializeTranslation({
+    required User currentUser,
+    required RoomData roomData,
+    required bool isHost,
+  }) async {
+    if (roomData.status != RoomStatus.connected) {
+      throw Exception("Room is not connected yet. Wait for partner to join.");
+    }
+
+    _updateStatus("Initialisiere Übersetzung...");
+
+    // Determine languages
+    final myLanguage = currentUser.language;
+    final partnerLanguage =
+        isHost ? roomData.guest!.language : roomData.host.language;
+
+    debugPrint(
+        "🌍 TranslatorService: My language: $myLanguage, Partner: $partnerLanguage");
+
+    // Get LT credentials from environment with fallback values
+    String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
+    String ltToken =
+        'T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu';
+
+    try {
+      // Try to get from .env first
+      if (dotenv.isInitialized) {
+        ltUrl = dotenv.env['LT_URL'] ?? ltUrl;
+        ltToken = dotenv.env['LT_TOKEN'] ?? ltToken;
+        debugPrint("🔑 TranslatorService: Loaded credentials from .env");
+      } else {
+        debugPrint(
+            "⚠️ TranslatorService: dotenv not initialized, using fallback values");
+      }
+    } catch (e) {
+      debugPrint(
+          "⚠️ TranslatorService: Error accessing dotenv: $e, using fallback values");
+    }
+
+    debugPrint("🔑 TranslatorService: Using LT URL: $ltUrl");
+    debugPrint("🔑 TranslatorService: Token available: ${ltToken.isNotEmpty}");
+    debugPrint("🔑 TranslatorService: Token length: ${ltToken.length}");
+
+    if (ltToken.isEmpty) {
+      throw Exception("LT_TOKEN not configured");
+    }
+
+    // Create LT connection
+    _ltConnection = LTConnection(
+      url: ltUrl,
+      token: ltToken,
+    );
+
+    // Set up callbacks
+    _ltConnection!.onTextReceived = (text) {
+      debugPrint("📥 Received: '$text'");
+      _transcript.insert(0, text);
+
+      // Notify callback listeners
+      onTranscriptUpdated?.call(text);
+
+      notifyListeners();
+    };
+
+    _ltConnection!.onSessionIdReceived = (sessionId) {
+      _mySessionId = sessionId;
+      onSessionIdCreated?.call(sessionId);
+      debugPrint("📋 TranslatorService: My session ID: $sessionId");
+    };
+
+    // Start session - translate MY language to PARTNER's language
+    // So partner hears me in their language
+    _mySessionId = await _ltConnection!.startSession(
+      sourceLanguage: myLanguage,
+      targetLanguage: partnerLanguage,
+    );
+
+    _updateStatus("Session erstellt: $_mySessionId");
+    debugPrint("✅ TranslatorService: Session created: $_mySessionId");
+
+    return _mySessionId!;
+  }
+
+  /// Start listening to partner's session and begin translation.
+  ///
+  /// Call this after both users have exchanged session IDs via Firebase.
+  ///
+  /// [partnerSessionId] - The partner's LT session ID from Firebase
+  Future<void> startTranslation(String partnerSessionId) async {
+    if (_ltConnection == null) {
+      throw Exception(
+          "Translation not initialized. Call initializeTranslation first.");
+    }
+
+    _partnerSessionId = partnerSessionId;
+    debugPrint("📡 TranslatorService: Partner session ID: $partnerSessionId");
+
+    // Start listening to partner's session (to receive their translations)
+    _ltConnection!.startListening(partnerSessionId);
+
+    // Start recording and sending audio
+    await _ltConnection!.startRecording();
+
+    _isTranslating = true;
+    _updateStatus("Live-Übersetzung aktiv 🎙️");
+    notifyListeners();
+
+    debugPrint("✅ TranslatorService: Translation started");
+  }
+
+  /// Stop the translation session.
+  Future<void> stopTranslation() async {
+    debugPrint("🛑 TranslatorService: Stopping translation...");
+
+    _isTranslating = false;
+
+    if (_ltConnection != null) {
+      await _ltConnection!.endSession();
+    }
+
+    _updateStatus("Beendet");
+    notifyListeners();
+
+    debugPrint("✅ TranslatorService: Translation stopped");
+  }
+
+  /// Pause audio recording (mute).
+  void pauseAudio() {
+    _ltConnection?.pauseAudio();
+    _updateStatus("Stummgeschaltet 🔇");
+    notifyListeners();
+  }
+
+  /// Resume audio recording (unmute).
+  void unpauseAudio() {
+    _ltConnection?.unpauseAudio();
+    _updateStatus("Live-Übersetzung aktiv 🎙️");
+    notifyListeners();
+  }
+
+  /// Clear the transcript.
+  void clearTranscript() {
+    _transcript.clear();
+    notifyListeners();
+  }
+
+  void _updateStatus(String newStatus) {
+    _status = newStatus;
+    onStatusChanged?.call(newStatus);
+    debugPrint("📊 TranslatorService: Status: $newStatus");
+  }
+
+  @override
+  void dispose() {
+    _ltConnection?.dispose();
+    super.dispose();
+  }
+}
