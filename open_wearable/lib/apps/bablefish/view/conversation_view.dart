@@ -24,37 +24,44 @@ class ConversationPage extends StatefulWidget {
   State<ConversationPage> createState() => _ConversationPageState();
 }
 
-class _ConversationPageState extends State<ConversationPage> {
+class _ConversationPageState extends State<ConversationPage>
+    with WidgetsBindingObserver {
   /// Handles the room leaving process with user confirmation.
   ///
   /// Shows a confirmation dialog before leaving. On confirmation:
   /// - Calls the view model to leave the room
   /// - Navigates back to HomePage and then to BablefishView
-  void _leaveRoom() async {
+  void _leaveRoom(bool requiresConfirmation) async {
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
     final user = settingsViewModel.user;
 
+    bool? confirmed = false;
+
     // Show confirmation dialog
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('Leave Room?'),
-        content: const Text(
-          'Do you want to leave this room? This action cannot be undone.',
+    if (requiresConfirmation) {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext context) => AlertDialog(
+          title: const Text('Leave Room?'),
+          content: const Text(
+            'Do you want to leave this room? This action cannot be undone.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Confirm'),
+            ),
+          ],
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
-    );
+      );
+    } else {
+      confirmed = true;
+    }
 
     if (confirmed == true) {
       roomViewModel.leaveRoom(user);
@@ -76,6 +83,30 @@ class _ConversationPageState extends State<ConversationPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    print('Observer hinzugefügt');
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    print('Observer entfernt');
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    print('Lifecycle State geändert: $state');
+
+    if (state == AppLifecycleState.paused) {
+      print('App ist geschlossen - lösche jetzt');
+      _leaveRoom(false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final settingsViewModel = context.read<SettingsViewModel>();
     final roomViewModel = context.watch<RoomViewModel>();
@@ -89,7 +120,7 @@ class _ConversationPageState extends State<ConversationPage> {
           // Leave room button (styled as call end)
           IconButton(
             onPressed: () async {
-              _leaveRoom();
+              _leaveRoom(true);
             },
             icon: const Icon(Icons.call_end),
           ),
