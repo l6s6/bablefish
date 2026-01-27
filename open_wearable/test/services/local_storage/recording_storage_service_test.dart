@@ -75,8 +75,8 @@ void main() {
         SharedPreferences.setMockInitialValues({
           'recordings_key': [
             '{"id":"1","title":"Favourite Recording","partnerName":"John","startTime":"2024-01-01T10:00:00.000","endTime":"2024-01-01T10:05:00.000","isFavourite":true,"transcript":"Test","audioFilePath":"/path.mp3"}',
-            '{"id":"2","title":"Non-Favourite Recording","partnerName":"Jane","startTime":"2024-01-01T11:00:00.000","endTime":"2024-01-01T11:05:00.000","isFavourite":false,"transcript":"Test","audioFilePath":"/path2.mp3"}'
-          ]
+            '{"id":"2","title":"Non-Favourite Recording","partnerName":"Jane","startTime":"2024-01-01T11:00:00.000","endTime":"2024-01-01T11:05:00.000","isFavourite":false,"transcript":"Test","audioFilePath":"/path2.mp3"}',
+          ],
         });
 
         final recordings = await service.loadRecordings();
@@ -92,8 +92,8 @@ void main() {
 
         SharedPreferences.setMockInitialValues({
           'recordings_key': [
-            '{"id":"1","title":"Test","partnerName":"John","startTime":"${startTime.toIso8601String()}","endTime":"${endTime.toIso8601String()}","isFavourite":false,"transcript":"Test","audioFilePath":"/path.mp3"}'
-          ]
+            '{"id":"1","title":"Test","partnerName":"John","startTime":"${startTime.toIso8601String()}","endTime":"${endTime.toIso8601String()}","isFavourite":false,"transcript":"Test","audioFilePath":"/path.mp3"}',
+          ],
         });
 
         final recordings = await service.loadRecordings();
@@ -105,7 +105,7 @@ void main() {
       /// Tests error handling for invalid JSON - should return empty list
       test('should return empty list when JSON parsing fails', () async {
         SharedPreferences.setMockInitialValues({
-          'recordings_key': ['invalid json data', '{"incomplete": "json"']
+          'recordings_key': ['invalid json data', '{"incomplete": "json"'],
         });
 
         final recordings = await service.loadRecordings();
@@ -116,7 +116,7 @@ void main() {
       /// Tests graceful handling of corrupted JSON data
       test('should handle corrupted JSON gracefully', () async {
         SharedPreferences.setMockInitialValues({
-          'recordings_key': ['}{invalid}']
+          'recordings_key': ['}{invalid}'],
         });
 
         final recordings = await service.loadRecordings();
@@ -128,8 +128,8 @@ void main() {
       test('should return empty list when JSON has missing fields', () async {
         SharedPreferences.setMockInitialValues({
           'recordings_key': [
-            '{"id":"1","title":"Test"}' // Missing required fields
-          ]
+            '{"id":"1","title":"Test"}', // Missing required fields
+          ],
         });
 
         final recordings = await service.loadRecordings();
@@ -272,8 +272,8 @@ void main() {
       test('should overwrite existing recordings when saving', () async {
         SharedPreferences.setMockInitialValues({
           'recordings_key': [
-            '{"id":"old","title":"Old Recording","partnerName":"OldPerson","startTime":"2024-01-01T10:00:00.000","endTime":"2024-01-01T10:05:00.000","isFavourite":false,"transcript":"Old","audioFilePath":"/old.mp3"}'
-          ]
+            '{"id":"old","title":"Old Recording","partnerName":"OldPerson","startTime":"2024-01-01T10:00:00.000","endTime":"2024-01-01T10:05:00.000","isFavourite":false,"transcript":"Old","audioFilePath":"/old.mp3"}',
+          ],
         });
 
         final newRecordings = [
@@ -328,8 +328,8 @@ void main() {
       test('should add recording to existing list', () async {
         SharedPreferences.setMockInitialValues({
           'recordings_key': [
-            '{"id":"1","title":"Existing Recording","partnerName":"Bob","startTime":"2024-01-01T10:00:00.000","endTime":"2024-01-01T10:05:00.000","isFavourite":false,"transcript":"Existing","audioFilePath":"/existing.mp3"}'
-          ]
+            '{"id":"1","title":"Existing Recording","partnerName":"Bob","startTime":"2024-01-01T10:00:00.000","endTime":"2024-01-01T10:05:00.000","isFavourite":false,"transcript":"Existing","audioFilePath":"/existing.mp3"}',
+          ],
         });
 
         final newRecording = Recording(
