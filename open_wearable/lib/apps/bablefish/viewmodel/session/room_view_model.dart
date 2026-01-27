@@ -53,15 +53,11 @@ class RoomViewModel extends ChangeNotifier {
     _currentUser = user;
     try {
       RoomCodes code = RoomCodes.values.byName(roomCode);
+      _listenToRoomChanges(code);
       _currentRoom = await _roomService.joinRoom(user, code);
     } catch (e) {
       print("Diese Stadt existiert nicht im Enum.");
     }
-
-    // TODO: parse roomCode -> RoomCodes
-    // TODO: roomService.joinRoom(user, parsedRoomCode)
-    // TODO: _listenToRoomChanges(parsedRoomCode)
-    // TODO: set _currentRoom
 
     _isLoading = false;
     notifyListeners();
@@ -89,8 +85,6 @@ class RoomViewModel extends ChangeNotifier {
 
   void _listenToRoomChanges(RoomCodes roomCode) {
     _roomSubscription?.cancel();
-    // TODO: _roomSubscription = _roomService.listenToRoom(roomCode).listen(...)
-    // TODO: update _currentRoom and react to RoomStatus (waiting/connected)
     _roomSubscription = _roomService.listenToRoom(roomCode).listen((updatedRoomData) async {
       final oldStatus = _currentRoom?.status;
       final newStatus = updatedRoomData?.status;
