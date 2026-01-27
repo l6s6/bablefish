@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
@@ -98,7 +99,7 @@ class RecordingsListPage extends StatelessWidget {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(15, 10, 0, 10),
+        padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
         child: ListView.builder(
           itemCount: sortedRecordings.length,
           itemBuilder: (context, index) {
@@ -130,9 +131,27 @@ class _RecordingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return PlatformListTile(
+      material: (context, platform) => MaterialListTileData(
+        contentPadding: const EdgeInsets.only(left: 15),
+      ),
+      title: Text(_recording.title),
+      subtitle: Text(
+        DateFormat("MMM dd, yyyy HH:mm").format(_recording.endTime),
+        style: TextStyle(color: Colors.grey[600]),
+      ),
+      leading: const Icon(Icons.mic),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_recording.isFavourite) const Icon(Icons.star),
+          IconButton(
+            icon: const Icon(Icons.more_vert),
+            onPressed: _onMorePressed,
+          ),
+        ],
+      ),
       onTap: () {
-        // Navigate to recording detail page for playback
         Navigator.push(
           context,
           MaterialPageRoute<void>(
@@ -140,47 +159,6 @@ class _RecordingTile extends StatelessWidget {
           ),
         );
       },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 5),
-        child: Row(
-          mainAxisSize: MainAxisSize.max,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // Left side: icon and recording info
-            Row(
-              children: [
-                const Icon(Icons.mic),
-                SizedBox(width: 35),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _recording.title,
-                      style: TextStyle(fontSize: 16),
-                    ),
-                    Text(
-                      DateFormat("MMM dd, yyyy HH:mm")
-                          .format(_recording.endTime),
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            // Right side: favorite indicator and more options button
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_recording.isFavourite) const Icon(Icons.star),
-                IconButton(
-                  icon: const Icon(Icons.more_vert),
-                  onPressed: _onMorePressed,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

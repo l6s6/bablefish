@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
+import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
@@ -128,8 +129,6 @@ class _ConversationPageState extends State<ConversationPage> {
                     CustomButton(
                       isPrimary: false,
                       onPressed: () {
-                        /*
-                        TODO: Implement share room functionality
                         Navigator.push(
                           context,
                           MaterialPageRoute<void>(
@@ -137,7 +136,6 @@ class _ConversationPageState extends State<ConversationPage> {
                                 ShareRoomPage(roomCode: room.roomCode),
                           ),
                         );
-                         */
                       },
                       text: 'Share',
                     ),
