@@ -83,7 +83,7 @@ class RoomData {
   Map<String, dynamic> toJson() {
     return {
       'hostUserId': host.userId,
-      'hostUsername': host.userId,
+      'hostUsername': host.username,
       'hostLanguage': host.language.name,
       'hostSessionId': _hostSessionId,
       'hostVolume': host.ttsVolume,

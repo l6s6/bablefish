@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
+import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
@@ -14,6 +15,8 @@ class RoomViewModel extends ChangeNotifier {
   User? _currentUser;
   RoomData? _currentRoom;
   bool _isLoading = false;
+
+  DateTime? _startTime;
 
   StreamSubscription<RoomData?>? _roomSubscription;
 
@@ -35,8 +38,7 @@ class RoomViewModel extends ChangeNotifier {
     _currentUser = user;
 
     _currentRoom = await _roomService.createRoom(user);
-
-    // TODO: _listenToRoomChanges(roomCode)
+    _listenToRoomChanges(_currentRoom!.roomCode);
 
     _isLoading = false;
 
@@ -51,7 +53,6 @@ class RoomViewModel extends ChangeNotifier {
     _currentUser = user;
     try {
       RoomCodes code = RoomCodes.values.byName(roomCode);
-      print('Gefunden: ${code.name}');
       _currentRoom = await _roomService.joinRoom(user, code);
     } catch (e) {
       print("Diese Stadt existiert nicht im Enum.");
@@ -87,8 +88,41 @@ class RoomViewModel extends ChangeNotifier {
   }
 
   void _listenToRoomChanges(RoomCodes roomCode) {
+    _roomSubscription?.cancel();
     // TODO: _roomSubscription = _roomService.listenToRoom(roomCode).listen(...)
     // TODO: update _currentRoom and react to RoomStatus (waiting/connected)
+    _roomSubscription = _roomService.listenToRoom(roomCode).listen((updatedRoomData) async {
+      final oldStatus = _currentRoom?.status;
+      final newStatus = updatedRoomData?.status;
+      final previousRoom = _currentRoom;
+      print('Test1 ${_currentUser?.userId}');
+      print('Test2 ${updatedRoomData?.host.userId}');
+      print('Test3 ${_currentUser?.username}');
+      print('Test4 ${updatedRoomData?.host.username}');
+      final isHost = _currentUser?.userId == updatedRoomData?.host.userId;
+
+      _currentRoom = updatedRoomData;
+
+      // TODO: Add start / stop Recording
+
+      if (oldStatus == RoomStatus.waiting &&
+          newStatus == RoomStatus.connected &&
+          isHost) {
+        print("As HOST, detected that partner has joined. Starting my streams...");
+        // TODO: Connect to LT
+        await _startRecording();
+        _startTime = DateTime.now();
+      }
+      else if (oldStatus == RoomStatus.connected &&
+          (newStatus == RoomStatus.waiting || newStatus == null)) {
+        print("Listener detected that the other user has left. Stopping my streams...");
+        _currentRoom = previousRoom;
+        await _stopAndSaveRecording();
+        _currentRoom = updatedRoomData;
+      }
+
+      notifyListeners();
+    });
   }
 
   Future<void> _startRecording() async {

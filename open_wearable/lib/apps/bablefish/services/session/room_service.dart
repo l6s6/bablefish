@@ -27,8 +27,7 @@ class RoomService {
         if (!snapshot.exists) {
           RoomData roomData = RoomData(
             host: user,
-            //hostSessionId: 'hostID', // Use the real session ID.
-            hostSessionId: user.userId,
+            hostSessionId: 'hostID', // Use the real session ID.
             roomCode: roomCode,
           );
           await roomRef.set(roomData.toJson());
