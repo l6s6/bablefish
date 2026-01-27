@@ -53,6 +53,10 @@ class LTConnection implements SSEHandler {
   bool _paused = false;
   bool _active = false;
 
+  // Message filtering
+  String?
+      _filterMessageType; // 'asr' or 'mt' - filter which messages to process
+
   // Message storage
   final LTMessageList msgList;
 
@@ -166,11 +170,21 @@ class LTConnection implements SSEHandler {
   void startListening(String partnerSessionId) {
     _partnerSessionId = partnerSessionId;
     debugPrint(
-        "📡 LTConnection: Listening to partner session: $partnerSessionId");
+      "📡 LTConnection: Listening to partner session: $partnerSessionId",
+    );
     _sseClient.initSse(
       token: token,
       sessionId: partnerSessionId,
     );
+  }
+
+  /// Set message filter to only process specific message types.
+  ///
+  /// [filterType] - 'asr' to only process ASR messages, 'mt' to only process MT messages, null for all
+  void setMessageFilter(String? filterType) {
+    _filterMessageType = filterType;
+    debugPrint(
+        "🔍 LTConnection: Message filter set to: ${filterType ?? 'all'}");
   }
 
   /// Start recording and sending audio.
@@ -234,8 +248,10 @@ class LTConnection implements SSEHandler {
     }
   }
 
-  Future<void> _sendControl(String command,
-      {Map<String, dynamic>? extra}) async {
+  Future<void> _sendControl(
+    String command, {
+    Map<String, dynamic>? extra,
+  }) async {
     if (_sessionId == null || _streamId == null) return;
 
     final data = {"controll": command, ...?extra};
@@ -250,7 +266,8 @@ class LTConnection implements SSEHandler {
 
     if (response.statusCode != 200) {
       debugPrint(
-          "⚠️ LTConnection: Control '$command' failed: ${response.body}");
+        "⚠️ LTConnection: Control '$command' failed: ${response.body}",
+      );
     }
   }
 
@@ -284,12 +301,24 @@ class LTConnection implements SSEHandler {
     await _audioRecorder.stop();
 
     if (_sessionId != null) {
-      await _sendControl("END");
+      try {
+        await _sendControl("END");
+      } catch (e) {
+        // Ignore errors when sending END command
+        // Session will be cleaned up on server side eventually
+        debugPrint(
+            "⚠️ LTConnection: Could not send END command (ignoring): $e");
+      }
     }
 
     _sseClient.disconnect();
     _audioQueue.clear();
-    await _audioPlayer.stop();
+
+    try {
+      await _audioPlayer.stop();
+    } catch (e) {
+      debugPrint("⚠️ LTConnection: Could not stop audio player (ignoring): $e");
+    }
 
     _sessionId = null;
     _streamId = null;
@@ -333,6 +362,33 @@ class LTConnection implements SSEHandler {
 
       final message = LTMessage(data);
 
+      // TTS audio - always process BEFORE filtering
+      final ttsPath = message.getTtsPath();
+      if (ttsPath != null) {
+        debugPrint("🎵 LTConnection: TTS audio received");
+        _downloadAndPlayAudio(ttsPath);
+      }
+
+      // Filter messages based on type if filter is set
+      if (_filterMessageType != null && message.sender != null) {
+        final senderLower = message.sender!.toLowerCase();
+
+        // Skip text processing for TTS messages
+        if (senderLower.startsWith('tts')) {
+          return;
+        }
+
+        // Check if message should be filtered out
+        if (_filterMessageType == 'asr' && !senderLower.startsWith('asr')) {
+          // Filter is set to ASR but message is not from ASR - skip
+          return;
+        }
+        if (_filterMessageType == 'mt' && !senderLower.startsWith('mt')) {
+          // Filter is set to MT but message is not from MT - skip
+          return;
+        }
+      }
+
       // Nur finale Text-Nachrichten und wichtige Events loggen
       if (message.text != null && message.text!.isNotEmpty) {
         if (!message.isUnstable) {
@@ -347,14 +403,8 @@ class LTConnection implements SSEHandler {
       // Control messages
       if (message.control != null) {
         debugPrint(
-            "🎛️ LTConnection: Control '${message.control}' from ${message.sender}");
-      }
-
-      // TTS audio
-      final ttsPath = message.getTtsPath();
-      if (ttsPath != null) {
-        debugPrint("🎵 LTConnection: TTS audio received");
-        _downloadAndPlayAudio(ttsPath);
+          "🎛️ LTConnection: Control '${message.control}' from ${message.sender}",
+        );
       }
     } catch (e, stackTrace) {
       debugPrint("❌ LTConnection: Error processing message: $e");
@@ -468,10 +518,12 @@ class LTConnection implements SSEHandler {
         // Dies vermeidet den "Cleartext HTTP traffic" Fehler
         final tempDir = await getTemporaryDirectory();
         final tempFile = File(
-            '${tempDir.path}/tts_audio_${DateTime.now().millisecondsSinceEpoch}.wav');
+          '${tempDir.path}/tts_audio_${DateTime.now().millisecondsSinceEpoch}.wav',
+        );
 
         debugPrint(
-            "💾 LTConnection: Saving audio to temp file: ${tempFile.path}");
+          "💾 LTConnection: Saving audio to temp file: ${tempFile.path}",
+        );
         await tempFile.writeAsBytes(bytes);
 
         debugPrint("▶️ LTConnection: Playing from file...");

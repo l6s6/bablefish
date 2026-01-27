@@ -264,28 +264,46 @@ class _ConversationPageState extends State<ConversationPage>
                           ),
                         )
                       : ListView.builder(
-                          reverse: true, // Neueste Nachrichten unten
+                          reverse: false, // Neueste Nachrichten unten
                           padding: const EdgeInsets.all(8.0),
                           itemCount: roomViewModel.transcript.length,
                           itemBuilder: (context, index) {
                             final message = roomViewModel.transcript[index];
                             final isAudio = message.contains('🔊');
-                            final isFromASR = message.contains('asr:');
+                            final isOwnASR = message.contains('🎤 You:');
+                            final isPartnerMT = message.contains('🌐 Partner:');
+
+                            // Determine color and icon
+                            Color cardColor;
+                            IconData iconData;
+                            Color iconColor;
+
+                            if (isAudio) {
+                              cardColor = Colors.green.shade50;
+                              iconData = Icons.headset;
+                              iconColor = Colors.green;
+                            } else if (isOwnASR) {
+                              cardColor = Colors.blue.shade50;
+                              iconData = Icons.mic;
+                              iconColor = Colors.blue;
+                            } else if (isPartnerMT) {
+                              cardColor = Colors.purple.shade50;
+                              iconData = Icons.translate;
+                              iconColor = Colors.purple;
+                            } else {
+                              cardColor = Colors.grey.shade50;
+                              iconData = Icons.text_fields;
+                              iconColor = Colors.grey;
+                            }
 
                             return Card(
                               margin: const EdgeInsets.symmetric(
                                   vertical: 4, horizontal: 8),
-                              color: isAudio
-                                  ? Colors.green.shade50
-                                  : (isFromASR
-                                      ? Colors.blue.shade50
-                                      : Colors.grey.shade50),
+                              color: cardColor,
                               child: ListTile(
                                 leading: Icon(
-                                  isAudio ? Icons.headset : Icons.text_fields,
-                                  color: isAudio
-                                      ? Colors.green
-                                      : (isFromASR ? Colors.blue : Colors.grey),
+                                  iconData,
+                                  color: iconColor,
                                 ),
                                 title: Text(
                                   message,

@@ -51,9 +51,24 @@ class SSEClient {
   }
 
   void _connect() async {
-    if (!_active) return;
+    // Check active flag at the very start
+    if (!_active) {
+      debugPrint("📡 SSE: _connect called but not active, skipping");
+      return;
+    }
 
     try {
+      // Cancel old subscription and close old client before creating new one
+      await _subscription?.cancel();
+      _subscription = null;
+      _eventSourceSse?.close();
+
+      // Check again after async operations
+      if (!_active) {
+        debugPrint("📡 SSE: Became inactive during cleanup, stopping");
+        return;
+      }
+
       _eventSourceSse = http.Client();
       final request = http.Request(
         "GET",
@@ -62,10 +77,31 @@ class SSEClient {
       request.headers["Cookie"] = "_forward_auth=$_token";
       request.headers["Accept"] = "text/event-stream";
       request.headers["Cache-Control"] = "no-cache";
+      request.headers["Connection"] = "keep-alive";
 
       debugPrint("📡 SSE: Connecting to session $_sessionId...");
 
       final response = await _eventSourceSse!.send(request);
+
+      // Check active again after connection
+      if (!_active) {
+        debugPrint("📡 SSE: Became inactive after connection, closing");
+        _eventSourceSse?.close();
+        return;
+      }
+
+      if (response.statusCode != 200) {
+        debugPrint(
+            "❌ SSE: Connection failed with status ${response.statusCode}");
+        if (_active) {
+          debugPrint("🔄 SSE: Retrying in 2s...");
+          Future.delayed(const Duration(seconds: 2), () {
+            if (_active) _connect();
+          });
+        }
+        return;
+      }
+
       debugPrint("📡 SSE: Connected with status ${response.statusCode}");
 
       _eventHandler.onOpen();
@@ -81,7 +117,9 @@ class SSEClient {
           // Auto-reconnect if still active
           if (_active) {
             debugPrint("🔄 SSE: Reconnecting in 1s...");
-            Future.delayed(const Duration(seconds: 1), _connect);
+            Future.delayed(const Duration(seconds: 1), () {
+              if (_active) _connect();
+            });
           }
         },
         onError: (error) {
@@ -89,7 +127,9 @@ class SSEClient {
           // Auto-reconnect on error if still active
           if (_active) {
             debugPrint("🔄 SSE: Reconnecting in 2s after error...");
-            Future.delayed(const Duration(seconds: 2), _connect);
+            Future.delayed(const Duration(seconds: 2), () {
+              if (_active) _connect();
+            });
           }
         },
         cancelOnError: false,
@@ -100,7 +140,9 @@ class SSEClient {
       // Retry connection
       if (_active) {
         debugPrint("🔄 SSE: Retrying in 2s...");
-        Future.delayed(const Duration(seconds: 2), _connect);
+        Future.delayed(const Duration(seconds: 2), () {
+          if (_active) _connect();
+        });
       }
     }
   }
@@ -133,13 +175,26 @@ class SSEClient {
 
   /// Disconnect from the SSE stream.
   void disconnect() {
+    debugPrint("📡 SSE: Disconnecting...");
+
+    // Set active to false FIRST to stop any reconnect attempts
     _active = false;
+
+    // Cancel subscription
     _subscription?.cancel();
     _subscription = null;
+
+    // Close HTTP client
     _eventSourceSse?.close();
     _eventSourceSse = null;
+
+    // Clear session info
+    _sessionId = null;
+    _token = null;
+
     _eventHandler.onClosed();
-    debugPrint("📡 SSE: Disconnected");
+
+    debugPrint("✅ SSE: Disconnected successfully");
   }
 
   /// Returns true if the client is currently active.

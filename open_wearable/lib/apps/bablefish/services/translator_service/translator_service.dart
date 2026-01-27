@@ -21,7 +21,8 @@ import 'lt_connection.dart';
 ///
 /// This enables real-time bidirectional translation like an interpreter.
 class TranslatorService extends ChangeNotifier {
-  LTConnection? _ltConnection;
+  LTConnection? _ltConnection; // For sending audio and creating session
+  LTConnection? _ownSessionListener; // For listening to own ASR output
 
   String? _mySessionId;
   String? _partnerSessionId;
@@ -67,7 +68,8 @@ class TranslatorService extends ChangeNotifier {
         isHost ? roomData.guest!.language : roomData.host.language;
 
     debugPrint(
-        "🌍 TranslatorService: My language: $myLanguage, Partner: $partnerLanguage");
+      "🌍 TranslatorService: My language: $myLanguage, Partner: $partnerLanguage",
+    );
 
     // Get LT credentials from environment with fallback values
     String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
@@ -82,11 +84,13 @@ class TranslatorService extends ChangeNotifier {
         debugPrint("🔑 TranslatorService: Loaded credentials from .env");
       } else {
         debugPrint(
-            "⚠️ TranslatorService: dotenv not initialized, using fallback values");
+          "⚠️ TranslatorService: dotenv not initialized, using fallback values",
+        );
       }
     } catch (e) {
       debugPrint(
-          "⚠️ TranslatorService: Error accessing dotenv: $e, using fallback values");
+        "⚠️ TranslatorService: Error accessing dotenv: $e, using fallback values",
+      );
     }
 
     debugPrint("🔑 TranslatorService: Using LT URL: $ltUrl");
@@ -103,13 +107,15 @@ class TranslatorService extends ChangeNotifier {
       token: ltToken,
     );
 
-    // Set up callbacks
+    // Set up callbacks for PARTNER session (receiving their MT output)
     _ltConnection!.onTextReceived = (text) {
-      debugPrint("📥 Received: '$text'");
-      _transcript.insert(0, text);
+      // Mark as partner's translated message
+      final displayText = "🌐 Partner: $text";
+      debugPrint("📥 Partner MT: '$text'");
+      _transcript.add(displayText); // Add at end instead of beginning
 
       // Notify callback listeners
-      onTranscriptUpdated?.call(text);
+      onTranscriptUpdated?.call(displayText);
 
       notifyListeners();
     };
@@ -141,13 +147,56 @@ class TranslatorService extends ChangeNotifier {
   Future<void> startTranslation(String partnerSessionId) async {
     if (_ltConnection == null) {
       throw Exception(
-          "Translation not initialized. Call initializeTranslation first.");
+        "Translation not initialized. Call initializeTranslation first.",
+      );
     }
 
     _partnerSessionId = partnerSessionId;
     debugPrint("📡 TranslatorService: Partner session ID: $partnerSessionId");
 
+    // Get credentials for creating listener connection
+    String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
+    String ltToken =
+        'T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu';
+
+    try {
+      if (dotenv.isInitialized) {
+        ltUrl = dotenv.env['LT_URL'] ?? ltUrl;
+        ltToken = dotenv.env['LT_TOKEN'] ?? ltToken;
+      }
+    } catch (e) {
+      // Use fallback values
+    }
+
+    // Create a separate connection to listen to OWN session (for ASR output)
+    _ownSessionListener = LTConnection(
+      url: ltUrl,
+      token: ltToken,
+    );
+
+    _ownSessionListener!.onTextReceived = (text) {
+      // Mark as own ASR output
+      final displayText = "🎤 You: $text";
+      debugPrint("📥 Own ASR: '$text'");
+      _transcript.add(displayText); // Add at end instead of beginning
+      onTranscriptUpdated?.call(displayText);
+      notifyListeners();
+    };
+
+    // Set filter to only receive ASR messages from own session
+    _ownSessionListener!.setMessageFilter('asr');
+
+    // Start listening to OWN session (to see what we said)
+    debugPrint("📡 TranslatorService: Listening to own session: $_mySessionId");
+    _ownSessionListener!.startListening(_mySessionId!);
+
+    // Set filter to only receive MT messages from partner's session
+    _ltConnection!.setMessageFilter('mt');
+
     // Start listening to partner's session (to receive their translations)
+    debugPrint(
+      "📡 TranslatorService: Listening to partner session: $partnerSessionId",
+    );
     _ltConnection!.startListening(partnerSessionId);
 
     // Start recording and sending audio
@@ -166,9 +215,22 @@ class TranslatorService extends ChangeNotifier {
 
     _isTranslating = false;
 
+    // Stop own session listener first (SSE connection)
+    if (_ownSessionListener != null) {
+      await _ownSessionListener!.endSession();
+      _ownSessionListener = null;
+      debugPrint("✅ TranslatorService: Own session listener closed");
+    }
+
+    // Stop main LT connection (recording + SSE)
     if (_ltConnection != null) {
       await _ltConnection!.endSession();
+      _ltConnection = null;
+      debugPrint("✅ TranslatorService: Main LT connection closed");
     }
+
+    _mySessionId = null;
+    _partnerSessionId = null;
 
     _updateStatus("Beendet");
     notifyListeners();

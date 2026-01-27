@@ -102,13 +102,20 @@ class RoomViewModel extends ChangeNotifier {
 
     await _roomService.leaveRoom(_currentRoom!.roomCode, user);
 
-    // TODO: stop listener + cleanup
+    // Stop translation and cleanup
+    if (_isTranslationActive) {
+      await _stopTranslation();
+    }
 
     await _roomSubscription?.cancel();
     _roomSubscription = null;
 
     _currentRoom = null;
     _currentUser = null;
+
+    // Clear transcript when leaving room
+    _conversationTranscript.clear();
+    debugPrint("🗑️ Transcript cleared");
 
     _isLoading = false;
     notifyListeners();
@@ -142,6 +149,11 @@ class RoomViewModel extends ChangeNotifier {
         debugPrint("🛑 Partner left. Stopping translation...");
         _currentRoom = previousRoom;
         await _stopTranslation();
+
+        // Clear transcript when partner leaves
+        _conversationTranscript.clear();
+        debugPrint("🗑️ Transcript cleared (partner left)");
+
         _currentRoom = updatedRoomData;
       }
 

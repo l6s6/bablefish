@@ -1,7 +1,6 @@
 //This is just an really early first draft of the EarableService based on OpenEarable Flutter.
 //I don't have a device to test right now, so this is mostly skeleton code / pseudocode.
 
-
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -39,8 +38,10 @@ class EarableService {
 
   Stream<dynamic> listenToSensors() => _sensorStream.stream;
 
-  dynamic _pickBestConfigValue(SensorConfiguration cfg,
-      {required int targetSampleRate}) {
+  dynamic _pickBestConfigValue(
+    SensorConfiguration cfg, {
+    required int targetSampleRate,
+  }) {
     // Generic strategy:
     // - If SensorFrequencyConfiguration, pick the value with frequency closest to targetSampleRate
     // - Otherwise, pick the first non-off value
@@ -99,7 +100,8 @@ class EarableService {
 
     if (sensorManager == null) {
       throw StateError(
-          "No connected WearableManager attached to EarableService.");
+        "No connected WearableManager attached to EarableService.",
+      );
     }
     if (_isMicStreaming) return;
 
@@ -130,7 +132,8 @@ class EarableService {
         final looksLikePcm16 = values.any((v) => v < 0 || v > 255);
         if (looksLikePcm16) {
           final i16 = Int16List.fromList(
-              values.map((e) => e.clamp(-32768, 32767)).toList());
+            values.map((e) => e.clamp(-32768, 32767)).toList(),
+          );
           bytes = i16.buffer.asUint8List();
         } else {
           bytes = Uint8List.fromList(values);

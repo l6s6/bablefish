@@ -52,7 +52,8 @@ class RoomData {
 
     if (json['hostUserId'] == null) {
       throw const FormatException(
-          "Invalid room data from Firebase: Missing required host fields.");
+        "Invalid room data from Firebase: Missing required host fields.",
+      );
     }
 
     return RoomData(
@@ -60,24 +61,27 @@ class RoomData {
         userId: json['hostUserId'],
         username: json['hostUsername'],
         language: parseEnum(
-            Languages.values, json['hostLanguage'], Languages.english),
+          Languages.values,
+          json['hostLanguage'],
+          Languages.english,
+        ),
         ttsVolume: json['hostVolume'],
       ),
       hostSessionId: json['hostSessionId'],
       guest: json['guestUserId'] != null
           ? User(
-        userId: json['guestUserId'],
-        username: json['guestUsername'] ?? '',
-        language: parseEnum(Languages.values, json['guestLanguage'], Languages.english),
-        ttsVolume: (json['guestVolume'] as num?)?.toInt() ?? 80,
-      )
+              userId: json['guestUserId'],
+              username: json['guestUsername'] ?? '',
+              language: parseEnum(
+                  Languages.values, json['guestLanguage'], Languages.english),
+              ttsVolume: (json['guestVolume'] as num?)?.toInt() ?? 80,
+            )
           : null,
       guestSessionId: json['guestSessionId'],
       roomCode: parseEnum(RoomCodes.values, json['roomCode'], RoomCodes.berlin),
       status: parseEnum(RoomStatus.values, json['status'], RoomStatus.waiting),
     );
   }
-
 
   /// Converts the object to a JSON map.
   Map<String, dynamic> toJson() {
