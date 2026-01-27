@@ -58,26 +58,41 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     final settingsViewModel = context.read<SettingsViewModel>();
     final userSettings = settingsViewModel.user;
 
-    _isLoading = true;
+    setState(() {
+      _isLoading = true;
+    });
 
     final success = await roomViewModel.joinRoom(
       roomCode,
       userSettings,
     );
 
-    _isLoading = false;
-
     if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
 
     if (success) {
       // Clear navigation stack and navigate to conversation
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
-          builder: (context) => ConversationPage(),
+          builder: (context) => const ConversationPage(),
         ),
         (Route<dynamic> route) => false,
       );
+    } else {
+      // Show error message and allow re-scanning
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Dieser Raum existiert nicht.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      setState(() {
+        _isScanning = true;
+      });
     }
   }
 
