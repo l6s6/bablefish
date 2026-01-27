@@ -65,7 +65,7 @@ class RoomViewModel extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
-    //return false;
+
     return _currentRoom != null;
   }
 
@@ -95,10 +95,6 @@ class RoomViewModel extends ChangeNotifier {
       final oldStatus = _currentRoom?.status;
       final newStatus = updatedRoomData?.status;
       final previousRoom = _currentRoom;
-      print('Test1 ${_currentUser?.userId}');
-      print('Test2 ${updatedRoomData?.host.userId}');
-      print('Test3 ${_currentUser?.username}');
-      print('Test4 ${updatedRoomData?.host.username}');
       final isHost = _currentUser?.userId == updatedRoomData?.host.userId;
 
       _currentRoom = updatedRoomData;
