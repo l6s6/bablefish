@@ -67,21 +67,31 @@ class _ConversationPageState extends State<ConversationPage>
     }
 
     if (confirmed == true) {
-      roomViewModel.leaveRoom(user);
-      // Restore navigation stack by going to HomePage first
-      Navigator.pushReplacement(
+      if (roomViewModel.currentRoom != null) {
+        roomViewModel.leaveRoom(user);
+      }
+
+      // Navigate back to HomePage, removing all routes
+      await Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
           builder: (context) => const HomePage(),
         ),
+        (route) => false, // Remove all previous routes
       );
-      // Then navigate to BablefishView
-      Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (context) => const BablefishView(),
-        ),
-      );
+
+      // Then navigate to BablefishView after a brief delay
+      if (mounted) {
+        await Future.delayed(const Duration(milliseconds: 100));
+        if (mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) => const BablefishView(),
+            ),
+          );
+        }
+      }
     }
   }
 
@@ -115,6 +125,12 @@ class _ConversationPageState extends State<ConversationPage>
           builder: (context) {
             // State 1: Loading - Room data is being synced or room was closed by host
             if (room == null) {
+              // Schedule navigation after build is complete
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  _leaveRoom(false);
+                }
+              });
               return const Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
