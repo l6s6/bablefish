@@ -1,13 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:just_audio/just_audio.dart' as ja;
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/message_event.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import 'event_handler.dart';
@@ -22,7 +19,7 @@ import 'sse_handler.dart';
 /// - Session creation with the LT server
 /// - Audio recording and sending
 /// - Receiving translations via SSE
-/// - TTS audio playback
+/// - TTS audio download and forwarding
 ///
 /// For simultaneous translation between two users:
 /// - Each user creates their own LTConnection
@@ -59,16 +56,10 @@ class LTConnection implements SSEHandler {
       _filterMessageType; // 'asr' or 'mt' - filter which messages to process
 
   // Track if MT messages are being received
-  bool _receivingMTMessages = false;
   DateTime? _lastMTMessageTime;
 
   // Message storage
   final LTMessageList msgList;
-
-  // Audio playback - ÄNDERUNG: Verwende just_audio statt audioplayers
-  final ja.AudioPlayer _audioPlayer;
-  final List<Uint8List> _audioQueue = [];
-  bool _isProcessingQueue = false;
 
   // Deduplication: Track last processed message to avoid duplicates
   String? _lastProcessedText;
@@ -79,6 +70,8 @@ class LTConnection implements SSEHandler {
   Function(String)? onSessionIdReceived;
   Function(bool)?
       onPartnerActivity; // Called when partner starts/stops speaking
+  Function(Uint8List)?
+      onTtsAudioReceived; // Called when TTS audio is downloaded
 
   // Debug: Connection identifier
   String? _connectionId;
@@ -89,9 +82,6 @@ class LTConnection implements SSEHandler {
   bool get isPaused => _paused;
   bool get isActive => _active;
 
-  // TTS volume (0.0 - 1.0)
-  double _ttsVolume = 0.8;
-
   LTConnection({
     required this.url,
     required this.token,
@@ -100,11 +90,9 @@ class LTConnection implements SSEHandler {
     this.bufferSize = 16384,
     int maxMessages = 100,
     AudioRecorder? audioRecorder,
-    ja.AudioPlayer? audioPlayer,
   })  : httpClient = httpClient ?? http.Client(),
         msgList = LTMessageList(maxSize: maxMessages),
-        _audioRecorder = audioRecorder ?? AudioRecorder(),
-        _audioPlayer = audioPlayer ?? ja.AudioPlayer() {
+        _audioRecorder = audioRecorder ?? AudioRecorder() {
     _sseClient = SSEClient(
       url: url,
       localhost: localhost,
@@ -125,13 +113,11 @@ class LTConnection implements SSEHandler {
     _active = true;
     _keepSending = true;
     _lastEndTime = 0.0;
-    _audioQueue.clear();
-    _isProcessingQueue = false;
     _partnerSessionId = partnerSessionId;
 
-    // ÄNDERUNG: Sprache-Mapping für LT API
-    final sourceLangCode = _getLanguageCode(sourceLanguage);
-    final targetLangCode = _getLanguageCode(targetLanguage);
+    // Language codes for LT API
+    final sourceLangCode = sourceLanguage.languageCode;
+    final targetLangCode = targetLanguage.languageCode;
 
     final setupData = {
       "language": sourceLangCode,
@@ -323,18 +309,6 @@ class LTConnection implements SSEHandler {
     debugPrint("🔊 LTConnection: Audio unpaused");
   }
 
-  /// Set TTS playback volume (0-100).
-  /// Updates volume in real-time, even during active playback.
-  void setTTSVolume(int volume) {
-    // Convert 0-100 to 0.0-1.0
-    _ttsVolume = volume / 100.0;
-
-    // Also update the audio player immediately for real-time volume change
-    _audioPlayer.setVolume(_ttsVolume);
-
-    debugPrint("🔊 LTConnection: TTS volume set to $_ttsVolume (real-time)");
-  }
-
   /// End the current session.
   Future<void> endSession() async {
     debugPrint("🛑 LTConnection: Ending session...");
@@ -358,13 +332,6 @@ class LTConnection implements SSEHandler {
     }
 
     _sseClient.disconnect();
-    _audioQueue.clear();
-
-    try {
-      await _audioPlayer.stop();
-    } catch (e) {
-      debugPrint("⚠️ LTConnection: Could not stop audio player (ignoring): $e");
-    }
 
     _sessionId = null;
     _streamId = null;
@@ -383,7 +350,6 @@ class LTConnection implements SSEHandler {
   /// Dispose all resources.
   void dispose() {
     endSession();
-    _audioPlayer.dispose();
     _audioRecorder.dispose();
     httpClient.close();
   }
@@ -439,7 +405,7 @@ class LTConnection implements SSEHandler {
       if (ttsPath != null) {
         debugPrint("🎵 [$connId] TTS audio from ${message.sender}");
         debugPrint("🎵 [$connId] TTS path: $ttsPath");
-        _downloadAndPlayAudio(ttsPath);
+        _downloadAndForwardAudio(ttsPath);
 
         // IMPORTANT: Only extract TTS text as translation when listening to partner session
         // (i.e., when filter is set to 'mt')
@@ -508,7 +474,6 @@ class LTConnection implements SSEHandler {
 
         // Track that we received an MT message
         if (senderLower.startsWith('mt')) {
-          _receivingMTMessages = true;
           _lastMTMessageTime = DateTime.now();
           debugPrint(
               "🔍 [$connId] MT message tracked at ${_lastMTMessageTime}");
@@ -549,9 +514,9 @@ class LTConnection implements SSEHandler {
     debugPrint("❌ LTConnection: SSE error: $error");
   }
 
-  // === Audio Playback ===
+  // === Audio Handling ===
 
-  Future<void> _downloadAndPlayAudio(String path) async {
+  Future<void> _downloadAndForwardAudio(String path) async {
     try {
       String downloadPath = path.replaceFirst('/ltapi/', '/webapi/');
       final downloadUrl = "$url$downloadPath";
@@ -570,16 +535,11 @@ class LTConnection implements SSEHandler {
         // Add WAV header if needed
         if (bytes.length >= 4 && !_hasWavHeader(bytes)) {
           bytes = _addWavHeader(bytes, 16000);
+          debugPrint("✅ LTConnection: WAV header added");
         }
 
-        _audioQueue.add(bytes);
-
-        if (!_isProcessingQueue) {
-          _processAudioQueue();
-        }
-
-        // Don't send "Audio empfangen" to transcript - only text messages
-        // onTextReceived?.call("🔊 Audio empfangen");
+        // Forward audio data via callback
+        onTtsAudioReceived?.call(bytes);
       }
     } catch (e) {
       debugPrint("❌ LTConnection: Audio download error: $e");
@@ -633,99 +593,6 @@ class LTConnection implements SSEHandler {
     wav.setRange(0, 44, header.buffer.asUint8List());
     wav.setRange(44, 44 + dataSize, pcmData);
     return wav;
-  }
-
-  Future<void> _processAudioQueue() async {
-    if (_isProcessingQueue) return;
-    _isProcessingQueue = true;
-
-    debugPrint("🎵 LTConnection: Processing ${_audioQueue.length} audio items");
-
-    while (_audioQueue.isNotEmpty && _active) {
-      final bytes = _audioQueue.removeAt(0);
-
-      try {
-        await _audioPlayer.stop();
-        await _audioPlayer.setVolume(_ttsVolume);
-
-        // ÄNDERUNG: Speichere Audio als temporäre Datei statt StreamAudioSource
-        // Dies vermeidet den "Cleartext HTTP traffic" Fehler
-        final tempDir = await getTemporaryDirectory();
-        final tempFile = File(
-          '${tempDir.path}/tts_audio_${DateTime.now().millisecondsSinceEpoch}.wav',
-        );
-
-        debugPrint(
-          "💾 LTConnection: Saving audio to temp file: ${tempFile.path}",
-        );
-        await tempFile.writeAsBytes(bytes);
-
-        debugPrint("▶️ LTConnection: Playing from file...");
-        await _audioPlayer.setFilePath(tempFile.path);
-        await _audioPlayer.play();
-
-        // Warte auf Abschluss der Wiedergabe
-        await _audioPlayer.playerStateStream
-            .firstWhere(
-          (state) => state.processingState == ja.ProcessingState.completed,
-        )
-            .timeout(
-          const Duration(seconds: 15),
-          onTimeout: () {
-            debugPrint("⏱️ LTConnection: Playback timeout");
-            return _audioPlayer.playerState;
-          },
-        );
-
-        debugPrint("✅ LTConnection: Audio playback completed");
-
-        // Lösche temporäre Datei
-        try {
-          await tempFile.delete();
-          debugPrint("🗑️ LTConnection: Temp file deleted");
-        } catch (e) {
-          debugPrint("⚠️ LTConnection: Could not delete temp file: $e");
-        }
-
-        await Future.delayed(const Duration(milliseconds: 100));
-      } catch (e) {
-        debugPrint("❌ LTConnection: Playback error: $e");
-      }
-    }
-
-    _isProcessingQueue = false;
-  }
-
-  // === Language Mapping ===
-
-  String _getLanguageCode(Languages language) {
-    // ÄNDERUNG: Mapping von app Languages enum zu LT API codes
-    const mapping = {
-      Languages.arabic: 'ar',
-      Languages.bangla: 'bn',
-      Languages.chinese: 'zh',
-      Languages.danish: 'da',
-      Languages.dutch: 'nl',
-      Languages.english: 'en',
-      Languages.filipino: 'fil',
-      Languages.french: 'fr',
-      Languages.german: 'de',
-      Languages.greek: 'el',
-      Languages.hindi: 'hi',
-      Languages.italian: 'it',
-      Languages.japanese: 'ja',
-      Languages.korean: 'ko',
-      Languages.persian: 'fa',
-      Languages.portuguese: 'pt',
-      Languages.russian: 'ru',
-      Languages.spanish: 'es',
-      Languages.tamil: 'ta',
-      Languages.thai: 'th',
-      Languages.turkish: 'tr',
-      Languages.ukrainian: 'uk',
-      Languages.vietnamese: 'vi',
-    };
-    return mapping[language] ?? 'en';
   }
 }
 

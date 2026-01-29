@@ -5,10 +5,15 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 
 import 'lt_connection.dart';
+import 'translator_status.dart';
 
 /// Service that manages the simultaneous translation between two users.
+///
+/// Handles only LT connection and translation logic.
+/// Audio playback and transcript management are handled by other services.
 ///
 /// Workflow:
 /// 1. User A creates a room (host)
@@ -18,37 +23,44 @@ import 'lt_connection.dart';
 ///    - Session IDs are exchanged via Firebase
 ///    - Each user sends audio to their own session
 ///    - Each user listens to the partner's session for translations
-///
-/// This enables real-time bidirectional translation like an interpreter.
 class TranslatorService extends ChangeNotifier {
   LTConnection? _ltConnection; // For sending audio and creating session
   LTConnection? _ownSessionListener; // For listening to own ASR output
+  final AudioService _audioService; // For TTS playback
 
   String? _mySessionId;
   String? _partnerSessionId;
 
   bool _isTranslating = false;
-  String _status = "Bereit";
+  TranslatorStatus _status = TranslatorStatus.ready;
 
-  // Partner speaking status
+  // Backward compatibility for transcript and partner speaking
+  final List<String> _transcript = [];
   bool _isPartnerSpeaking = false;
   Timer? _partnerSpeakingTimer;
 
-  final List<String> _transcript = [];
-
-  // Callbacks
-  Function(String)? onStatusChanged;
-  Function(String)? onTranscriptUpdated;
+  // Callbacks for external handling
+  Function(TranslatorStatus)? onStatusChanged;
+  Function(String)? onOwnAsrReceived; // User's speech recognized
+  Function(String)? onPartnerMtReceived; // Partner's translated text
+  Function(Uint8List)? onTtsAudioReceived; // TTS audio data for playback
+  Function(bool)? onPartnerSpeakingChanged; // Partner speaking activity
   Function(String)? onSessionIdCreated;
-  Function(bool)? onPartnerSpeakingChanged;
+
+  // Legacy callback for backward compatibility
+  Function(String)? onTranscriptUpdated;
 
   // Getters
   bool get isTranslating => _isTranslating;
-  String get status => _status;
-  List<String> get transcript => List.unmodifiable(_transcript);
+  TranslatorStatus get status => _status;
   String? get mySessionId => _mySessionId;
   String? get partnerSessionId => _partnerSessionId;
+  List<String> get transcript => List.unmodifiable(_transcript);
   bool get isPartnerSpeaking => _isPartnerSpeaking;
+
+  /// Constructor
+  TranslatorService({AudioService? audioService})
+      : _audioService = audioService ?? AudioService();
 
   /// Initialize translation for a room.
   ///
@@ -66,7 +78,7 @@ class TranslatorService extends ChangeNotifier {
       throw Exception("Room is not connected yet. Wait for partner to join.");
     }
 
-    _updateStatus("Initialisiere Übersetzung...");
+    _updateStatus(TranslatorStatus.initializing);
 
     // Determine languages
     final myLanguage = currentUser.language;
@@ -115,31 +127,35 @@ class TranslatorService extends ChangeNotifier {
 
     // Set up callbacks for PARTNER session (receiving their MT output)
     _ltConnection!.onTextReceived = (text) {
-      // Mark as partner's translated message
-      final displayText = "Partner: $text";
-
-      // Deduplication: Check if this message was already added
-      if (_transcript.isNotEmpty && _transcript.last == displayText) {
-        debugPrint(
-            "⏭️ TranslatorService: Skipping duplicate Partner MT: '$text'");
-        return;
-      }
-
       debugPrint("📥 TranslatorService: Partner MT received: '$text'");
-      _transcript.add(displayText); // Add at end instead of beginning
 
-      debugPrint(
-          "📊 TranslatorService: Transcript now has ${_transcript.length} items");
+      // Call new callback
+      onPartnerMtReceived?.call(text);
 
-      // Notify callback listeners
-      onTranscriptUpdated?.call(displayText);
-
-      notifyListeners();
+      // Legacy: Add to transcript and call onTranscriptUpdated
+      final displayText = "🌐 Partner: $text";
+      if (_transcript.isEmpty || _transcript.last != displayText) {
+        _transcript.add(displayText);
+        onTranscriptUpdated?.call(displayText);
+        notifyListeners();
+      }
     };
 
     // Track partner speaking activity
     _ltConnection!.onPartnerActivity = (isSpeaking) {
-      _setPartnerSpeaking(isSpeaking);
+      _handlePartnerSpeaking(isSpeaking);
+    };
+
+    // Callback for TTS audio
+    _ltConnection!.onTtsAudioReceived = (audioData) {
+      debugPrint(
+          "🎵 TranslatorService: TTS audio received (${audioData.length} bytes)");
+
+      // Forward to external callback if set
+      onTtsAudioReceived?.call(audioData);
+
+      // Also play directly via AudioService
+      _audioService.playTtsAudio(audioData);
     };
 
     _ltConnection!.onSessionIdReceived = (sessionId) {
@@ -155,7 +171,7 @@ class TranslatorService extends ChangeNotifier {
       targetLanguage: partnerLanguage,
     );
 
-    _updateStatus("Session erstellt: $_mySessionId");
+    _updateStatus(TranslatorStatus.sessionCreated);
     debugPrint("✅ TranslatorService: Session created: $_mySessionId");
 
     return _mySessionId!;
@@ -197,23 +213,18 @@ class TranslatorService extends ChangeNotifier {
     );
 
     _ownSessionListener!.onTextReceived = (text) {
-      // Mark as own ASR output
-      final displayText = "You: $text";
-
-      // Deduplication: Check if this message was already added
-      if (_transcript.isNotEmpty && _transcript.last == displayText) {
-        debugPrint("⏭️ TranslatorService: Skipping duplicate Own ASR: '$text'");
-        return;
-      }
-
       debugPrint("📥 TranslatorService: Own ASR received: '$text'");
-      _transcript.add(displayText); // Add at end instead of beginning
 
-      debugPrint(
-          "📊 TranslatorService: Transcript now has ${_transcript.length} items");
+      // Call new callback
+      onOwnAsrReceived?.call(text);
 
-      onTranscriptUpdated?.call(displayText);
-      notifyListeners();
+      // Legacy: Add to transcript and call onTranscriptUpdated
+      final displayText = "🎤 You: $text";
+      if (_transcript.isEmpty || _transcript.last != displayText) {
+        _transcript.add(displayText);
+        onTranscriptUpdated?.call(displayText);
+        notifyListeners();
+      }
     };
 
     // Set filter to only receive ASR messages from own session
@@ -236,7 +247,7 @@ class TranslatorService extends ChangeNotifier {
     await _ltConnection!.startRecording();
 
     _isTranslating = true;
-    _updateStatus("Live-Übersetzung aktiv 🎙️");
+    _updateStatus(TranslatorStatus.translating);
     notifyListeners();
 
     debugPrint("✅ TranslatorService: Translation started");
@@ -247,6 +258,9 @@ class TranslatorService extends ChangeNotifier {
     debugPrint("🛑 TranslatorService: Stopping translation...");
 
     _isTranslating = false;
+
+    // Stop TTS playback
+    await _audioService.stopTtsPlayback();
 
     // Stop own session listener first (SSE connection)
     if (_ownSessionListener != null) {
@@ -265,7 +279,7 @@ class TranslatorService extends ChangeNotifier {
     _mySessionId = null;
     _partnerSessionId = null;
 
-    _updateStatus("Beendet");
+    _updateStatus(TranslatorStatus.ended);
     notifyListeners();
 
     debugPrint("✅ TranslatorService: Translation stopped");
@@ -274,38 +288,35 @@ class TranslatorService extends ChangeNotifier {
   /// Pause audio recording (mute).
   void pauseAudio() {
     _ltConnection?.pauseAudio();
-    _updateStatus("Stummgeschaltet 🔇");
+    _updateStatus(TranslatorStatus.muted);
     notifyListeners();
   }
 
   /// Resume audio recording (unmute).
   void unpauseAudio() {
     _ltConnection?.unpauseAudio();
-    _updateStatus("Live-Übersetzung aktiv 🎙️");
+    _updateStatus(TranslatorStatus.translating);
     notifyListeners();
   }
 
-  /// Set TTS playback volume (0-100).
-  /// Updates volume in real-time for both connections.
+  /// Set TTS volume (0-100).
   void setTTSVolume(int volume) {
-    _ltConnection?.setTTSVolume(volume);
-    _ownSessionListener?.setTTSVolume(volume);
+    _audioService.setTtsVolumePercent(volume);
     debugPrint("🔊 TranslatorService: TTS volume set to $volume");
+    notifyListeners();
   }
 
-  /// Clear the transcript.
+  /// Clear the transcript (legacy support).
   void clearTranscript() {
     _transcript.clear();
     notifyListeners();
   }
 
-  /// Set partner speaking status with auto-reset timer
-  void _setPartnerSpeaking(bool isSpeaking) {
-    // Always cancel existing timer
+  /// Handle partner speaking activity with auto-reset timer.
+  void _handlePartnerSpeaking(bool isSpeaking) {
     _partnerSpeakingTimer?.cancel();
 
     if (isSpeaking) {
-      // Partner is speaking - show indicator
       if (!_isPartnerSpeaking) {
         _isPartnerSpeaking = true;
         debugPrint("🎤 TranslatorService: Partner started speaking");
@@ -313,8 +324,7 @@ class TranslatorService extends ChangeNotifier {
         notifyListeners();
       }
 
-      // Reset the auto-hide timer every time we get activity
-      // This keeps the indicator visible as long as ASR messages arrive
+      // Reset timer on every activity
       _partnerSpeakingTimer = Timer(const Duration(milliseconds: 1500), () {
         if (_isPartnerSpeaking) {
           _isPartnerSpeaking = false;
@@ -325,7 +335,6 @@ class TranslatorService extends ChangeNotifier {
         }
       });
     } else {
-      // Explicit stop signal received
       if (_isPartnerSpeaking) {
         _isPartnerSpeaking = false;
         debugPrint("🎤 TranslatorService: Partner stopped speaking (signal)");
@@ -335,16 +344,18 @@ class TranslatorService extends ChangeNotifier {
     }
   }
 
-  void _updateStatus(String newStatus) {
+  void _updateStatus(TranslatorStatus newStatus) {
     _status = newStatus;
     onStatusChanged?.call(newStatus);
-    debugPrint("📊 TranslatorService: Status: $newStatus");
+    debugPrint("📊 TranslatorService: Status: ${newStatus.displayName}");
   }
 
   @override
   void dispose() {
     _partnerSpeakingTimer?.cancel();
+    _audioService.dispose();
     _ltConnection?.dispose();
+    _ownSessionListener?.dispose();
     super.dispose();
   }
 }

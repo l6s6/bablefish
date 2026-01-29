@@ -209,7 +209,7 @@ class _ConversationPageState extends State<ConversationPage>
                         const Icon(Icons.mic, size: 16, color: Colors.green),
                         const SizedBox(width: 4),
                         Text(
-                          roomViewModel.translationStatus,
+                          roomViewModel.translationStatus.displayName,
                           style: const TextStyle(color: Colors.green),
                         ),
                       ],

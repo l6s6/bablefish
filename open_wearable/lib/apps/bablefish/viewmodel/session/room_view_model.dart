@@ -7,6 +7,7 @@ import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/translator_service.dart';
+import 'package:open_wearable/apps/bablefish/services/translator_service/translator_status.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -46,7 +47,7 @@ class RoomViewModel extends ChangeNotifier {
   RoomData? get currentRoom => _currentRoom;
   bool get isLoading => _isLoading;
   bool get isTranslationActive => _isTranslationActive;
-  String get translationStatus => _translatorService.status;
+  TranslatorStatus get translationStatus => _translatorService.status;
   List<String> get transcript => List.unmodifiable(_conversationTranscript);
   TranslatorService get translatorService => _translatorService;
   bool get isPartnerSpeaking => _translatorService.isPartnerSpeaking;
