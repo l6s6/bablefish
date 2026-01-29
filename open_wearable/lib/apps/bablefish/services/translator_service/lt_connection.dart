@@ -58,6 +58,10 @@ class LTConnection implements SSEHandler {
   String?
       _filterMessageType; // 'asr' or 'mt' - filter which messages to process
 
+  // Track if MT messages are being received
+  bool _receivingMTMessages = false;
+  DateTime? _lastMTMessageTime;
+
   // Message storage
   final LTMessageList msgList;
 
@@ -66,15 +70,25 @@ class LTConnection implements SSEHandler {
   final List<Uint8List> _audioQueue = [];
   bool _isProcessingQueue = false;
 
+  // Deduplication: Track last processed message to avoid duplicates
+  String? _lastProcessedText;
+  int? _lastProcessedMessageId;
+
   // Callbacks
   Function(String)? onTextReceived;
   Function(String)? onSessionIdReceived;
+
+  // Debug: Connection identifier
+  String? _connectionId;
 
   // Getters
   String? get sessionId => _sessionId;
   String? get streamId => _streamId;
   bool get isPaused => _paused;
   bool get isActive => _active;
+
+  // TTS volume (0.0 - 1.0)
+  double _ttsVolume = 0.8;
 
   LTConnection({
     required this.url,
@@ -133,6 +147,9 @@ class LTConnection implements SSEHandler {
 
     debugPrint("🚀 LTConnection: Starting session...");
     debugPrint("   Source: $sourceLangCode, Target: $targetLangCode");
+    debugPrint("   MT enabled: ${[targetLangCode]}");
+    debugPrint("   TTS enabled: $targetLangCode");
+    debugPrint("   Setup data: ${jsonEncode(setupData)}");
 
     final response = await httpClient.post(
       Uri.parse("$url/webapi/get_default_asr"),
@@ -169,6 +186,14 @@ class LTConnection implements SSEHandler {
 
   /// Start listening to partner's session for receiving translations.
   void startListening(String partnerSessionId) {
+    // Check if already listening to this session
+    if (_partnerSessionId == partnerSessionId) {
+      debugPrint(
+        "⚠️ LTConnection: Already listening to session $partnerSessionId, skipping duplicate",
+      );
+      return;
+    }
+
     _partnerSessionId = partnerSessionId;
     debugPrint(
       "📡 LTConnection: Listening to partner session: $partnerSessionId",
@@ -184,8 +209,14 @@ class LTConnection implements SSEHandler {
   /// [filterType] - 'asr' to only process ASR messages, 'mt' to only process MT messages, null for all
   void setMessageFilter(String? filterType) {
     _filterMessageType = filterType;
+    _connectionId = filterType == 'asr'
+        ? 'OwnSessionListener'
+        : filterType == 'mt'
+            ? 'PartnerListener'
+            : 'Unknown';
     debugPrint(
-        "🔍 LTConnection: Message filter set to: ${filterType ?? 'all'}");
+      "🔍 LTConnection ($_connectionId): Message filter set to: ${filterType ?? 'all'}",
+    );
   }
 
   /// Start recording and sending audio.
@@ -290,6 +321,18 @@ class LTConnection implements SSEHandler {
     debugPrint("🔊 LTConnection: Audio unpaused");
   }
 
+  /// Set TTS playback volume (0-100).
+  /// Updates volume in real-time, even during active playback.
+  void setTTSVolume(int volume) {
+    // Convert 0-100 to 0.0-1.0
+    _ttsVolume = volume / 100.0;
+
+    // Also update the audio player immediately for real-time volume change
+    _audioPlayer.setVolume(_ttsVolume);
+
+    debugPrint("🔊 LTConnection: TTS volume set to $_ttsVolume (real-time)");
+  }
+
   /// End the current session.
   Future<void> endSession() async {
     debugPrint("🛑 LTConnection: Ending session...");
@@ -363,18 +406,65 @@ class LTConnection implements SSEHandler {
 
       final message = LTMessage(data);
 
+      // DEBUG: Log all incoming messages
+      final connId = _connectionId ?? 'Unknown';
+      debugPrint(
+          "📨 [$connId] Received - Sender: ${message.sender}, LinkedData: ${message.hasLinkedData}, Text: ${message.text}");
+
       // TTS audio - always process BEFORE filtering
       final ttsPath = message.getTtsPath();
       if (ttsPath != null) {
-        debugPrint("🎵 LTConnection: TTS audio received");
+        debugPrint("🎵 [$connId] TTS audio from ${message.sender}");
+        debugPrint("🎵 [$connId] TTS path: $ttsPath");
         _downloadAndPlayAudio(ttsPath);
+
+        // IMPORTANT: Only extract TTS text as translation when listening to partner session
+        // (i.e., when filter is set to 'mt')
+        // This prevents duplicate messages when listening to own session
+        if (_filterMessageType == 'mt' &&
+            message.text != null &&
+            message.text!.isNotEmpty) {
+          // Check if we received MT messages recently (within last 2 seconds)
+          // If yes, skip TTS text to avoid duplicates
+          final now = DateTime.now();
+          final recentMT = _lastMTMessageTime != null &&
+              now.difference(_lastMTMessageTime!).inSeconds < 2;
+
+          if (recentMT) {
+            debugPrint(
+                "⏩ [$connId] Skipping TTS text (MT messages available): ${message.text}");
+          } else {
+            // No recent MT messages, use TTS text as fallback
+            // Deduplication: Check if this text was already processed
+            final messageId = data['message_id'];
+            final isDuplicate = (message.text == _lastProcessedText &&
+                messageId == _lastProcessedMessageId);
+
+            if (!isDuplicate) {
+              debugPrint(
+                  "📝 [$connId] Using TTS text (no MT): ${message.text}");
+              _lastProcessedText = message.text;
+              _lastProcessedMessageId = messageId;
+              onTextReceived?.call(message.text!);
+            } else {
+              debugPrint(
+                  "⏭️ [$connId] Skipping duplicate TTS text: ${message.text}");
+            }
+          }
+        } else if (_filterMessageType != 'mt' && message.text != null) {
+          debugPrint(
+              "⏩ [$connId] Skipping TTS text (filter=$_filterMessageType): ${message.text}");
+        }
       }
 
       // Filter messages based on type if filter is set
       if (_filterMessageType != null && message.sender != null) {
         final senderLower = message.sender!.toLowerCase();
 
-        // Skip text processing for TTS messages
+        debugPrint(
+            "🔍 [$connId] Filtering - Type: $_filterMessageType, Sender: $senderLower");
+
+        // Skip further text processing for TTS messages (already handled above)
         if (senderLower.startsWith('tts')) {
           return;
         }
@@ -382,20 +472,41 @@ class LTConnection implements SSEHandler {
         // Check if message should be filtered out
         if (_filterMessageType == 'asr' && !senderLower.startsWith('asr')) {
           // Filter is set to ASR but message is not from ASR - skip
+          debugPrint("🔍 [$connId] ❌ Filtered out (not ASR): $senderLower");
           return;
         }
         if (_filterMessageType == 'mt' && !senderLower.startsWith('mt')) {
           // Filter is set to MT but message is not from MT - skip
+          debugPrint("🔍 [$connId] ❌ Filtered out (not MT): $senderLower");
           return;
+        }
+
+        debugPrint("🔍 [$connId] ✅ Message passed filter");
+
+        // Track that we received an MT message
+        if (senderLower.startsWith('mt')) {
+          _receivingMTMessages = true;
+          _lastMTMessageTime = DateTime.now();
+          debugPrint(
+              "🔍 [$connId] MT message tracked at ${_lastMTMessageTime}");
         }
       }
 
       // Nur finale Text-Nachrichten und wichtige Events loggen
       if (message.text != null && message.text!.isNotEmpty) {
-        if (!message.isUnstable) {
+        // Send final text: either stable, or marks end of speech segment
+        final isFinalMessage = !message.isUnstable || message.speechSegmentEnds;
+
+        debugPrint(
+            "🔍 [$connId] Text check - Final: $isFinalMessage, Unstable: ${message.isUnstable}");
+
+        if (isFinalMessage) {
+          debugPrint(
+              "✅ [$connId] Sending final text from ${message.sender}: ${message.text}");
           onTextReceived?.call(message.text.toString());
+        } else {
+          debugPrint("⏩ [$connId] Skipping unstable");
         }
-        // Unstable Messages komplett überspringen (kein Log)
       }
 
       // Control messages
@@ -512,7 +623,7 @@ class LTConnection implements SSEHandler {
 
       try {
         await _audioPlayer.stop();
-        await _audioPlayer.setVolume(0.8);
+        await _audioPlayer.setVolume(_ttsVolume);
 
         // ÄNDERUNG: Speichere Audio als temporäre Datei statt StreamAudioSource
         // Dies vermeidet den "Cleartext HTTP traffic" Fehler

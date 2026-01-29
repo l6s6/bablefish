@@ -91,7 +91,7 @@ class SSEClient {
 
       if (response.statusCode != 200) {
         debugPrint(
-            "❌ SSE: Connection failed with status ${response.statusCode}");
+            "❌ SSE: Connection failed with status ${response.statusCode}",);
         if (_active) {
           debugPrint("🔄 SSE: Retrying in 2s...");
           Future.delayed(const Duration(seconds: 2), () {

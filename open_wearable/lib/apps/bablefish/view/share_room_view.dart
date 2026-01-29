@@ -93,14 +93,6 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
               style: const TextStyle(fontSize: 60, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 32.0),
-              child: Text(
-                'This page will close automatically when your partner joins',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey),
-              ),
-            ),
           ],
         ),
       ),

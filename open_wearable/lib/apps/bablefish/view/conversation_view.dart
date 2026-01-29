@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
 import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
@@ -26,6 +27,8 @@ class ConversationPage extends StatefulWidget {
 
 class _ConversationPageState extends State<ConversationPage>
     with WidgetsBindingObserver {
+  double? _currentVolume; // Track local volume state
+
   /// Handles the room leaving process with user confirmation.
   ///
   /// Shows a confirmation dialog before leaving. On confirmation:
@@ -113,6 +116,9 @@ class _ConversationPageState extends State<ConversationPage>
     final user = settingsViewModel.user;
     final room = roomViewModel.currentRoom;
 
+    // Initialize volume from user settings if not set
+    _currentVolume ??= user.ttsVolume.toDouble();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Conversation'),
@@ -152,8 +158,10 @@ class _ConversationPageState extends State<ConversationPage>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Spacer(),
-                    const Text('Waiting for a partner to join...',
-                        style: TextStyle(fontSize: 18)),
+                    const Text(
+                      'Waiting for a partner to join...',
+                      style: TextStyle(fontSize: 18),
+                    ),
                     const SizedBox(height: 24),
                     const CircularProgressIndicator(),
                     const Spacer(),
@@ -269,9 +277,8 @@ class _ConversationPageState extends State<ConversationPage>
                           itemCount: roomViewModel.transcript.length,
                           itemBuilder: (context, index) {
                             final message = roomViewModel.transcript[index];
-                            final isOwnASR = message.contains('🎤 You:');
-                            final isPartnerMT =
-                                message.contains('🌐 $partnerUsername:');
+                            final isOwnASR = message.contains('You:');
+                            final isPartnerMT = message.contains('Partner:');
 
                             // Determine color and icon
                             Color cardColor;
@@ -294,7 +301,9 @@ class _ConversationPageState extends State<ConversationPage>
 
                             return Card(
                               margin: const EdgeInsets.symmetric(
-                                  vertical: 4, horizontal: 8),
+                                vertical: 4,
+                                horizontal: 8,
+                              ),
                               color: cardColor,
                               child: ListTile(
                                 leading: Icon(
@@ -314,7 +323,79 @@ class _ConversationPageState extends State<ConversationPage>
                           },
                         ),
                 ),
-                const SizedBox(height: 8),
+                const Text(
+                  'TTS Volume',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                Row(
+                  children: <Widget>[
+                    IconButton(
+                      icon: Icon(
+                        _currentVolume! > 0
+                            ? Icons.volume_up
+                            : Icons.volume_off,
+                        color: _currentVolume! > 0 ? Colors.blue : Colors.grey,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          if (_currentVolume! > 0) {
+                            // Mute: save current volume and set to 0
+                            _currentVolume = 0;
+                          } else {
+                            // Unmute: restore to saved volume or default 80
+                            _currentVolume = user.ttsVolume.toDouble();
+                            if (_currentVolume == 0) {
+                              _currentVolume = 80;
+                            }
+                          }
+                        });
+                        // Update translator service immediately
+                        roomViewModel.translatorService
+                            .setTTSVolume(_currentVolume!.round());
+                      },
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Slider(
+                            value: _currentVolume!,
+                            min: 0,
+                            max: 100,
+                            divisions: 100,
+                            label: _currentVolume!.round().toString(),
+                            onChanged: (double value) {
+                              setState(() {
+                                _currentVolume = value;
+                              });
+                              // Update the volume in the translator service immediately
+                              roomViewModel.translatorService
+                                  .setTTSVolume(value.round());
+                            },
+                            onChangeEnd: (double value) async {
+                              // Save to user settings when the user finishes dragging
+                              final newUser = User(
+                                userId: user.userId,
+                                username: user.username,
+                                language: user.language,
+                                ttsVolume: value.round(),
+                              );
+                              await settingsViewModel.updateSettings(newUser);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      width: 40,
+                      child: Text(
+                        '${_currentVolume!.round()}%',
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 50),
               ],
             );
           },

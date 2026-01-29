@@ -13,7 +13,16 @@ class LTMessage {
   String toString() => jsonEncode(message);
 
   /// The text sequence content.
-  String? get text => message['seq']?.toString();
+  /// Checks both 'seq' (for ASR/MT) and 'text' (for TTS) fields.
+  String? get text {
+    final seq = message['seq']?.toString();
+    if (seq != null && seq.isNotEmpty) return seq;
+
+    final textField = message['text']?.toString();
+    if (textField != null && textField.isNotEmpty) return textField;
+
+    return null;
+  }
 
   /// The sender of the message.
   String? get sender => message['sender']?.toString();

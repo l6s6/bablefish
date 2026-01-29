@@ -48,18 +48,22 @@ class RoomViewModel extends ChangeNotifier {
   bool get isTranslationActive => _isTranslationActive;
   String get translationStatus => _translatorService.status;
   List<String> get transcript => List.unmodifiable(_conversationTranscript);
+  TranslatorService get translatorService => _translatorService;
 
   /// Setup callbacks für den TranslatorService
   void _setupTranslatorCallbacks() {
     // Callback für Text-Updates vom LT
     _translatorService.onTranscriptUpdated = (text) {
+      debugPrint("📝 RoomViewModel: Transcript updated: $text");
       _conversationTranscript.add(text);
+      debugPrint(
+          "📊 RoomViewModel: Transcript now has ${_conversationTranscript.length} items");
       notifyListeners();
     };
 
     // Callback für Status-Updates
     _translatorService.onStatusChanged = (status) {
-      debugPrint("📊 Status: $status");
+      debugPrint("📊 RoomViewModel: Status: $status");
       notifyListeners();
     };
   }
@@ -238,8 +242,24 @@ class RoomViewModel extends ChangeNotifier {
     final partnerSessionId =
         isHost ? _currentRoom!.guestSessionId : _currentRoom!.hostSessionId;
 
+    debugPrint("🔍 Session ID Check:");
+    debugPrint("   My Session ID: $_mySessionId");
+    debugPrint("   Partner Session ID: $partnerSessionId");
+    debugPrint("   Am I host: $isHost");
+    debugPrint("   Host Session ID in room: ${_currentRoom!.hostSessionId}");
+    debugPrint("   Guest Session ID in room: ${_currentRoom!.guestSessionId}");
+
     if (partnerSessionId != null && partnerSessionId.isNotEmpty) {
       debugPrint("🎵 Partner session ID found: $partnerSessionId");
+
+      // CRITICAL CHECK: Make sure we're not listening to our own session!
+      if (partnerSessionId == _mySessionId) {
+        debugPrint("❌ ERROR: Partner session ID is the same as my session ID!");
+        debugPrint(
+            "   This will cause us to hear our own ASR instead of partner's MT!");
+        return;
+      }
+
       debugPrint("🎙️ Starting translation...");
 
       try {

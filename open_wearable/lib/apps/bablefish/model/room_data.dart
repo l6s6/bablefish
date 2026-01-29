@@ -73,7 +73,7 @@ class RoomData {
               userId: json['guestUserId'],
               username: json['guestUsername'] ?? '',
               language: parseEnum(
-                  Languages.values, json['guestLanguage'], Languages.english),
+                  Languages.values, json['guestLanguage'], Languages.english,),
               ttsVolume: (json['guestVolume'] as num?)?.toInt() ?? 80,
             )
           : null,

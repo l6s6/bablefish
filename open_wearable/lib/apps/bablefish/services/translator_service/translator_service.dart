@@ -110,9 +110,20 @@ class TranslatorService extends ChangeNotifier {
     // Set up callbacks for PARTNER session (receiving their MT output)
     _ltConnection!.onTextReceived = (text) {
       // Mark as partner's translated message
-      final displayText = "🌐 Partner: $text";
-      debugPrint("📥 Partner MT: '$text'");
+      final displayText = "Partner: $text";
+
+      // Deduplication: Check if this message was already added
+      if (_transcript.isNotEmpty && _transcript.last == displayText) {
+        debugPrint(
+            "⏭️ TranslatorService: Skipping duplicate Partner MT: '$text'");
+        return;
+      }
+
+      debugPrint("📥 TranslatorService: Partner MT received: '$text'");
       _transcript.add(displayText); // Add at end instead of beginning
+
+      debugPrint(
+          "📊 TranslatorService: Transcript now has ${_transcript.length} items");
 
       // Notify callback listeners
       onTranscriptUpdated?.call(displayText);
@@ -176,9 +187,20 @@ class TranslatorService extends ChangeNotifier {
 
     _ownSessionListener!.onTextReceived = (text) {
       // Mark as own ASR output
-      final displayText = "🎤 You: $text";
-      debugPrint("📥 Own ASR: '$text'");
+      final displayText = "You: $text";
+
+      // Deduplication: Check if this message was already added
+      if (_transcript.isNotEmpty && _transcript.last == displayText) {
+        debugPrint("⏭️ TranslatorService: Skipping duplicate Own ASR: '$text'");
+        return;
+      }
+
+      debugPrint("📥 TranslatorService: Own ASR received: '$text'");
       _transcript.add(displayText); // Add at end instead of beginning
+
+      debugPrint(
+          "📊 TranslatorService: Transcript now has ${_transcript.length} items");
+
       onTranscriptUpdated?.call(displayText);
       notifyListeners();
     };
@@ -250,6 +272,14 @@ class TranslatorService extends ChangeNotifier {
     _ltConnection?.unpauseAudio();
     _updateStatus("Live-Übersetzung aktiv 🎙️");
     notifyListeners();
+  }
+
+  /// Set TTS playback volume (0-100).
+  /// Updates volume in real-time for both connections.
+  void setTTSVolume(int volume) {
+    _ltConnection?.setTTSVolume(volume);
+    _ownSessionListener?.setTTSVolume(volume);
+    debugPrint("🔊 TranslatorService: TTS volume set to $volume");
   }
 
   /// Clear the transcript.
