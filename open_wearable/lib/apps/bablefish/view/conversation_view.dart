@@ -79,18 +79,18 @@ class _ConversationPageState extends State<ConversationPage>
         ),
         (route) => false, // Remove all previous routes
       );
-
+      print('Leaving room...$mounted');
+      while (!mounted) {
+        await Future.delayed(const Duration(milliseconds: 100));
+      }
       // Then navigate to BablefishView after a brief delay
       if (mounted) {
-        await Future.delayed(const Duration(milliseconds: 100));
-        if (mounted) {
-          Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (context) => const BablefishView(),
-            ),
-          );
-        }
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (context) => const BablefishView(),
+          ),
+        );
       }
     }
   }
@@ -302,7 +302,7 @@ class _ConversationPageState extends State<ConversationPage>
                           ),
                         )
                       : ListView.builder(
-                          reverse: false, // Neueste Nachrichten unten
+                          reverse: false,
                           padding: const EdgeInsets.all(8.0),
                           itemCount: roomViewModel.transcript.length,
                           itemBuilder: (context, index) {

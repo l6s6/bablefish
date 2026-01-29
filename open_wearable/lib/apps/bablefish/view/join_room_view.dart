@@ -161,7 +161,8 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
             // Text field for manual code entry
             TextField(
               controller: _manualController,
-              onSubmitted: _joinRoom, // Allow submission via keyboard enter
+              onSubmitted: (input) =>
+                  _submitManualCode(), // Allow submission via keyboard enter
               decoration: InputDecoration(
                 hintText: 'Enter code here',
                 border: OutlineInputBorder(
