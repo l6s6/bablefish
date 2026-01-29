@@ -39,6 +39,9 @@ class LTMessage {
   /// Control command if this is a control message.
   String? get control => message['controll']?.toString();
 
+  /// Signal type (e.g., 'speech_segment_start', 'speech_segment_end')
+  String? get signal => message['signal']?.toString();
+
   /// Returns the TTS audio path if present.
   String? getTtsPath() {
     if (!hasLinkedData) return null;

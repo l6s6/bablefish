@@ -30,12 +30,17 @@ class TranslatorService extends ChangeNotifier {
   bool _isTranslating = false;
   String _status = "Bereit";
 
+  // Partner speaking status
+  bool _isPartnerSpeaking = false;
+  Timer? _partnerSpeakingTimer;
+
   final List<String> _transcript = [];
 
   // Callbacks
   Function(String)? onStatusChanged;
   Function(String)? onTranscriptUpdated;
   Function(String)? onSessionIdCreated;
+  Function(bool)? onPartnerSpeakingChanged;
 
   // Getters
   bool get isTranslating => _isTranslating;
@@ -43,6 +48,7 @@ class TranslatorService extends ChangeNotifier {
   List<String> get transcript => List.unmodifiable(_transcript);
   String? get mySessionId => _mySessionId;
   String? get partnerSessionId => _partnerSessionId;
+  bool get isPartnerSpeaking => _isPartnerSpeaking;
 
   /// Initialize translation for a room.
   ///
@@ -129,6 +135,11 @@ class TranslatorService extends ChangeNotifier {
       onTranscriptUpdated?.call(displayText);
 
       notifyListeners();
+    };
+
+    // Track partner speaking activity
+    _ltConnection!.onPartnerActivity = (isSpeaking) {
+      _setPartnerSpeaking(isSpeaking);
     };
 
     _ltConnection!.onSessionIdReceived = (sessionId) {
@@ -288,6 +299,42 @@ class TranslatorService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Set partner speaking status with auto-reset timer
+  void _setPartnerSpeaking(bool isSpeaking) {
+    // Always cancel existing timer
+    _partnerSpeakingTimer?.cancel();
+
+    if (isSpeaking) {
+      // Partner is speaking - show indicator
+      if (!_isPartnerSpeaking) {
+        _isPartnerSpeaking = true;
+        debugPrint("🎤 TranslatorService: Partner started speaking");
+        onPartnerSpeakingChanged?.call(true);
+        notifyListeners();
+      }
+
+      // Reset the auto-hide timer every time we get activity
+      // This keeps the indicator visible as long as ASR messages arrive
+      _partnerSpeakingTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (_isPartnerSpeaking) {
+          _isPartnerSpeaking = false;
+          debugPrint(
+              "🎤 TranslatorService: Partner stopped speaking (timeout)");
+          onPartnerSpeakingChanged?.call(false);
+          notifyListeners();
+        }
+      });
+    } else {
+      // Explicit stop signal received
+      if (_isPartnerSpeaking) {
+        _isPartnerSpeaking = false;
+        debugPrint("🎤 TranslatorService: Partner stopped speaking (signal)");
+        onPartnerSpeakingChanged?.call(false);
+        notifyListeners();
+      }
+    }
+  }
+
   void _updateStatus(String newStatus) {
     _status = newStatus;
     onStatusChanged?.call(newStatus);
@@ -296,6 +343,7 @@ class TranslatorService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _partnerSpeakingTimer?.cancel();
     _ltConnection?.dispose();
     super.dispose();
   }

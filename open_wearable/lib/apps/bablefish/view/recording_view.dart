@@ -111,11 +111,11 @@ class _RecordingPageState extends State<RecordingPage> {
         Color textColor;
         IconData? icon;
 
-        if (line.contains('🎤 You:')) {
+        if (line.contains('You:')) {
           bgColor = Colors.blue.shade50;
           textColor = Colors.blue.shade900;
           icon = Icons.mic;
-        } else if (line.contains('🌐 Partner:')) {
+        } else if (line.contains('Partner:')) {
           bgColor = Colors.purple.shade50;
           textColor = Colors.purple.shade900;
           icon = Icons.translate;

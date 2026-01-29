@@ -77,6 +77,8 @@ class LTConnection implements SSEHandler {
   // Callbacks
   Function(String)? onTextReceived;
   Function(String)? onSessionIdReceived;
+  Function(bool)?
+      onPartnerActivity; // Called when partner starts/stops speaking
 
   // Debug: Connection identifier
   String? _connectionId;
@@ -410,6 +412,27 @@ class LTConnection implements SSEHandler {
       final connId = _connectionId ?? 'Unknown';
       debugPrint(
           "📨 [$connId] Received - Sender: ${message.sender}, LinkedData: ${message.hasLinkedData}, Text: ${message.text}");
+
+      // Detect partner speaking activity (only for partner session listener with MT filter)
+      if (_filterMessageType == 'mt' && message.sender != null) {
+        final senderLower = message.sender!.toLowerCase();
+
+        // Track ASR activity - any ASR message means partner is speaking
+        if (senderLower.startsWith('asr')) {
+          // Check for speech segment signals
+          if (message.signal == 'speech_segment_start') {
+            debugPrint("🎤 [$connId] Partner started speaking (signal)");
+            onPartnerActivity?.call(true);
+          } else if (message.signal == 'speech_segment_end') {
+            debugPrint("🎤 [$connId] Partner stopped speaking (signal)");
+            onPartnerActivity?.call(false);
+          } else if (message.text != null && message.text!.isNotEmpty) {
+            // Any ASR text means partner is still speaking - keep indicator active
+            debugPrint("🎤 [$connId] Partner speaking activity (ASR text)");
+            onPartnerActivity?.call(true);
+          }
+        }
+      }
 
       // TTS audio - always process BEFORE filtering
       final ttsPath = message.getTtsPath();

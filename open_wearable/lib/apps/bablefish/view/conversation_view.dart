@@ -86,30 +86,6 @@ class _ConversationPageState extends State<ConversationPage>
   }
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    print('Observer hinzugefügt');
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    print('Observer entfernt');
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    print('Lifecycle State geändert: $state');
-
-    if (state == AppLifecycleState.paused) {
-      print('App istn geschlossen - lösche jetzt');
-      _leaveRoom(false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final settingsViewModel = context.read<SettingsViewModel>();
     final roomViewModel = context.watch<RoomViewModel>();
@@ -239,6 +215,44 @@ class _ConversationPageState extends State<ConversationPage>
                       ],
                     ),
                   ),
+
+                // Partner speaking indicator
+                if (roomViewModel.isPartnerSpeaking)
+                  Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.orange.withValues(alpha: 0.5),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.orange,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '$partnerUsername is speaking...',
+                          style: const TextStyle(
+                            color: Colors.orange,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
                 const Divider(),
                 // Transcript display
                 Expanded(

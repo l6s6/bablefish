@@ -49,6 +49,7 @@ class RoomViewModel extends ChangeNotifier {
   String get translationStatus => _translatorService.status;
   List<String> get transcript => List.unmodifiable(_conversationTranscript);
   TranslatorService get translatorService => _translatorService;
+  bool get isPartnerSpeaking => _translatorService.isPartnerSpeaking;
 
   /// Setup callbacks für den TranslatorService
   void _setupTranslatorCallbacks() {
@@ -64,6 +65,12 @@ class RoomViewModel extends ChangeNotifier {
     // Callback für Status-Updates
     _translatorService.onStatusChanged = (status) {
       debugPrint("📊 RoomViewModel: Status: $status");
+      notifyListeners();
+    };
+
+    // Callback für Partner-Sprechstatus
+    _translatorService.onPartnerSpeakingChanged = (isSpeaking) {
+      debugPrint("🎤 RoomViewModel: Partner speaking: $isSpeaking");
       notifyListeners();
     };
   }
