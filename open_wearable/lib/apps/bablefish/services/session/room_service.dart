@@ -29,6 +29,8 @@ class RoomService {
             host: user,
             roomCode: roomCode,
           );
+          // Delete Room Reference on disconnect
+          await roomRef.onDisconnect().remove();
           await roomRef.set(roomData.toJson());
           return roomData;
         }
@@ -58,12 +60,18 @@ class RoomService {
       if (roomData.status != RoomStatus.waiting) {
         return null; // Room is full.
       }
+      Map<String, Object?> disconnectUpdates = {
+        'status': RoomStatus.waiting.name,
+        'guestUserId': null,
+        'guestUsername': null,
+        'guestVolume': null,
+        'guestLanguage': null,
+        'guestSessionId': null,
+      };
 
-      // Update the room with guest info and the real session ID.
-      /*roomData.guestUserId = user.userId;
-      roomData.guestSessionId = 'guestID';
-      roomData.guestUsername = user.username;
-      roomData.guestLanguage = user.language;*/
+      // WICHTIG: Erst onDisconnect registrieren
+      await roomRef.onDisconnect().update(disconnectUpdates);
+
       roomData.guest = guest;
       roomData.status = RoomStatus.connected;
 
@@ -106,10 +114,12 @@ class RoomService {
               'hostSessionId': roomData.guestSessionId,
               'hostUsername': roomData.guest?.username,
               'hostLanguage': roomData.guest?.language.name,
+              'hostVolume': roomData.guest?.ttsVolume,
               'guestUserId': null,
               'guestSessionId': null,
               'guestUsername': null,
               'guestLanguage': null,
+              'guestVolume': null,
               'status': RoomStatus.waiting.name,
             };
           } else {
@@ -118,6 +128,7 @@ class RoomService {
               'guestSessionId': null,
               'guestUsername': null,
               'guestLanguage': null,
+              'guestVolume': null,
               'status': RoomStatus.waiting.name,
             };
           }
