@@ -17,21 +17,20 @@ enum RoomCodes {
   munich,
   oslo,
   paris,
-  prague,
   rome,
   stockholm,
   vienna,
   warsaw,
   zurich,
+  heidelberg,
 
   // --- Americas ---
-  buenosaires,
   chicago,
   havana,
   lima,
-  losangeles,
-  mexicocity,
-  newyork,
+  losAngeles,
+  mexicoCity,
+  newYork,
   rio,
   santiago,
   toronto,
@@ -44,20 +43,19 @@ enum RoomCodes {
   istanbul,
   jakarta,
   mumbai,
-  seoul,
   shanghai,
   singapore,
   tokyo,
 
   // --- Africa ---
   cairo,
-  casablanca,
-  capetown,
+  casaBlanca,
+  capeTown,
   lagos,
   nairobi,
 
   // --- Oceania ---
   auckland,
   melbourne,
-  sydney
+  sydney;
 }

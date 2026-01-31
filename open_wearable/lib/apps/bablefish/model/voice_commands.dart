@@ -1,0 +1,4 @@
+enum VoiceCommands {
+  joinRoom,
+  createRoom;
+}
