@@ -40,6 +40,23 @@ class RecordingViewModel extends ChangeNotifier {
     _recordings.add(recording);
     await _storageService.addRecording(recording);
     debugPrint("✅ Recording added and persisted: ${recording.title}");
+
+    // Inline sort: favorites first, newest first
+    _recordings.sort((a, b) {
+    // 1. Priority: Favorite status
+    // If one is favorite and the other isn't, the favorite comes first
+      if (a.isFavourite != b.isFavourite) {
+      // Return -1 to place 'a' before 'b' if 'a' is favorite
+      // Return 1 to place 'b' before 'a' if 'b' is favorite
+      return a.isFavourite ? -1 : 1;
+      }
+  
+    // 2. Secondary: Sort by date (most recent first)
+    // Compare b to a (reverse order) to get newest recordings first
+    // Normally a.compareTo(b) gives ascending order (oldest first)
+    // Using b.compareTo(a) gives descending order (newest first) 
+      return b.startTime.compareTo(a.startTime);
+    });
     notifyListeners();
   }
 
