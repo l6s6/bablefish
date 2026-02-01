@@ -61,27 +61,23 @@ class RecordingViewModel extends ChangeNotifier {
   }
 
   void toggleFavourite(String id) {
-    // TODO: find recording by id, toggle isFavorite, persistence
-    // TODO: await _storageService.saveRecordings(_recordings);
-     // find recording by id
-      final index = _recordings.indexWhere((r) => r.id == id);
-  if (index == -1) return;
+    // find recording by id
+    final index = _recordings.indexWhere((r) => r.id == id);
+    if (index == -1) return;
+    // toggle isFavorite
+    final current = _recordings[index];
+    _recordings[index] = current.copyWith(isFavourite: !current.isFavourite);
 
-  // toggle isFavorite
-  final current = _recordings[index];
-  _recordings[index] = current.copyWith(isFavourite: !current.isFavourite);
-
-  // Save the updated recordings list to persistent storage
-  await _storageService.saveRecordings(_recordings);
-
-
-  // Re-sort after favorite toggle
-  _recordings.sort((a, b) {
-    if (a.isFavourite != b.isFavourite) {
-      return a.isFavourite ? -1 : 1;
-    }
-    return b.startTime.compareTo(a.startTime);
-  });
+    // Save the updated recordings list to persistent storage
+    await _storageService.saveRecordings(_recordings);
+    
+    // Re-sort after favorite toggle
+    _recordings.sort((a, b) {
+      if (a.isFavourite != b.isFavourite) {
+        return a.isFavourite ? -1 : 1;
+      }
+      return b.startTime.compareTo(a.startTime);
+    });
     notifyListeners();
   }
 
