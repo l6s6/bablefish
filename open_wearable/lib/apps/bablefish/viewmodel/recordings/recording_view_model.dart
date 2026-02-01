@@ -63,19 +63,61 @@ class RecordingViewModel extends ChangeNotifier {
   void toggleFavourite(String id) {
     // TODO: find recording by id, toggle isFavorite, persistence
     // TODO: await _storageService.saveRecordings(_recordings);
+     // find recording by id
+      final index = _recordings.indexWhere((r) => r.id == id);
+  if (index == -1) return;
+
+  // toggle isFavorite
+  final current = _recordings[index];
+  _recordings[index] = current.copyWith(isFavourite: !current.isFavourite);
+
+  // Save the updated recordings list to persistent storage
+  await _storageService.saveRecordings(_recordings);
+
+
+  // Re-sort after favorite toggle
+  _recordings.sort((a, b) {
+    if (a.isFavourite != b.isFavourite) {
+      return a.isFavourite ? -1 : 1;
+    }
+    return b.startTime.compareTo(a.startTime);
+  });
     notifyListeners();
   }
 
   Future<void> renameRecording(String id, String newTitle) async {
-    // TODO: find recording by id, update title (copyWith), persistence
+    final trimmed = newTitle.trim();
+  if (trimmed.isEmpty) return;
+
+  // Find the recording with matching ID
+  final index = _recordings.indexWhere((r) => r.id == id);
+  if (index == -1) return;
+
+  // Update the recording title (immutable update using copyWith)
+  _recordings[index] = _recordings[index].copyWith(title: trimmed);
+
+  // Persist changes to storage
+  await _storageService.saveRecordings(_recordings);
     notifyListeners();
   }
 
   Future<void> deleteRecording(String id) async {
-    // TODO: find recording by id
-    // TODO: protect favorites
-    // TODO: await _storageService.deleteRecording(recording);
-    // TODO: _recordings.removeWhere((r) => r.id == id);
+        // Find the recording by ID
+    final index = _recordings.indexWhere((r) => r.id == id);
+    if (index == -1) return; // Recording not found
+
+    final recording = _recordings[index];
+
+    // Safety check: prevent deletion of favorite recordings
+    if (recording.isFavourite) {
+      debugPrint("❌ Refusing to delete favourite recording: ${recording.title}");
+      return;
+    }
+
+    // Remove from list and storage
+    // deviaton from TODO: using saveRecordings() instead of deleteRecording()
+    _recordings.removeAt(index);
+    await _storageService.saveRecordings(_recordings);
     notifyListeners();
   }
 
