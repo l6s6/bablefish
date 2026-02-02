@@ -43,34 +43,34 @@ class RecordingViewModel extends ChangeNotifier {
 
     // Inline sort: favorites first, newest first
     _recordings.sort((a, b) {
-    // 1. Priority: Favorite status
-    // If one is favorite and the other isn't, the favorite comes first
+      // 1. Priority: Favorite status
+      // If one is favorite and the other isn't, the favorite comes first
       if (a.isFavourite != b.isFavourite) {
-      // Return -1 to place 'a' before 'b' if 'a' is favorite
-      // Return 1 to place 'b' before 'a' if 'b' is favorite
-      return a.isFavourite ? -1 : 1;
+        // Return -1 to place 'a' before 'b' if 'a' is favorite
+        // Return 1 to place 'b' before 'a' if 'b' is favorite
+        return a.isFavourite ? -1 : 1;
       }
-  
-    // 2. Secondary: Sort by date (most recent first)
-    // Compare b to a (reverse order) to get newest recordings first
-    // Normally a.compareTo(b) gives ascending order (oldest first)
-    // Using b.compareTo(a) gives descending order (newest first) 
+
+      // 2. Secondary: Sort by date (most recent first)
+      // Compare b to a (reverse order) to get newest recordings first
+      // Normally a.compareTo(b) gives ascending order (oldest first)
+      // Using b.compareTo(a) gives descending order (newest first)
       return b.startTime.compareTo(a.startTime);
     });
     notifyListeners();
   }
 
-  void toggleFavourite(String id) {
+  Future<void> toggleFavourite(String id) async {
     // find recording by id
     final index = _recordings.indexWhere((r) => r.id == id);
-    if (index == -1) return;
+    if (index == -1) return Future.value();
     // toggle isFavorite
     final current = _recordings[index];
     _recordings[index] = current.copyWith(isFavourite: !current.isFavourite);
 
     // Save the updated recordings list to persistent storage
     await _storageService.saveRecordings(_recordings);
-    
+
     // Re-sort after favorite toggle
     _recordings.sort((a, b) {
       if (a.isFavourite != b.isFavourite) {
@@ -83,22 +83,22 @@ class RecordingViewModel extends ChangeNotifier {
 
   Future<void> renameRecording(String id, String newTitle) async {
     final trimmed = newTitle.trim();
-  if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty) return;
 
-  // Find the recording with matching ID
-  final index = _recordings.indexWhere((r) => r.id == id);
-  if (index == -1) return;
+    // Find the recording with matching ID
+    final index = _recordings.indexWhere((r) => r.id == id);
+    if (index == -1) return;
 
-  // Update the recording title (immutable update using copyWith)
-  _recordings[index] = _recordings[index].copyWith(title: trimmed);
+    // Update the recording title (immutable update using copyWith)
+    _recordings[index] = _recordings[index].copyWith(title: trimmed);
 
-  // Persist changes to storage
-  await _storageService.saveRecordings(_recordings);
+    // Persist changes to storage
+    await _storageService.saveRecordings(_recordings);
     notifyListeners();
   }
 
   Future<void> deleteRecording(String id) async {
-        // Find the recording by ID
+    // Find the recording by ID
     final index = _recordings.indexWhere((r) => r.id == id);
     if (index == -1) return; // Recording not found
 
@@ -106,7 +106,8 @@ class RecordingViewModel extends ChangeNotifier {
 
     // Safety check: prevent deletion of favorite recordings
     if (recording.isFavourite) {
-      debugPrint("❌ Refusing to delete favourite recording: ${recording.title}");
+      debugPrint(
+          "❌ Refusing to delete favourite recording: ${recording.title}");
       return;
     }
 
