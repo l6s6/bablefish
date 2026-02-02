@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// This class is responsible for saving and loading recordings.
@@ -49,6 +52,60 @@ class RecordingStorageService {
     } else {
       debugPrint(
           "❌ RecordingStorageService: Failed to save recordings to SharedPreferences");
+    }
+  }
+
+  /// Exports a recording by creating a .txt file for the transcript
+  /// and sharing it along with the audio file (if available).
+  /// If no audio file path is found, only the transcript is exported.
+  Future<void> exportRecording(Recording recording) async {
+    try {
+      // Get a temporary directory to store the transcript file.
+      final tempDir = await getTemporaryDirectory();
+
+      // Create a valid file name from the title.
+      final safeTitle =
+          recording.title.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
+      final transcriptFilePath = '${tempDir.path}/$safeTitle.txt';
+      final transcriptFile = File(transcriptFilePath);
+
+      // Write the transcript to the .txt file.
+      await transcriptFile.writeAsString(recording.transcript);
+      debugPrint('📄 Transcript saved to: ${transcriptFile.path}');
+
+      // Prepare the list of files to share.
+      final List<XFile> filesToShare = [XFile(transcriptFile.path)];
+
+      // Check if audio file path exists and is not empty
+      if (recording.audioFilePath.isNotEmpty) {
+        final audioFile = File(recording.audioFilePath);
+        if (await audioFile.exists()) {
+          filesToShare.add(XFile(recording.audioFilePath));
+          debugPrint('🎵 Including audio file: ${recording.audioFilePath}');
+        } else {
+          debugPrint(
+              '⚠️ Audio file not found at: ${recording.audioFilePath}, exporting transcript only');
+        }
+      } else {
+        debugPrint('📝 No audio file path provided, exporting transcript only');
+      }
+
+      ShareParams params = ShareParams(
+        files: filesToShare,
+        subject: 'Exported Recording: ${recording.title}',
+        text: filesToShare.length > 1
+            ? 'Here is the recording "${recording.title}" with its transcript.'
+            : 'Here is the transcript for "${recording.title}".',
+      );
+
+      // Use the share_plus package to open the native share dialog.
+      await SharePlus.instance.share(params);
+
+      debugPrint(
+          '✅ Successfully shared ${filesToShare.length} file(s) for recording: ${recording.title}');
+    } catch (e) {
+      debugPrint('❌ Error exporting recording: $e');
+      // Optionally, you could re-throw the error or show a notification in the UI.
     }
   }
 }

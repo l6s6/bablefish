@@ -105,6 +105,16 @@ class _RecordingPageState extends State<RecordingPage> {
       children: lines.map((line) {
         if (line.trim().isEmpty) return const SizedBox.shrink();
 
+        // Add emojis only for display, not in stored transcript
+        String displayLine;
+        if (line.contains('You:')) {
+          displayLine = line.replaceFirst('You:', '🎤 You:');
+        } else if (line.contains('Partner:')) {
+          displayLine = line.replaceFirst('Partner:', '🌐 Partner:');
+        } else {
+          displayLine = line;
+        }
+
         // Determine message type and styling
         Color bgColor;
         Color textColor;
@@ -139,7 +149,7 @@ class _RecordingPageState extends State<RecordingPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  line,
+                  displayLine,
                   style: TextStyle(
                     fontSize: 13,
                     color: textColor,

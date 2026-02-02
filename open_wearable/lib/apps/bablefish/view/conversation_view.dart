@@ -310,6 +310,18 @@ class _ConversationPageState extends State<ConversationPage>
                             final isOwnASR = message.contains('You:');
                             final isPartnerMT = message.contains('Partner:');
 
+                            // Add emojis only for display, not in stored transcript
+                            String displayMessage;
+                            if (isOwnASR) {
+                              displayMessage =
+                                  message.replaceFirst('You:', '🎤 You:');
+                            } else if (isPartnerMT) {
+                              displayMessage = message.replaceFirst(
+                                  'Partner:', '🌐 Partner:');
+                            } else {
+                              displayMessage = message;
+                            }
+
                             // Determine color and icon
                             Color cardColor;
                             IconData iconData;
@@ -341,7 +353,7 @@ class _ConversationPageState extends State<ConversationPage>
                                   color: iconColor,
                                 ),
                                 title: Text(
-                                  message,
+                                  displayMessage,
                                   style: const TextStyle(fontSize: 14),
                                 ),
                                 subtitle: Text(

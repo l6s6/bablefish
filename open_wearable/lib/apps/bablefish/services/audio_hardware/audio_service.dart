@@ -1,18 +1,16 @@
-import 'dart:io';
-import 'dart:typed_data';
-import 'dart:math';
-import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:record/record.dart';
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 
 /// Service for audio recording, TTS playback and noise reduction (via noise gate).
 class AudioService {
-
   // Attack/Release/Hold für glattere Übergänge (reduziert Knistern)
   static const int _attackThreshold = 60; // Höhere Schwelle zum Öffnen
   static const int _releaseThreshold = 40; // Niedrigere Schwelle zum Schließen
@@ -58,6 +56,9 @@ class AudioService {
     if (_isInitialized) return;
 
     try {
+      // Configure TTS player for simultaneous recording + playback
+      await _configureTtsAudioContext();
+
       final hasPermission = await _recorder.hasPermission();
       if (!hasPermission) {
         debugPrint('⚠️ AudioService: No microphone permission');
@@ -65,10 +66,42 @@ class AudioService {
       }
 
       _isInitialized = true;
-      debugPrint('✅ AudioService initialized');
+      debugPrint('✅ AudioService initialized with TTS+Recording support');
     } catch (e) {
       debugPrint('❌ AudioService init error: $e');
       rethrow;
+    }
+  }
+
+  /// Configure TTS audio player to not interfere with microphone recording
+  Future<void> _configureTtsAudioContext() async {
+    try {
+      // Configure AudioSession for simultaneous recording and playback
+      final audioSession = await AudioSession.instance;
+      await audioSession.configure(AudioSessionConfiguration(
+        avAudioSessionCategory: AVAudioSessionCategory.playAndRecord,
+        avAudioSessionCategoryOptions:
+            AVAudioSessionCategoryOptions.mixWithOthers |
+                AVAudioSessionCategoryOptions.allowBluetooth,
+        avAudioSessionMode: AVAudioSessionMode.spokenAudio,
+        avAudioSessionRouteSharingPolicy:
+            AVAudioSessionRouteSharingPolicy.defaultPolicy,
+        androidAudioAttributes: const AndroidAudioAttributes(
+          contentType: AndroidAudioContentType.speech,
+          flags: AndroidAudioFlags.none,
+          usage:
+              AndroidAudioUsage.media, // Changed to media for headphone routing
+        ),
+        androidAudioFocusGainType:
+            AndroidAudioFocusGainType.gainTransientMayDuck,
+        androidWillPauseWhenDucked: false,
+      ));
+
+      debugPrint(
+          '✅ AudioService: TTS AudioContext configured for headphone output with simultaneous recording');
+    } catch (e) {
+      debugPrint('⚠️ AudioService: Failed to configure AudioContext: $e');
+      // Continue without specific configuration - better than failing completely
     }
   }
 
@@ -152,6 +185,10 @@ class AudioService {
 
       try {
         await _ttsPlayer.stop();
+
+        // Ensure TTS goes to headphones if available
+        await _ensureHeadphoneRouting();
+
         await _ttsPlayer.setVolume(_ttsVolume);
 
         // Save to temp file for playback
@@ -164,7 +201,7 @@ class AudioService {
             "💾 AudioService: Saving TTS to temp file: ${tempFile.path}");
         await tempFile.writeAsBytes(bytes);
 
-        debugPrint("▶️ AudioService: Playing TTS audio...");
+        debugPrint("▶️ AudioService: Playing TTS audio via headphones...");
         onTtsPlaybackStarted?.call(tempFile.path);
 
         await _ttsPlayer.setFilePath(tempFile.path);
@@ -203,6 +240,21 @@ class AudioService {
 
     _isProcessingTtsQueue = false;
     debugPrint("✅ AudioService: TTS queue finished");
+  }
+
+  /// Ensures TTS audio is routed to headphones when available
+  Future<void> _ensureHeadphoneRouting() async {
+    try {
+      final audioSession = await AudioSession.instance;
+
+      // Activate the session to ensure proper routing to headphones
+      await audioSession.setActive(true);
+
+      debugPrint(
+          "🎧 AudioService: Audio session activated for headphone routing");
+    } catch (e) {
+      debugPrint('⚠️ AudioService: Failed to configure headphone routing: $e');
+    }
   }
 
   /// Stop TTS playback and clear queue.
@@ -252,7 +304,7 @@ class AudioService {
 
     final directory = await getApplicationDocumentsDirectory();
     _currentRecordingPath =
-    '${directory.path}/recording_${timestamp}_clean.pcm';
+        '${directory.path}/recording_${timestamp}_clean.pcm';
 
     try {
       _pcmFile = File(_currentRecordingPath!);
@@ -298,9 +350,7 @@ class AudioService {
       // Lösche PCM
       await _pcmFile?.delete();
 
-      debugPrint('✅ WAV saved: ${wavPath
-          .split('/')
-          .last}');
+      debugPrint('✅ WAV saved: ${wavPath.split('/').last}');
       _currentRecordingPath = wavPath;
       return wavPath;
     } catch (e) {
@@ -317,8 +367,8 @@ class AudioService {
           .listSync()
           .whereType<File>()
           .where((f) =>
-      f.path.contains('recording') &&
-          (f.path.endsWith('.wav') || f.path.endsWith('.mp3')))
+              f.path.contains('recording') &&
+              (f.path.endsWith('.wav') || f.path.endsWith('.mp3')))
           .map((f) => f.path)
           .toList();
 
@@ -338,18 +388,16 @@ class AudioService {
           .listSync()
           .whereType<File>()
           .where((f) =>
-      f.path.contains('recording') &&
-          (f.path.endsWith('.wav') || f.path.endsWith('.mp3')))
+              f.path.contains('recording') &&
+              (f.path.endsWith('.wav') || f.path.endsWith('.mp3')))
           .toList();
 
       if (files.length > keepLastN) {
-        files.sort((a, b) =>
-            b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+        files.sort(
+            (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
 
         for (var i = keepLastN; i < files.length; i++) {
-          final filename = files[i].path
-              .split('/')
-              .last;
+          final filename = files[i].path.split('/').last;
           await files[i].delete();
           debugPrint('🗑️ Deleted: $filename');
         }
@@ -395,8 +443,8 @@ class AudioService {
       // Sprache erkannt → Gate öffnen
       _wasVoice = true;
       _holdCounter = _holdSamples; // Reset Hold Counter
-      debugPrint('🔊 Hysteresis: Voice ON (RMS: ${rms
-          .toInt()}, threshold: $threshold)');
+      debugPrint(
+          '🔊 Hysteresis: Voice ON (RMS: ${rms.toInt()}, threshold: $threshold)');
       return audioChunk;
     } else if (_wasVoice) {
       // Hold-Phase: Gate bleibt noch kurz offen
@@ -406,8 +454,8 @@ class AudioService {
         return audioChunk;
       } else {
         // Hold abgelaufen → Gate schließen
-        debugPrint('🔇 Hysteresis: Voice OFF (RMS: ${rms
-            .toInt()}, threshold: $threshold)');
+        debugPrint(
+            '🔇 Hysteresis: Voice OFF (RMS: ${rms.toInt()}, threshold: $threshold)');
         _wasVoice = false;
       }
     }

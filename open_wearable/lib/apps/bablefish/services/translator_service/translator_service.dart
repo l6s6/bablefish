@@ -80,6 +80,10 @@ class TranslatorService extends ChangeNotifier {
 
     _updateStatus(TranslatorStatus.initializing);
 
+    // Initialize AudioService first to configure proper AudioContext
+    // This prevents TTS playback from interfering with microphone recording
+    await _audioService.init();
+
     // Determine languages
     final myLanguage = currentUser.language;
     final partnerLanguage =
@@ -132,8 +136,8 @@ class TranslatorService extends ChangeNotifier {
       // Call new callback
       onPartnerMtReceived?.call(text);
 
-      // Legacy: Add to transcript and call onTranscriptUpdated
-      final displayText = "🌐 Partner: $text";
+      // Legacy: Add to transcript WITHOUT emoji (for storage)
+      final displayText = "Partner: $text";
       if (_transcript.isEmpty || _transcript.last != displayText) {
         _transcript.add(displayText);
         onTranscriptUpdated?.call(displayText);
@@ -218,8 +222,8 @@ class TranslatorService extends ChangeNotifier {
       // Call new callback
       onOwnAsrReceived?.call(text);
 
-      // Legacy: Add to transcript and call onTranscriptUpdated
-      final displayText = "🎤 You: $text";
+      // Legacy: Add to transcript WITHOUT emoji (for storage)
+      final displayText = "You: $text";
       if (_transcript.isEmpty || _transcript.last != displayText) {
         _transcript.add(displayText);
         onTranscriptUpdated?.call(displayText);

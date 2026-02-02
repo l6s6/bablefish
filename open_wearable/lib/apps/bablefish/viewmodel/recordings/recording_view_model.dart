@@ -108,7 +108,6 @@ class RecordingViewModel extends ChangeNotifier {
   }
 
   Future<void> exportRecording(Recording recording) async {
-    // TODO: export as .txt (transcript) and/or .mp3 (audio)
-    // TODO: OS-share / file picker / save-to-downloads logic (platform-dependent)
+    _storageService.exportRecording(recording);
   }
 }

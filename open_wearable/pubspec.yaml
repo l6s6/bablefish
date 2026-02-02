@@ -62,6 +62,7 @@ dependencies:
   http: ^1.6.0
   record: ^6.1.2
   just_audio: ^0.10.5
+  audio_session: ^0.1.21
   flutter_sound: ^9.30.0
   qr_flutter: ^4.1.0
   flutter_dotenv: ^6.0.0
