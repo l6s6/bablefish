@@ -11,16 +11,24 @@ class RecordingStorageService {
 
   /// Loads recordings from local storage.
   Future<List<Recording>> loadRecordings() async {
+    debugPrint(
+        "📖 RecordingStorageService: Loading recordings from SharedPreferences...");
     final prefs = await SharedPreferences.getInstance();
     final List<String>? recordingsJson = prefs.getStringList(_recordingsKey);
 
     // No recordings found which means there are no saved recordings yet
-    if (recordingsJson == null) return [];
+    if (recordingsJson == null) {
+      debugPrint("📖 RecordingStorageService: No recordings found in storage");
+      return [];
+    }
 
     try {
-      return recordingsJson
+      final recordings = recordingsJson
           .map((json) => Recording.fromJson(jsonDecode(json)))
           .toList();
+      debugPrint(
+          "✅ RecordingStorageService: Loaded ${recordings.length} recordings from storage");
+      return recordings;
     } catch (e) {
       debugPrint("❌ RecordingStorageService: Error parsing recordings: $e");
       return [];
@@ -29,18 +37,18 @@ class RecordingStorageService {
 
   /// Saves the list of recordings to local storage.
   Future<void> saveRecordings(List<Recording> recordings) async {
+    debugPrint(
+        "💾 RecordingStorageService: Saving ${recordings.length} recordings to SharedPreferences...");
     final prefs = await SharedPreferences.getInstance();
     final List<String> recordingsJson =
         recordings.map((rec) => jsonEncode(rec.toJson())).toList();
-    await prefs.setStringList(_recordingsKey, recordingsJson);
-  }
-
-  /// Adds a new recording to the list of recordings and saves it to local storage.
-  Future<void> addRecording(Recording newRecording) async {
-    final prefs = await SharedPreferences.getInstance();
-    final List<String> recordingsJson =
-        prefs.getStringList(_recordingsKey) ?? [];
-    recordingsJson.add(jsonEncode(newRecording.toJson()));
-    await prefs.setStringList(_recordingsKey, recordingsJson);
+    final success = await prefs.setStringList(_recordingsKey, recordingsJson);
+    if (success) {
+      debugPrint(
+          "✅ RecordingStorageService: Successfully saved recordings to SharedPreferences");
+    } else {
+      debugPrint(
+          "❌ RecordingStorageService: Failed to save recordings to SharedPreferences");
+    }
   }
 }

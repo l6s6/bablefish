@@ -22,10 +22,27 @@ class RecordingViewModel extends ChangeNotifier {
   //Getters for View
   List<Recording> get recordings => List.unmodifiable(_recordings);
 
+  /// Saves the changes to the storage service.
+  Future<void> _persistChanges() async {
+    _recordings.sort((a, b) {
+      if (a.isFavourite != b.isFavourite) {
+        return a.isFavourite ? -1 : 1;
+      }
+      return b.startTime.compareTo(a.startTime);
+    });
+    debugPrint(
+        "💾 RecordingViewModel: Saving ${_recordings.length} recordings to storage");
+    await _storageService.saveRecordings(_recordings);
+    debugPrint("✅ RecordingViewModel: Recordings saved successfully");
+    notifyListeners();
+  }
+
   Future<void> fetchRecordings() async {
+    debugPrint("📂 RecordingViewModel: Fetching recordings from storage...");
     _recordings
       ..clear()
       ..addAll(await _storageService.loadRecordings());
+
     // Sort: favorites first, then by date (newest first)
     _recordings.sort((a, b) {
       if (a.isFavourite != b.isFavourite) {
@@ -33,31 +50,14 @@ class RecordingViewModel extends ChangeNotifier {
       }
       return b.startTime.compareTo(a.startTime);
     });
+    debugPrint("✅ RecordingViewModel: Loaded ${_recordings.length} recordings");
     notifyListeners();
   }
 
   Future<void> addRecording(Recording recording) async {
     _recordings.add(recording);
-    await _storageService.addRecording(recording);
-    debugPrint("✅ Recording added and persisted: ${recording.title}");
-
-    // Inline sort: favorites first, newest first
-    _recordings.sort((a, b) {
-      // 1. Priority: Favorite status
-      // If one is favorite and the other isn't, the favorite comes first
-      if (a.isFavourite != b.isFavourite) {
-        // Return -1 to place 'a' before 'b' if 'a' is favorite
-        // Return 1 to place 'b' before 'a' if 'b' is favorite
-        return a.isFavourite ? -1 : 1;
-      }
-
-      // 2. Secondary: Sort by date (most recent first)
-      // Compare b to a (reverse order) to get newest recordings first
-      // Normally a.compareTo(b) gives ascending order (oldest first)
-      // Using b.compareTo(a) gives descending order (newest first)
-      return b.startTime.compareTo(a.startTime);
-    });
-    notifyListeners();
+    debugPrint("➕ RecordingViewModel: Added recording: ${recording.title}");
+    await _persistChanges();
   }
 
   Future<void> toggleFavourite(String id) async {
@@ -68,17 +68,9 @@ class RecordingViewModel extends ChangeNotifier {
     final current = _recordings[index];
     _recordings[index] = current.copyWith(isFavourite: !current.isFavourite);
 
-    // Save the updated recordings list to persistent storage
-    await _storageService.saveRecordings(_recordings);
-
-    // Re-sort after favorite toggle
-    _recordings.sort((a, b) {
-      if (a.isFavourite != b.isFavourite) {
-        return a.isFavourite ? -1 : 1;
-      }
-      return b.startTime.compareTo(a.startTime);
-    });
-    notifyListeners();
+    debugPrint(
+        "⭐ RecordingViewModel: Toggled favourite for: ${_recordings[index].title} (isFavourite: ${_recordings[index].isFavourite})");
+    await _persistChanges();
   }
 
   Future<void> renameRecording(String id, String newTitle) async {
@@ -92,9 +84,8 @@ class RecordingViewModel extends ChangeNotifier {
     // Update the recording title (immutable update using copyWith)
     _recordings[index] = _recordings[index].copyWith(title: trimmed);
 
-    // Persist changes to storage
-    await _storageService.saveRecordings(_recordings);
-    notifyListeners();
+    debugPrint("✏️ RecordingViewModel: Renamed recording to: $trimmed");
+    await _persistChanges();
   }
 
   Future<void> deleteRecording(String id) async {
@@ -111,11 +102,9 @@ class RecordingViewModel extends ChangeNotifier {
       return;
     }
 
-    // Remove from list and storage
-    // deviaton from TODO: using saveRecordings() instead of deleteRecording()
     _recordings.removeAt(index);
-    await _storageService.saveRecordings(_recordings);
-    notifyListeners();
+    debugPrint("🗑️ RecordingViewModel: Deleted recording: ${recording.title}");
+    await _persistChanges();
   }
 
   Future<void> exportRecording(Recording recording) async {

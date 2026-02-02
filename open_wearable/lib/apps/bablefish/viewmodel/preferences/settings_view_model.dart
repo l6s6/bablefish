@@ -7,8 +7,6 @@ class SettingsViewModel extends ChangeNotifier {
   User _user;
   final UserSettingsStorageService _storageService;
 
-  // Constructor
-  // CHANGED FROM ENTWURD
   SettingsViewModel(
       {required UserSettingsStorageService storageService, required User user})
       : _storageService = storageService,

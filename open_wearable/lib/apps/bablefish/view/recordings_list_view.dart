@@ -22,6 +22,7 @@ class RecordingsListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Use watch instead of read so UI rebuilds when recordings change
     final recordingsViewModel = context.watch<RecordingViewModel>();
 
     // Create a mutable copy of the recordings to sort them
@@ -41,26 +42,6 @@ class RecordingsListPage extends StatelessWidget {
       // If both are favourites or both are not, sort by date descending
       return b.endTime.compareTo(a.endTime);
     });
-
-    // Add example recordings for demonstration/testing
-    sortedRecordings.add(
-      Recording(
-        title: 'Example Recording 1',
-        partnerName: 'partnerName',
-        startTime: DateTime(
-          DateTime.now().year,
-          DateTime.now().month,
-          DateTime.now().day,
-          DateTime.now().hour,
-          DateTime.now().minute - 10,
-        ),
-        endTime: DateTime.now(),
-        isFavourite: true,
-        transcript: 'transcript',
-        audioFilePath: 'audioFilePath',
-        id: 'example-id',
-      ),
-    );
 
     return Scaffold(
       appBar: AppBar(

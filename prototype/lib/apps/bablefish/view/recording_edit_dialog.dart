@@ -1,5 +1,3 @@
-// lib/apps/bablefish/view/recording_options_helper.dart
-
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/recording_model.dart';
 import 'package:open_wearable/apps/bablefish/view_model/recording_view_model.dart';

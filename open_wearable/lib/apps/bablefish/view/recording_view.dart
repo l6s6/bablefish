@@ -36,7 +36,6 @@ class _RecordingPageState extends State<RecordingPage> {
     _audioPlayer = AudioPlayer();
     _setInitialAudio();
 
-    // TODO Move to AudioService
     // Listen to player state changes (playing/paused)
     _audioPlayer.playerStateStream.listen((playerState) {
       if (mounted) {

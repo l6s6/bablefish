@@ -57,6 +57,11 @@ void main() async {
     audioService: audioService,
   );
 
+  // Load saved recordings from storage
+  await recordingViewModel.fetchRecordings();
+  debugPrint(
+      "✅ Loaded ${recordingViewModel.recordings.length} recordings from storage");
+
   // Initialize Firebase AFTER .env is loaded
   try {
     await Firebase.initializeApp();

@@ -299,156 +299,6 @@ void main() {
       });
     });
 
-    group('addRecording', () {
-      /// Tests adding a recording to an empty list
-      test('should add recording to empty list', () async {
-        SharedPreferences.setMockInitialValues({});
-        final newRecording = Recording(
-          id: '1',
-          title: 'First Recording',
-          partnerName: 'Alice',
-          startTime: DateTime(2024, 1, 1, 10, 0),
-          endTime: DateTime(2024, 1, 1, 10, 5),
-          isFavourite: false,
-          transcript: 'First transcript',
-          audioFilePath: '/path/first.mp3',
-        );
-
-        await service.addRecording(newRecording);
-
-        final prefs = await SharedPreferences.getInstance();
-        final saved = prefs.getStringList('recordings_key');
-        expect(saved, isNotNull);
-        expect(saved!.length, 1);
-        expect(saved[0], contains('"id":"1"'));
-        expect(saved[0], contains('"title":"First Recording"'));
-      });
-
-      /// Tests adding a recording to an existing list of recordings
-      test('should add recording to existing list', () async {
-        SharedPreferences.setMockInitialValues({
-          'recordings_key': [
-            '{"id":"1","title":"Existing Recording","partnerName":"Bob","startTime":"2024-01-01T10:00:00.000","endTime":"2024-01-01T10:05:00.000","isFavourite":false,"transcript":"Existing","audioFilePath":"/existing.mp3"}',
-          ],
-        });
-
-        final newRecording = Recording(
-          id: '2',
-          title: 'New Recording',
-          partnerName: 'Charlie',
-          startTime: DateTime(2024, 1, 2, 10, 0),
-          endTime: DateTime(2024, 1, 2, 10, 5),
-          isFavourite: true,
-          transcript: 'New',
-          audioFilePath: '/new.mp3',
-        );
-
-        await service.addRecording(newRecording);
-
-        final prefs = await SharedPreferences.getInstance();
-        final saved = prefs.getStringList('recordings_key');
-        expect(saved!.length, 2);
-        expect(saved[0], contains('"id":"1"'));
-        expect(saved[1], contains('"id":"2"'));
-      });
-
-      /// Tests that existing recordings are preserved when adding a new one
-      test('should preserve existing recordings when adding new one', () async {
-        final existingRecordings = [
-          Recording(
-            id: '1',
-            title: 'Recording 1',
-            partnerName: 'Alice',
-            startTime: DateTime(2024, 1, 1, 10, 0),
-            endTime: DateTime(2024, 1, 1, 10, 5),
-            isFavourite: false,
-            transcript: 'Transcript 1',
-            audioFilePath: '/path/1.mp3',
-          ),
-          Recording(
-            id: '2',
-            title: 'Recording 2',
-            partnerName: 'Bob',
-            startTime: DateTime(2024, 1, 2, 10, 0),
-            endTime: DateTime(2024, 1, 2, 10, 5),
-            isFavourite: true,
-            transcript: 'Transcript 2',
-            audioFilePath: '/path/2.mp3',
-          ),
-        ];
-
-        SharedPreferences.setMockInitialValues({});
-        await service.saveRecordings(existingRecordings);
-
-        final newRecording = Recording(
-          id: '3',
-          title: 'Recording 3',
-          partnerName: 'Charlie',
-          startTime: DateTime(2024, 1, 3, 10, 0),
-          endTime: DateTime(2024, 1, 3, 10, 5),
-          isFavourite: false,
-          transcript: 'Transcript 3',
-          audioFilePath: '/path/3.mp3',
-        );
-
-        await service.addRecording(newRecording);
-
-        final loadedRecordings = await service.loadRecordings();
-        expect(loadedRecordings.length, 3);
-        expect(loadedRecordings[0].id, '1');
-        expect(loadedRecordings[1].id, '2');
-        expect(loadedRecordings[2].id, '3');
-      });
-
-      /// Tests adding multiple recordings sequentially
-      test('should add multiple recordings sequentially', () async {
-        SharedPreferences.setMockInitialValues({});
-
-        final recording1 = Recording(
-          id: '1',
-          title: 'Recording 1',
-          partnerName: 'Alice',
-          startTime: DateTime(2024, 1, 1, 10, 0),
-          endTime: DateTime(2024, 1, 1, 10, 5),
-          isFavourite: false,
-          transcript: 'Transcript 1',
-          audioFilePath: '/path/1.mp3',
-        );
-
-        final recording2 = Recording(
-          id: '2',
-          title: 'Recording 2',
-          partnerName: 'Bob',
-          startTime: DateTime(2024, 1, 2, 10, 0),
-          endTime: DateTime(2024, 1, 2, 10, 5),
-          isFavourite: true,
-          transcript: 'Transcript 2',
-          audioFilePath: '/path/2.mp3',
-        );
-
-        final recording3 = Recording(
-          id: '3',
-          title: 'Recording 3',
-          partnerName: 'Charlie',
-          startTime: DateTime(2024, 1, 3, 10, 0),
-          endTime: DateTime(2024, 1, 3, 10, 5),
-          isFavourite: false,
-          transcript: 'Transcript 3',
-          audioFilePath: '/path/3.mp3',
-        );
-
-        await service.addRecording(recording1);
-        await service.addRecording(recording2);
-        await service.addRecording(recording3);
-
-        final loadedRecordings = await service.loadRecordings();
-        expect(loadedRecordings.length, 3);
-        expect(loadedRecordings[0].id, '1');
-        expect(loadedRecordings[1].id, '2');
-        expect(loadedRecordings[2].id, '3');
-      });
-    });
-
     group('Integration Tests', () {
       /// Tests the complete save and load workflow
       test('should save and load recordings correctly', () async {
@@ -488,39 +338,6 @@ void main() {
         expect(loadedRecordings[1].title, recordings[1].title);
       });
 
-      /// Tests adding a recording after initial save and loading all recordings
-      test('should add recording and then load all recordings', () async {
-        SharedPreferences.setMockInitialValues({});
-        final recording1 = Recording(
-          id: '1',
-          title: 'Recording 1',
-          partnerName: 'Alice',
-          startTime: DateTime(2024, 1, 1, 10, 0),
-          endTime: DateTime(2024, 1, 1, 10, 5),
-          isFavourite: false,
-          transcript: 'Transcript 1',
-          audioFilePath: '/path/1.mp3',
-        );
-        final recording2 = Recording(
-          id: '2',
-          title: 'Recording 2',
-          partnerName: 'Bob',
-          startTime: DateTime(2024, 1, 2, 10, 0),
-          endTime: DateTime(2024, 1, 2, 10, 5),
-          isFavourite: true,
-          transcript: 'Transcript 2',
-          audioFilePath: '/path/2.mp3',
-        );
-
-        await service.saveRecordings([recording1]);
-        await service.addRecording(recording2);
-        final loadedRecordings = await service.loadRecordings();
-
-        expect(loadedRecordings.length, 2);
-        expect(loadedRecordings[0].id, '1');
-        expect(loadedRecordings[1].id, '2');
-      });
-
       /// Tests the complete workflow: initial empty state, save, add, and load
       test('should handle complete workflow: save, add, load', () async {
         SharedPreferences.setMockInitialValues({});
@@ -554,7 +371,8 @@ void main() {
           transcript: 'Added transcript',
           audioFilePath: '/path/added.mp3',
         );
-        await service.addRecording(newRecording);
+        recordings.add(newRecording);
+        await service.saveRecordings(recordings);
         recordings = await service.loadRecordings();
         expect(recordings.length, 2);
         expect(recordings[1].id, '2');
@@ -606,7 +424,8 @@ void main() {
           audioFilePath: '/path/to/audio file with spaces.mp3',
         );
 
-        await service.addRecording(recording);
+        List<Recording> recordings = List.from([recording]);
+        await service.saveRecordings(recordings);
         final loadedRecordings = await service.loadRecordings();
 
         expect(loadedRecordings.length, 1);
@@ -655,7 +474,8 @@ void main() {
           audioFilePath: '',
         );
 
-        await service.addRecording(recording);
+        List<Recording> recordings = List.from([recording]);
+        await service.saveRecordings(recordings);
         final loadedRecordings = await service.loadRecordings();
 
         expect(loadedRecordings.length, 1);
@@ -680,7 +500,8 @@ void main() {
           audioFilePath: '/path.mp3',
         );
 
-        await service.addRecording(recording);
+        List<Recording> recordings = List.from([recording]);
+        await service.saveRecordings(recordings);
         final loadedRecordings = await service.loadRecordings();
 
         expect(loadedRecordings.length, 1);
@@ -702,7 +523,8 @@ void main() {
           audioFilePath: '/path.mp3',
         );
 
-        await service.addRecording(recording);
+        List<Recording> recordings = List.from([recording]);
+        await service.saveRecordings(recordings);
         final loadedRecordings = await service.loadRecordings();
 
         expect(loadedRecordings.length, 1);
