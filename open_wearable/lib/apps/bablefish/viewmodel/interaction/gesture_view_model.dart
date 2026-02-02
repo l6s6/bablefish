@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart';
 
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
-import 'package:open_wearable/apps/bablefish/model/gestures.dart';
+import 'package:open_wearable/apps/bablefish/model/button_gestures.dart';
 import 'package:open_wearable/view_models/wearables_provider.dart';
 
 /// Callback type for voice command trigger
@@ -30,11 +30,11 @@ class GestureViewModel extends ChangeNotifier {
   final EarableService _earableService;
   final WearablesProvider? _wearablesProvider;
 
-  Gestures _lastGesture = Gestures.none;
+  ButtonGestures _lastGesture = ButtonGestures.none;
   DateTime? _lastGestureTime;
 
   // Stream subscription for earable gestures
-  StreamSubscription<EarableButtonGesture>? _gestureSubscription;
+  StreamSubscription<ButtonGestures>? _gestureSubscription;
 
   // Callbacks for gesture actions
   VoiceCommandCallback? _onVoiceCommandTrigger;
@@ -57,7 +57,7 @@ class GestureViewModel extends ChangeNotifier {
 
   //Getters for View
   EarableService get earableService => _earableService;
-  Gestures get lastGesture => _lastGesture;
+  ButtonGestures get lastGesture => _lastGesture;
   DateTime? get lastGestureTime => _lastGestureTime;
 
   /// Returns true if a wearable is currently connected
@@ -178,18 +178,20 @@ class GestureViewModel extends ChangeNotifier {
   }
 
   /// Handles earable button gestures and triggers appropriate actions
-  void _handleEarableGesture(EarableButtonGesture gesture) {
+  void _handleEarableGesture(ButtonGestures gesture) {
     debugPrint('GestureViewModel: Received gesture: $gesture');
 
     final inRoom = _isInRoom?.call() ?? false;
     debugPrint('GestureViewModel: Is in room: $inRoom');
 
     switch (gesture) {
-      case EarableButtonGesture.singleClick:
+      case ButtonGestures.singleClick:
         _handleSingleClick(inRoom);
         break;
-      case EarableButtonGesture.doubleClick:
+      case ButtonGestures.doubleClick:
         _handleDoubleClick(inRoom);
+        break;
+      default:
         break;
     }
   }
@@ -199,7 +201,7 @@ class GestureViewModel extends ChangeNotifier {
   void _handleSingleClick(bool inRoom) {
     if (!inRoom) {
       debugPrint('GestureViewModel: Single click - Starting voice command');
-      _lastGesture = Gestures.tap;
+      _lastGesture = ButtonGestures.singleClick;
       _lastGestureTime = DateTime.now();
       _onVoiceCommandTrigger?.call();
       notifyListeners();
@@ -213,7 +215,7 @@ class GestureViewModel extends ChangeNotifier {
   void _handleDoubleClick(bool inRoom) {
     if (inRoom) {
       debugPrint('GestureViewModel: Double click - Leaving room');
-      _lastGesture = Gestures.doubleTap;
+      _lastGesture = ButtonGestures.doubleClick;
       _lastGestureTime = DateTime.now();
       _onLeaveRoom?.call();
       notifyListeners();
@@ -222,7 +224,7 @@ class GestureViewModel extends ChangeNotifier {
     }
   }
 
-  void onGestureDetected(Gestures gesture) {
+  void onGestureDetected(ButtonGestures gesture) {
     _lastGesture = gesture;
     _lastGestureTime = DateTime.now();
     notifyListeners();
@@ -230,7 +232,7 @@ class GestureViewModel extends ChangeNotifier {
 
 
   void resetGesture() {
-    _lastGesture = Gestures.none;
+    _lastGesture = ButtonGestures.none;
     _lastGestureTime = null;
     notifyListeners();
   }

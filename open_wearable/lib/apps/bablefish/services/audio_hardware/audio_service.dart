@@ -70,14 +70,14 @@ class AudioService {
 
       final hasPermission = await _recorder.hasPermission();
       if (!hasPermission) {
-        debugPrint('⚠️ AudioService: No microphone permission');
+        debugPrint('AudioService: No microphone permission');
         throw Exception('Microphone permission denied');
       }
 
       _isInitialized = true;
-      debugPrint('✅ AudioService initialized with TTS+Recording support');
+      debugPrint('AudioService initialized with TTS+Recording support');
     } catch (e) {
-      debugPrint('❌ AudioService init error: $e');
+      debugPrint('AudioService init error: $e');
       rethrow;
     }
   }
@@ -107,9 +107,9 @@ class AudioService {
       ));
 
       debugPrint(
-          '✅ AudioService: TTS AudioContext configured for headphone output with simultaneous recording');
+          'AudioService: TTS AudioContext configured for headphone output with simultaneous recording');
     } catch (e) {
-      debugPrint('⚠️ AudioService: Failed to configure AudioContext: $e');
+      debugPrint('AudioService: Failed to configure AudioContext: $e');
     }
   }
 
@@ -133,9 +133,9 @@ class AudioService {
         ),
         path: path,
       );
-      debugPrint('🎤 Recording started: $path');
+      debugPrint('Recording started: $path');
     } catch (e) {
-      debugPrint('❌ Start recording error: $e');
+      debugPrint('Start recording error: $e');
       rethrow;
     }
   }
@@ -144,10 +144,10 @@ class AudioService {
   Future<String?> stopRecording() async {
     try {
       final path = await _recorder.stop();
-      debugPrint('⏹️ Recording stopped: $path');
+      debugPrint('Recording stopped: $path');
       return path;
     } catch (e) {
-      debugPrint('❌ Stop recording error: $e');
+      debugPrint('Stop recording error: $e');
       return null;
     }
   }
@@ -156,7 +156,7 @@ class AudioService {
   Future<void> setNoiseSuppression({required bool enabled}) async {
     _noiseSuppressionEnabled = enabled;
     _resetHysteresisGate();
-    debugPrint('🎚️ Noise suppression (Hysteresis): ${enabled ? "ON" : "OFF"}');
+    debugPrint('Noise suppression (Hysteresis): ${enabled ? "ON" : "OFF"}');
   }
 
   // ============ TTS Playback Methods ============
@@ -165,7 +165,7 @@ class AudioService {
   void setTtsVolume(double volume) {
     _ttsVolume = volume.clamp(0.0, 1.0);
     _ttsPlayer.setVolume(_ttsVolume);
-    debugPrint("🔊 AudioService: TTS volume set to $_ttsVolume");
+    debugPrint("AudioService: TTS volume set to $_ttsVolume");
   }
 
   /// Set TTS playback volume (0-100 scale).
@@ -176,7 +176,7 @@ class AudioService {
   /// Queue TTS audio for playback.
   Future<void> playTtsAudio(Uint8List audioData) async {
     _ttsQueue.add(audioData);
-    debugPrint("🎵 AudioService: Queued TTS audio (${audioData.length} bytes)");
+    debugPrint("AudioService: Queued TTS audio (${audioData.length} bytes)");
 
     // Also add to conversation recording if active
     addTtsAudioToConversation(audioData);
@@ -191,7 +191,7 @@ class AudioService {
     if (_isProcessingTtsQueue) return;
     _isProcessingTtsQueue = true;
 
-    debugPrint("🎵 AudioService: Processing ${_ttsQueue.length} TTS items");
+    debugPrint("AudioService: Processing ${_ttsQueue.length} TTS items");
 
     while (_ttsQueue.isNotEmpty) {
       final bytes = _ttsQueue.removeAt(0);
@@ -211,11 +211,11 @@ class AudioService {
         );
 
         debugPrint(
-          "💾 AudioService: Saving TTS to temp file: ${tempFile.path}",
+          "AudioService: Saving TTS to temp file: ${tempFile.path}",
         );
         await tempFile.writeAsBytes(bytes);
 
-        debugPrint("▶️ AudioService: Playing TTS audio via headphones...");
+        debugPrint("AudioService: Playing TTS audio via headphones...");
         onTtsPlaybackStarted?.call(tempFile.path);
 
         await _ttsPlayer.setFilePath(tempFile.path);
@@ -229,12 +229,12 @@ class AudioService {
             .timeout(
           const Duration(seconds: 15),
           onTimeout: () {
-            debugPrint("⏱️ AudioService: TTS playback timeout");
+            debugPrint("AudioService: TTS playback timeout");
             return _ttsPlayer.playerState;
           },
         );
 
-        debugPrint("✅ AudioService: TTS playback completed");
+        debugPrint("AudioService: TTS playback completed");
         onTtsPlaybackCompleted?.call();
 
         // Cleanup temp file
@@ -248,12 +248,12 @@ class AudioService {
         // Small pause between items
         await Future.delayed(const Duration(milliseconds: 100));
       } catch (e) {
-        debugPrint("❌ AudioService: TTS playback error: $e");
+        debugPrint("AudioService: TTS playback error: $e");
       }
     }
 
     _isProcessingTtsQueue = false;
-    debugPrint("✅ AudioService: TTS queue finished");
+    debugPrint("AudioService: TTS queue finished");
   }
 
   /// Ensures TTS audio is routed to headphones when available
@@ -265,9 +265,9 @@ class AudioService {
       await audioSession.setActive(true);
 
       debugPrint(
-          "🎧 AudioService: Audio session activated for headphone routing");
+          "AudioService: Audio session activated for headphone routing");
     } catch (e) {
-      debugPrint('⚠️ AudioService: Failed to configure headphone routing: $e');
+      debugPrint('AudioService: Failed to configure headphone routing: $e');
     }
   }
 
@@ -276,7 +276,7 @@ class AudioService {
     _ttsQueue.clear();
     await _ttsPlayer.stop();
     _isProcessingTtsQueue = false;
-    debugPrint("🛑 AudioService: TTS playback stopped");
+    debugPrint("AudioService: TTS playback stopped");
   }
 
   // ============ CONVERSATION RECORDING (Mic + TTS Merged) ============
@@ -285,7 +285,7 @@ class AudioService {
   /// The recording is saved as a WAV file.
   Future<String?> startConversationRecording() async {
     if (_isConversationRecording) {
-      debugPrint('⚠️ Conversation recording already in progress');
+      debugPrint('Conversation recording already in progress');
       return _conversationRecordingPath;
     }
 
@@ -304,10 +304,10 @@ class AudioService {
       _isConversationRecording = true;
 
       debugPrint(
-          '🎙️ AudioService: Conversation recording started: $_conversationRecordingPath');
+          'AudioService: Conversation recording started: $_conversationRecordingPath');
       return _conversationRecordingPath;
     } catch (e) {
-      debugPrint('❌ AudioService: Failed to start conversation recording: $e');
+      debugPrint('AudioService: Failed to start conversation recording: $e');
       return null;
     }
   }
@@ -316,7 +316,7 @@ class AudioService {
   /// Returns the path to the recorded file, or null if no recording was active.
   Future<String?> stopConversationRecording() async {
     if (!_isConversationRecording) {
-      debugPrint('⚠️ No conversation recording in progress');
+      debugPrint('No conversation recording in progress');
       return null;
     }
 
@@ -341,7 +341,7 @@ class AudioService {
         await raf.close();
 
         debugPrint(
-            '✅ AudioService: Conversation recording stopped. File size: ${fileSize ~/ 1024} KB');
+            'AudioService: Conversation recording stopped. File size: ${fileSize ~/ 1024} KB');
         debugPrint('   Path: $_conversationRecordingPath');
       }
 
@@ -350,7 +350,7 @@ class AudioService {
 
       return path;
     } catch (e) {
-      debugPrint('❌ AudioService: Failed to stop conversation recording: $e');
+      debugPrint('AudioService: Failed to stop conversation recording: $e');
       return null;
     }
   }
@@ -362,7 +362,7 @@ class AudioService {
     try {
       _conversationSink!.add(audioData);
     } catch (e) {
-      debugPrint('❌ AudioService: Failed to add mic audio to recording: $e');
+      debugPrint('AudioService: Failed to add mic audio to recording: $e');
     }
   }
 
@@ -378,7 +378,7 @@ class AudioService {
       }
       _conversationSink!.add(rawPcm);
     } catch (e) {
-      debugPrint('❌ AudioService: Failed to add TTS audio to recording: $e');
+      debugPrint('AudioService: Failed to add TTS audio to recording: $e');
     }
   }
 
@@ -444,7 +444,7 @@ class AudioService {
     _conversationSink?.close();
     _conversationAudioBuffer.clear();
 
-    debugPrint('🗑️ AudioService disposed');
+    debugPrint('AudioService disposed');
   }
 
   // EXTENDED METHODS (for LT integration, not in the design)
@@ -464,7 +464,7 @@ class AudioService {
   /// Starts file recording (PCM) for parallel capture during LT session
   Future<void> startFileRecording() async {
     if (_isRecording) {
-      debugPrint('⚠️ Recording already active');
+      debugPrint('Recording already active');
       return;
     }
 
@@ -482,9 +482,9 @@ class AudioService {
       _pcmFile = File(_currentRecordingPath!);
       _pcmSink = _pcmFile!.openWrite();
       _isRecording = true;
-      debugPrint('💾 Recording to: $_currentRecordingPath');
+      debugPrint('Recording to: $_currentRecordingPath');
     } catch (e) {
-      debugPrint('❌ File Recording Error: $e');
+      debugPrint('File Recording Error: $e');
       _currentRecordingPath = null;
     }
   }
@@ -509,7 +509,7 @@ class AudioService {
     await _pcmSink!.close();
     _pcmSink = null;
 
-    debugPrint('✅ PCM saved: ${_currentRecordingPath!.split('/').last}');
+    debugPrint('PCM saved: ${_currentRecordingPath!.split('/').last}');
 
     // Convert PCM to WAV
     try {
@@ -522,11 +522,11 @@ class AudioService {
       // Delete PCM
       await _pcmFile?.delete();
 
-      debugPrint('✅ WAV saved: ${wavPath.split('/').last}');
+      debugPrint('WAV saved: ${wavPath.split('/').last}');
       _currentRecordingPath = wavPath;
       return wavPath;
     } catch (e) {
-      debugPrint('❌ WAV Conversion Error: $e');
+      debugPrint('WAV Conversion Error: $e');
       return null;
     }
   }
@@ -547,7 +547,7 @@ class AudioService {
       files.sort((a, b) => b.compareTo(a)); // Newest first
       return files;
     } catch (e) {
-      debugPrint('❌ List recordings error: $e');
+      debugPrint('List recordings error: $e');
       return [];
     }
   }
@@ -571,13 +571,13 @@ class AudioService {
         for (var i = keepLastN; i < files.length; i++) {
           final filename = files[i].path.split('/').last;
           await files[i].delete();
-          debugPrint('🗑️ Deleted: $filename');
+          debugPrint('Deleted: $filename');
         }
 
-        debugPrint('🧹 Cleaned ${files.length - keepLastN} old recordings');
+        debugPrint('Cleaned ${files.length - keepLastN} old recordings');
       }
     } catch (e) {
-      debugPrint('❌ Cleanup error: $e');
+      debugPrint('Cleanup error: $e');
     }
   }
 
@@ -616,18 +616,18 @@ class AudioService {
       _wasVoice = true;
       _holdCounter = _holdSamples; // Reset hold counter
       debugPrint(
-          '🔊 Hysteresis: Voice ON (RMS: ${rms.toInt()}, threshold: $threshold)');
+          'Hysteresis: Voice ON (RMS: ${rms.toInt()}, threshold: $threshold)');
       return audioChunk;
     } else if (_wasVoice) {
       // Hold phase: keep gate open briefly
       if (_holdCounter > 0) {
         _holdCounter -= samples.length;
-        debugPrint('⏳ Hysteresis: Hold (${_holdCounter} samples left)');
+        debugPrint('Hysteresis: Hold (${_holdCounter} samples left)');
         return audioChunk;
       } else {
         // Hold elapsed -> close gate
         debugPrint(
-            '🔇 Hysteresis: Voice OFF (RMS: ${rms.toInt()}, threshold: $threshold)');
+            'Hysteresis: Voice OFF (RMS: ${rms.toInt()}, threshold: $threshold)');
         _wasVoice = false;
       }
     }

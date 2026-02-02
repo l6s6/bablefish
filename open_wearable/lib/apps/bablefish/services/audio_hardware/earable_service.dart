@@ -1,11 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart';
-
-enum EarableButtonGesture {
-  singleClick,
-  doubleClick,
-}
+import 'package:open_wearable/apps/bablefish/model/button_gestures.dart';
 
 /// EarableService kapselt die Earable-spezifischen Funktionen
 /// inklusive Connection Management, Button Listening und Sensor-Streams.
@@ -37,9 +33,9 @@ class EarableService {
 
   // Button Event Management
   StreamSubscription<ButtonEvent>? _buttonEventSubscription;
-  final StreamController<EarableButtonGesture> _gestureController =
-  StreamController<EarableButtonGesture>.broadcast();
-  Stream<EarableButtonGesture> get gestureStream => _gestureController.stream;
+  final StreamController<ButtonGestures> _gestureController =
+  StreamController<ButtonGestures>.broadcast();
+  Stream<ButtonGestures> get gestureStream => _gestureController.stream;
 
   // Doppelklick-Erkennung
   Timer? _doubleClickTimer;
@@ -267,14 +263,14 @@ class EarableService {
     if (_clickCount == 1) {
       _doubleClickTimer = Timer(_doubleClickWindow, () {
         debugPrint('👆 Single Click');
-        _gestureController.add(EarableButtonGesture.singleClick);
+        _gestureController.add(ButtonGestures.singleClick);
         _buttonStateStream?.add(1);
         _clickCount = 0;
       });
     } else if (_clickCount == 2) {
       _doubleClickTimer?.cancel();
       debugPrint('👆👆 Double Click');
-      _gestureController.add(EarableButtonGesture.doubleClick);
+      _gestureController.add(ButtonGestures.doubleClick);
       _buttonStateStream?.add(2);
       _clickCount = 0;
     }

@@ -77,22 +77,22 @@ List<AppInfo> _apps = [
     description: "Translate Conversations in realtime",
     widget: const BablefishView(),
   ),
-  AppInfo(
-    logoPath: "lib/apps/bablefish/assets/logo.png",
-    title: "Bablefish with Earable",
-    description: "Translate Conversations in realtime",
-    widget: SelectEarableView(
-      startApp: (wearable, sensorConfigProvider) {
-        return Builder(
-          builder: (context) {
-            Provider.of<EarableService>(context, listen: false)
-                .connectTo(wearable);
-            return const BablefishView();
-          },
-        );
-      },
-    ),
-  ),
+  // AppInfo(
+  //   logoPath: "lib/apps/bablefish/assets/logo.png",
+  //   title: "Bablefish with Earable",
+  //   description: "Translate Conversations in realtime",
+  //   widget: SelectEarableView(
+  //     startApp: (wearable, sensorConfigProvider) {
+  //       return Builder(
+  //         builder: (context) {
+  //           Provider.of<EarableService>(context, listen: false)
+  //               .connectTo(wearable);
+  //           return const BablefishView();
+  //         },
+  //       );
+  //     },
+  //   ),
+  // ),
 ];
 
 class AppsPage extends StatelessWidget {
