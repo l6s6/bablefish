@@ -69,7 +69,7 @@ class RoomViewModel extends ChangeNotifier {
       notifyListeners();
     };
 
-    // Callback für Partner-Sprechstatus
+    // Callback für Partner-Speaking-Updates
     _translatorService.onPartnerSpeakingChanged = (isSpeaking) {
       debugPrint("🎤 RoomViewModel: Partner speaking: $isSpeaking");
       notifyListeners();
@@ -101,7 +101,7 @@ class RoomViewModel extends ChangeNotifier {
       _listenToRoomChanges(code);
       _currentRoom = await _roomService.joinRoom(user, code);
     } catch (e) {
-      print("Diese Stadt existiert nicht im Enum.");
+      print("This City does not exists in Enum.");
     }
 
     _isLoading = false;
@@ -146,18 +146,18 @@ class RoomViewModel extends ChangeNotifier {
 
       _currentRoom = updatedRoomData;
 
-      // Wenn beide Nutzer verbunden sind, LT Session starten
+      // Start LT Session when both users have joined
       if (oldStatus == RoomStatus.waiting &&
           newStatus == RoomStatus.connected) {
         debugPrint("🎯 Both users connected! Initializing translation...");
         await _initializeTranslation(isHost);
       }
-      // Wenn Partner Session ID hinzugefügt wurde, Translation starten
+      // Start translation when partner added SessionID
       else if (oldStatus == RoomStatus.connected &&
           newStatus == RoomStatus.connected) {
         await _checkAndStartTranslation(isHost);
       }
-      // Wenn Partner den Raum verlässt
+      // Handle Partner leave room
       else if (oldStatus == RoomStatus.connected &&
           (newStatus == RoomStatus.waiting || newStatus == null)) {
         debugPrint("🛑 Partner left. Stopping translation...");
@@ -175,7 +175,7 @@ class RoomViewModel extends ChangeNotifier {
     });
   }
 
-  /// Initialisiert die LT Translation Session wenn beide Nutzer verbunden sind
+  /// Initializes LT Session when both users joined.
   Future<void> _initializeTranslation(bool isHost) async {
     try {
       if (_currentUser == null || _currentRoom == null) {
@@ -183,7 +183,7 @@ class RoomViewModel extends ChangeNotifier {
         return;
       }
 
-      // Prüfe und fordere Mikrofon-Berechtigung an
+      // Checks Mic. permissions
       debugPrint("🎤 Checking microphone permission...");
       var status = await Permission.microphone.status;
 
@@ -193,7 +193,7 @@ class RoomViewModel extends ChangeNotifier {
 
         if (!status.isGranted) {
           debugPrint("❌ Microphone permission denied");
-          _updateStatus("Mikrofon-Berechtigung verweigert");
+          _updateStatus("Microphone permission denied");
           return;
         }
       }
@@ -202,7 +202,7 @@ class RoomViewModel extends ChangeNotifier {
 
       debugPrint("🚀 Initializing LT translation session...");
 
-      // 1. Erstelle eigene LT Session
+      // Create LT Session
       _mySessionId = await _translatorService.initializeTranslation(
         currentUser: _currentUser!,
         roomData: _currentRoom!,
@@ -211,7 +211,7 @@ class RoomViewModel extends ChangeNotifier {
 
       debugPrint("✅ My LT session created: $_mySessionId");
 
-      // 2. Speichere eigene Session ID in Firebase
+      // 2. Save Session id to firebase
       await _roomService.updateSessionId(
         roomCode: _currentRoom!.roomCode,
         userId: _currentUser!.userId,
@@ -221,14 +221,14 @@ class RoomViewModel extends ChangeNotifier {
 
       debugPrint("✅ Session ID saved to Firebase");
 
-      // 3. Prüfe ob Partner bereits Session ID hat
+      // 3. Check if partners Session ID is available
       await _checkAndStartTranslation(isHost);
 
       _isTranslationActive = true;
       notifyListeners();
     } catch (e) {
       debugPrint("❌ Error initializing translation: $e");
-      _updateStatus("Fehler: $e");
+      _updateStatus("Error: $e");
     }
   }
 
@@ -237,11 +237,11 @@ class RoomViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Prüft ob Partner Session ID vorhanden ist und startet Translation
+  /// Checks if Partner has added Session ID and starts translation
   Future<void> _checkAndStartTranslation(bool isHost) async {
     if (_currentRoom == null || _mySessionId == null) return;
 
-    // Verhindere doppelten Start
+    // Prevents double translation
     if (_isTranslationActive && _translatorService.isTranslating) {
       debugPrint("⚠️ Translation already active, skipping duplicate start");
       return;
@@ -284,7 +284,7 @@ class RoomViewModel extends ChangeNotifier {
     }
   }
 
-  /// Stoppt die Translation
+  /// Stops translation and saves recording
   Future<void> _stopTranslation() async {
     try {
       await _translatorService.stopTranslation();
@@ -297,13 +297,14 @@ class RoomViewModel extends ChangeNotifier {
     }
   }
 
-  /// Startet das Recording und merkt sich die Startzeit
+  /// Starts Recordings and saves start time
   Future<void> _startRecording() async {
     _startTime = DateTime.now();
+    await _translatorService.startConversationRecording();
     debugPrint("📝 Recording started at: $_startTime");
   }
 
-  /// Stoppt das Recording und speichert das Transkript
+  /// Stops Recording and saves transcript
   Future<void> _stopAndSaveRecording() async {
     if (_startTime == null || _currentRoom == null || _currentUser == null) {
       debugPrint("⚠️ Cannot save recording: missing data");
@@ -317,10 +318,12 @@ class RoomViewModel extends ChangeNotifier {
           ? (_currentRoom!.guest?.username ?? "Guest")
           : _currentRoom!.host.username;
 
-      // Konvertiere Transkript-Liste zu einem String
+      // Stop merged audio recording (mic + TTS)
+      final audioPath = await _translatorService.stopConversationRecording();
+
       final String transcriptText = _conversationTranscript.join('\n');
 
-      // Erstelle Recording mit dem Transkript
+      // Create Recording and save to local storage
       final recording = Recording(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         title: "Conversation with $partnerName",
@@ -329,7 +332,7 @@ class RoomViewModel extends ChangeNotifier {
         endTime: endTime,
         isFavourite: false,
         transcript: transcriptText,
-        audioFilePath: "", // Kein Audio-File, nur Transkript
+        audioFilePath: audioPath ?? "",
       );
 
       await _recordingViewModel.addRecording(recording);

@@ -27,7 +27,8 @@ class ConversationPage extends StatefulWidget {
 
 class _ConversationPageState extends State<ConversationPage>
     with WidgetsBindingObserver {
-  double? _currentVolume; // Track local volume state
+  // Track local volume state
+  double? _currentVolume;
 
   /// Handles the room leaving process with user confirmation.
   ///
@@ -80,6 +81,7 @@ class _ConversationPageState extends State<ConversationPage>
         (route) => false, // Remove all previous routes
       );
       print('Leaving room...$mounted');
+      // Adding Delay if not mounted to prevent Rendering Stack Error
       while (!mounted) {
         await Future.delayed(const Duration(milliseconds: 100));
       }

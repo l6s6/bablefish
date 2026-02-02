@@ -72,6 +72,8 @@ class LTConnection implements SSEHandler {
       onPartnerActivity; // Called when partner starts/stops speaking
   Function(Uint8List)?
       onTtsAudioReceived; // Called when TTS audio is downloaded
+  Function(Uint8List)?
+      onMicrophoneAudioSent; // Called when microphone audio is sent (for recording)
 
   // Debug: Connection identifier
   String? _connectionId;
@@ -242,6 +244,9 @@ class LTConnection implements SSEHandler {
 
   Future<void> _sendAudioChunk(Uint8List chunk) async {
     if (!_keepSending || _sessionId == null || _streamId == null) return;
+
+    // Forward mic audio for optional conversation recording
+    onMicrophoneAudioSent?.call(chunk);
 
     double duration = chunk.length / 32000.0;
     double start = _lastEndTime;

@@ -30,6 +30,7 @@ class TranslatorService extends ChangeNotifier {
 
   String? _mySessionId;
   String? _partnerSessionId;
+  String? _conversationRecordingPath;
 
   bool _isTranslating = false;
   TranslatorStatus _status = TranslatorStatus.ready;
@@ -55,6 +56,7 @@ class TranslatorService extends ChangeNotifier {
   TranslatorStatus get status => _status;
   String? get mySessionId => _mySessionId;
   String? get partnerSessionId => _partnerSessionId;
+  String? get conversationRecordingPath => _conversationRecordingPath;
   List<String> get transcript => List.unmodifiable(_transcript);
   bool get isPartnerSpeaking => _isPartnerSpeaking;
 
@@ -128,6 +130,11 @@ class TranslatorService extends ChangeNotifier {
       url: ltUrl,
       token: ltToken,
     );
+
+    // Forward mic audio chunks for conversation recording
+    _ltConnection!.onMicrophoneAudioSent = (chunk) {
+      _audioService.addMicrophoneAudioToConversation(chunk);
+    };
 
     // Set up callbacks for PARTNER session (receiving their MT output)
     _ltConnection!.onTextReceived = (text) {
@@ -314,6 +321,19 @@ class TranslatorService extends ChangeNotifier {
   void clearTranscript() {
     _transcript.clear();
     notifyListeners();
+  }
+
+  /// Start recording a merged conversation audio track (mic + TTS).
+  Future<void> startConversationRecording() async {
+    _conversationRecordingPath =
+        await _audioService.startConversationRecording();
+  }
+
+  /// Stop recording the merged conversation audio track.
+  Future<String?> stopConversationRecording() async {
+    _conversationRecordingPath =
+        await _audioService.stopConversationRecording();
+    return _conversationRecordingPath;
   }
 
   /// Handle partner speaking activity with auto-reset timer.

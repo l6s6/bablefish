@@ -86,7 +86,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
       // Show error message and allow re-scanning
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Dieser Raum existiert nicht.'),
+          content: Text('This Room does not exists.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -134,7 +134,6 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
               ),
             ),
             const SizedBox(height: 40),
-            // Divider with "OR" text
             const Row(
               children: [
                 Expanded(child: Divider()),
