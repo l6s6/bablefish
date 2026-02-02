@@ -98,7 +98,7 @@ class TranslatorService extends ChangeNotifier {
     // Get LT credentials from environment with fallback values
     String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
     String ltToken =
-        'T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu';
+        '06j81IROD3yn__fjqcN7HWjG94ngEY7XbK2WyX8yjkU=|1770122350|ucrtv@student.kit.edu';
 
     try {
       // Try to get from .env first

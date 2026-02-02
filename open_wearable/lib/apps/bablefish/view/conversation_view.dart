@@ -5,6 +5,7 @@ import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
 import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/interaction/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
 import 'package:open_wearable/widgets/home_page.dart';
@@ -29,6 +30,33 @@ class _ConversationPageState extends State<ConversationPage>
     with WidgetsBindingObserver {
   // Track local volume state
   double? _currentVolume;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    // Setup gesture callback for earable double-click to leave room
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final gestureViewModel = context.read<GestureViewModel>();
+      gestureViewModel.setupGestureCallbacks(
+        onVoiceCommandTrigger: () {
+          // Voice commands not needed in conversation view
+        },
+        onLeaveRoom: () async {
+          // Use existing _leaveRoom method without confirmation
+          _leaveRoom(false);
+        },
+        isInRoom: () => true, // Always in room when in ConversationPage
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   /// Handles the room leaving process with user confirmation.
   ///

@@ -52,6 +52,9 @@ class RoomViewModel extends ChangeNotifier {
   TranslatorService get translatorService => _translatorService;
   bool get isPartnerSpeaking => _translatorService.isPartnerSpeaking;
 
+  /// Returns true if the user is currently in a room
+  bool get isInRoom => _currentRoom != null;
+
   /// Setup callbacks für den TranslatorService
   void _setupTranslatorCallbacks() {
     // Callback für Text-Updates vom LT
@@ -111,6 +114,8 @@ class RoomViewModel extends ChangeNotifier {
   }
 
   Future<void> leaveRoom(User user) async {
+    if (!isInRoom) return;
+
     _isLoading = true;
     notifyListeners();
 

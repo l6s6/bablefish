@@ -1,172 +1,304 @@
-//This is just an really early first draft of the EarableService based on OpenEarable Flutter.
-//I don't have a device to test right now, so this is mostly skeleton code / pseudocode.
-
 import 'dart:async';
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart';
 
-/// Service wrapper around the OpenEarable Flutter library.
-///
-/// Provides streams for button states / sensor data and (project-specific)
+enum EarableButtonGesture {
+  singleClick,
+  doubleClick,
+}
+
+/// EarableService kapselt die Earable-spezifischen Funktionen
+/// inklusive Connection Management, Button Listening und Sensor-Streams.
 class EarableService {
-  Wearable? _openEarable;
+
+  late final WearableManager _wearableManager;
+
+  // Stream für Button States
+  Stream<int>? get buttonStateStream => _buttonStateStream?.stream;
+  StreamController<int>? _buttonStateStream;
+
+  // Sensor Stream (placeholder für Sensoren)
+  Stream<dynamic>? get sensorStream => _sensorStream?.stream;
+  StreamController<dynamic>? _sensorStream;
 
   bool _isMicStreaming = false;
-  bool get isMicStreaming => _isMicStreaming;
 
-  final StreamController<Uint8List> _micStream =
-      StreamController<Uint8List>.broadcast();
-  Stream<Uint8List> listenToMicStream() => _micStream.stream;
+  // ============= EXTENDED ATTRIBUTES (Connection Management) =============
+  final StreamController<Wearable?> _connectionStateController =
+  StreamController<Wearable?>.broadcast();
+  Stream<Wearable?> get connectionStateStream => _connectionStateController.stream;
 
-  final StreamController<int> _buttonStateStream =
-      StreamController<int>.broadcast();
-  final StreamController<dynamic> _sensorStream =
-      StreamController<dynamic>.broadcast();
+  Wearable? _connectedWearable;
+  Wearable? get connectedWearable => _connectedWearable;
 
-  StreamSubscription<dynamic>? _buttonSub;
-  final List<StreamSubscription<dynamic>> _sensorSubs = [];
-  StreamSubscription? _micSub;
+  StreamSubscription<DiscoveredDevice>? _scanSubscription;
+  StreamSubscription<Wearable>? _connectSubscription;
+  bool _isConnecting = false;
 
-  EarableService();
+  // Button Event Management
+  StreamSubscription<ButtonEvent>? _buttonEventSubscription;
+  final StreamController<EarableButtonGesture> _gestureController =
+  StreamController<EarableButtonGesture>.broadcast();
+  Stream<EarableButtonGesture> get gestureStream => _gestureController.stream;
 
-  void connectTo(Wearable wearable) {
-    _openEarable = wearable;
+  // Doppelklick-Erkennung
+  Timer? _doubleClickTimer;
+  int _clickCount = 0;
+  static const Duration _doubleClickWindow = Duration(milliseconds: 300);
+
+  // ============= CONSTRUCTOR =============
+  EarableService({WearableManager? wearableManager}) {
+    _wearableManager = wearableManager ?? WearableManager();
+    _setupConnectionListener();
+    _buttonStateStream = StreamController<int>.broadcast();
+    _sensorStream = StreamController<dynamic>.broadcast();
   }
 
-  Stream<int> listenToButtonStates() => _buttonStateStream.stream;
+  // ============= CONNECTION MANAGEMENT =============
 
-  Stream<dynamic> listenToSensors() => _sensorStream.stream;
+  /// Setup Connection Listener
+  void _setupConnectionListener() {
+    _connectSubscription = _wearableManager.connectStream.listen((wearable) {
+      debugPrint('✅ Wearable connected: ${wearable.name}');
+      _connectedWearable = wearable;
+      _connectionStateController.add(wearable);
 
-  dynamic _pickBestConfigValue(
-    SensorConfiguration cfg, {
-    required int targetSampleRate,
-  }) {
-    // Generic strategy:
-    // - If SensorFrequencyConfiguration, pick the value with frequency closest to targetSampleRate
-    // - Otherwise, pick the first non-off value
-    if (cfg is SensorFrequencyConfiguration) {
-      final values = cfg.values;
-      if (values.isEmpty) return null;
-
-      double? freqOf(dynamic v) {
-        // SensorFrequencyConfigurationValue has .frequency normally,
-        // we get dynamic to be safe in case of custom implementations.
-        try {
-          final frequency = (v as dynamic).frequency;
-          if (frequency is num) return frequency.toDouble();
-        } catch (_) {}
-        try {
-          final frequency = (v as dynamic).value;
-          if (frequency is num) return frequency.toDouble();
-        } catch (_) {}
-        return null;
-      }
-
-      dynamic best;
-      double bestDiff = double.infinity;
-
-      for (final v in values) {
-        if (cfg.offValue != null && v == cfg.offValue) continue;
-        final frequency = freqOf(v);
-        if (frequency == null) continue;
-        final diff = (frequency - targetSampleRate).abs();
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          best = v;
-        }
-      }
-
-      return best ?? _firstNonOff(cfg);
-    }
-
-    return _firstNonOff(cfg);
+      // Setup disconnect listener
+      wearable.addDisconnectListener(() {
+        debugPrint('❌ Wearable disconnected: ${wearable.name}');
+        _connectedWearable = null;
+        _connectionStateController.add(null);
+      });
+    });
   }
 
-  dynamic _firstNonOff(SensorConfiguration cfg) {
-    if (cfg.values.isEmpty) return null;
-    if (cfg.offValue == null) return cfg.values.first;
-    return cfg.values
-        .firstWhere((v) => v != cfg.offValue, orElse: () => cfg.values.first);
+  /// Verbindet zu bereits vom System verbundenen Geräten
+  Future<List<Wearable>> connectToSystemDevices() async {
+    debugPrint('🔍 Checking for system-connected devices...');
+    try {
+      final wearables = await _wearableManager.connectToSystemDevices();
+      debugPrint('✅ Found ${wearables.length} system-connected devices');
+      return wearables;
+    } catch (e) {
+      debugPrint('❌ Error connecting to system devices: $e');
+      return [];
+    }
   }
 
-  Future<void> startMicStream({int sampleRate = 16000}) async {
-    final wearable = _openEarable;
-    if (wearable == null) {
-      throw StateError("No connected Wearable attached to EarableService.");
+  /// Connects the EarableService to an already-connected Wearable object.
+  /// This is useful when the wearable was connected through the main app's
+  /// WearablesProvider and we want to use it in Bablefish.
+  ///
+  /// Returns true if connection was successful, false otherwise.
+  Future<bool> connectToWearable(Wearable wearable) async {
+    if (_connectedWearable == wearable) {
+      debugPrint('ℹ️ EarableService: Already connected to ${wearable.name}');
+      return true;
     }
 
-    final sensorManager = wearable.getCapability<SensorManager>();
+    debugPrint('🔗 EarableService: Connecting to ${wearable.name}...');
+    _connectedWearable = wearable;
+    _connectionStateController.add(wearable);
 
-    if (sensorManager == null) {
-      throw StateError(
-        "No connected WearableManager attached to EarableService.",
-      );
-    }
-    if (_isMicStreaming) return;
+    // Setup disconnect listener
+    wearable.addDisconnectListener(() {
+      debugPrint('❌ EarableService: Wearable disconnected: ${wearable.name}');
+      _connectedWearable = null;
+      _connectionStateController.add(null);
+    });
 
-    //find mic-sensor by name
-    final micSensor = sensorManager.sensors.firstWhere(
-      (s) => s.sensorName.toLowerCase().contains('mic'),
-      orElse: () => throw StateError(
-        "Mic sensor not found. Available sensors: "
-        "${sensorManager.sensors.map((s) => s.sensorName).join(', ')}",
-      ),
-    );
+    debugPrint('✅ EarableService: Connected to ${wearable.name}');
+    return true;
+  }
 
-    //configure mic-sensor for streaming
-    for (final cfg in micSensor.relatedConfigurations) {
-      final valueToSet =
-          _pickBestConfigValue(cfg, targetSampleRate: sampleRate);
-      if (valueToSet != null) {
-        cfg.setConfiguration(valueToSet);
-      }
+  /// Checks if there is currently a connected wearable
+  bool get isConnected => _connectedWearable != null;
+
+  /// Startet BLE Scan und verbindet zu erstem gefundenen OpenEarable
+  Future<void> scanAndConnect() async {
+    if (_isConnecting) {
+      debugPrint('Already scanning/connecting');
+      return;
     }
 
-    //subscribe to mic-sensor stream and convert data to Uint8List
-    _micSub = micSensor.sensorStream.listen((sv) {
-      Uint8List? bytes;
+    // Prüfe Permissions
+    final hasPermissions = await _wearableManager.hasPermissions();
+    if (!hasPermissions) {
+      debugPrint('No Bluetooth permissions');
+      throw Exception('Bluetooth permissions not granted');
+    }
 
-      if (sv is SensorIntValue) {
-        final values = sv.values;
-        final looksLikePcm16 = values.any((v) => v < 0 || v > 255);
-        if (looksLikePcm16) {
-          final i16 = Int16List.fromList(
-            values.map((e) => e.clamp(-32768, 32767)).toList(),
-          );
-          bytes = i16.buffer.asUint8List();
-        } else {
-          bytes = Uint8List.fromList(values);
-        }
-      } else if (sv is SensorDoubleValue) {
-        final f32 = Float32List.fromList(sv.values);
-        bytes = f32.buffer.asUint8List();
-      } else {
-        // Unknown sensor value type - ignore
-        return;
-      }
-      if (bytes.isNotEmpty) {
-        _micStream.add(bytes);
+    debugPrint('Starting BLE scan...');
+    _isConnecting = true;
+
+    // Cleanup alte Subscription
+    await _scanSubscription?.cancel();
+
+    // Starte Scan
+    await _wearableManager.startScan();
+
+    // Höre auf gefundene Geräte
+    _scanSubscription = _wearableManager.scanStream.listen((device) async {
+      debugPrint('Found device: ${device.name} (${device.id})');
+
+      // Verbinde zum ersten gefundenen OpenEarable
+      if (device.name.toLowerCase().contains('earable')) {
+        await connectToDevice(device);
       }
     });
 
-    _isMicStreaming = true;
+    // Timeout nach 10 Sekunden
+    Future.delayed(const Duration(seconds: 10), () {
+      if (_isConnecting && _connectedWearable == null) {
+        debugPrint('Scan timeout');
+        stopScan();
+      }
+    });
   }
 
-  Future<void> stopMicStream() async {
-    if (!_isMicStreaming) return;
-    await _micSub?.cancel();
-    _micSub = null;
-    _isMicStreaming = false;
-  }
+  /// Verbinde zu spezifischem Device
+  Future<void> connectToDevice(DiscoveredDevice device) async {
+    // Stop scan
+    await stopScan();
 
-  void dispose() async {
-    await _buttonSub?.cancel();
-    for (final s in _sensorSubs) {
-      await s.cancel();
+    debugPrint('Connecting to ${device.name}...');
+    try {
+      final wearable = await _wearableManager.connectToDevice(device);
+      debugPrint('Successfully connected to ${wearable.name}');
+    } catch (e) {
+      debugPrint('Connection failed: $e');
+      _isConnecting = false;
+      rethrow;
     }
-    await _buttonStateStream.close();
-    await _sensorStream.close();
-    await _micStream.close();
+  }
+
+  /// Stoppt BLE Scan
+  Future<void> stopScan() async {
+    debugPrint('Stopping scan');
+    await _scanSubscription?.cancel();
+    _scanSubscription = null;
+    _wearableManager.setAutoConnect([]);
+    _isConnecting = false;
+  }
+
+  /// Trennt aktuelle Verbindung
+  Future<void> disconnect() async {
+    if (_connectedWearable == null) return;
+
+    debugPrint('Disconnecting from ${_connectedWearable!.name}');
+    await _connectedWearable!.disconnect();
+    _connectedWearable = null;
+    _connectionStateController.add(null);
+  }
+
+
+
+  /// Liefert den Button-State-Stream
+  Stream<int> listenToButtonStates() {
+    return buttonStateStream ?? const Stream.empty();
+  }
+
+  /// Liefert Sensor-Daten aus dem sensorManager
+  Stream<dynamic> listenToSensors() {
+    return sensorStream ?? const Stream.empty();
+  }
+
+  /// Startet den Mikrofon-Stream des Earable
+  Future<void> startMicStream() async {
+    if (_connectedWearable == null) {
+      throw Exception('No Earable connected');
+    }
+
+    _isMicStreaming = true;
+    debugPrint('Mic streaming started');
+    // Implementierung abhängig von OpenEarable API
+  }
+
+  /// Stoppt den Mikrofon-Stream
+  Future<void> stopMicStream() async {
+    _isMicStreaming = false;
+    debugPrint('Mic streaming stopped');
+  }
+
+  /// Liefert Audio-Daten vom Earable-Mikrofon
+  Stream<Uint8List> listenToMic() {
+    // Implementierung abhängig von OpenEarable API
+    // Placeholder für jetzt
+    return const Stream.empty();
+  }
+
+  // ============= BUTTON LISTENING =============
+
+  /// Startet Button-Listening
+  Future<void> startButtonListener() async {
+    if (_connectedWearable == null) {
+      debugPrint('⚠️ No Earable connected');
+      return;
+    }
+
+    // Prüfe ButtonManager Capability
+    if (!_connectedWearable!.hasCapability<ButtonManager>()) {
+      debugPrint('⚠️ Wearable does not support ButtonManager');
+      return;
+    }
+
+    final buttonManager = _connectedWearable!.getCapability<ButtonManager>()!;
+    debugPrint('👂 Starting button listener for ${_connectedWearable!.name}...');
+
+    await _buttonEventSubscription?.cancel();
+    _buttonEventSubscription = buttonManager.buttonEvents.listen((event) {
+      _handleButtonEvent(event);
+    });
+  }
+
+  void _handleButtonEvent(ButtonEvent event) {
+    debugPrint('🔘 Button event: $event');
+
+    if (event == ButtonEvent.pressed) {
+      _handleButtonPress();
+    }
+  }
+
+  void _handleButtonPress() {
+    _clickCount++;
+
+    _doubleClickTimer?.cancel();
+
+    if (_clickCount == 1) {
+      _doubleClickTimer = Timer(_doubleClickWindow, () {
+        debugPrint('👆 Single Click');
+        _gestureController.add(EarableButtonGesture.singleClick);
+        _buttonStateStream?.add(1);
+        _clickCount = 0;
+      });
+    } else if (_clickCount == 2) {
+      _doubleClickTimer?.cancel();
+      debugPrint('👆👆 Double Click');
+      _gestureController.add(EarableButtonGesture.doubleClick);
+      _buttonStateStream?.add(2);
+      _clickCount = 0;
+    }
+  }
+
+  /// Stoppt Button-Listening
+  Future<void> stopButtonListener() async {
+    await _buttonEventSubscription?.cancel();
+    _buttonEventSubscription = null;
+    _doubleClickTimer?.cancel();
+    _clickCount = 0;
+  }
+
+  // ============= DISPOSE =============
+
+  void dispose() {
+    _scanSubscription?.cancel();
+    _connectSubscription?.cancel();
+    _buttonEventSubscription?.cancel();
+    _doubleClickTimer?.cancel();
+    _gestureController.close();
+    _connectionStateController.close();
+    _buttonStateStream?.close();
+    _sensorStream?.close();
+    debugPrint('🗑️ EarableService disposed');
   }
 }

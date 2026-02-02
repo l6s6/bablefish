@@ -51,7 +51,7 @@ class VoiceCommandService {
     _recorder = AudioRecorder();
     _keywords = _buildKeywordsFromEnum();
 
-    debugPrint('📚 Loaded ${_keywords.length} keywords from RoomCodes');
+    debugPrint('Loaded ${_keywords.length} keywords from RoomCodes');
   }
 
   // ============= PUBLIC METHODS (Entwurf-kompatibel) =============
@@ -63,14 +63,14 @@ class VoiceCommandService {
     try {
       final hasPermission = await _recorder.hasPermission();
       if (!hasPermission) {
-        debugPrint('⚠️ VoiceCommandService: No microphone permission');
+        debugPrint('VoiceCommandService: No microphone permission');
         throw Exception('Microphone permission denied');
       }
 
       _isInitialized = true;
-      debugPrint('✅ VoiceCommandService initialized');
+      debugPrint('VoiceCommandService initialized');
     } catch (e) {
-      debugPrint('❌ VoiceCommandService init error: $e');
+      debugPrint('VoiceCommandService init error: $e');
       rethrow;
     }
   }
@@ -88,7 +88,7 @@ class VoiceCommandService {
     Duration? maxTimeout,
   }) async {
     if (_active) {
-      debugPrint('⚠️ Already listening');
+      debugPrint('Already listening');
       return null;
     }
 
@@ -112,19 +112,19 @@ class VoiceCommandService {
 
       // 4. Optional: Timeout
       if (maxTimeout != null) {
-        debugPrint('⏱️ Max timeout set to ${maxTimeout.inSeconds}s (safety net)');
+        debugPrint('Max timeout set to ${maxTimeout.inSeconds}s (safety net)');
         _maxTimeoutTimer = Timer(maxTimeout, () async {
-          debugPrint('⏱️ Max timeout reached - stopping without keyword');
+          debugPrint('Max timeout reached - stopping without keyword');
           await _stopListening();
         });
       } else {
-        debugPrint('∞ No timeout - listening until keyword detected');
+        debugPrint('No timeout - listening until keyword detected');
       }
 
       // 5. Warte auf Ergebnis
       return await _keywordCompleter!.future;
     } catch (e) {
-      debugPrint('❌ ASR Keyword Error: $e');
+      debugPrint('ASR Keyword Error: $e');
       _active = false;
       _keywordCompleter?.complete(null);
       return null;
@@ -143,7 +143,7 @@ class VoiceCommandService {
 
   /// Manuelles Stoppen (z.B. durch Cancel-Button)
   Future<void> cancelListening() async {
-    debugPrint('🛑 Manual cancel');
+    debugPrint('Manual cancel');
     await _stopListening(); // Ohne detectedKeyword → null
   }
 
@@ -153,7 +153,7 @@ class VoiceCommandService {
     _recordingSubscription?.cancel();
     _recorder.dispose();
     _sseClient?.close();
-    debugPrint('🗑️ VoiceCommandService disposed');
+    debugPrint('VoiceCommandService disposed');
   }
 
   // ============= PRIVATE METHODS =============
@@ -193,7 +193,7 @@ class VoiceCommandService {
     _sessionId = ids[0];
     _streamId = ids[1];
 
-    debugPrint('✅ ASR Session: $_sessionId, Stream: $_streamId');
+    debugPrint('ASR Session: $_sessionId, Stream: $_streamId');
 
     await _sendControl('START', extra: {'type': 'keyworddetection', 'name': 'FlutterASR'});
     await _sendControl('INFORMATION');
@@ -237,12 +237,12 @@ class VoiceCommandService {
           if (line.trim().isEmpty) return;
           _handleSseLine(line);
         },
-        onDone: () => debugPrint('📡 SSE closed'),
-        onError: (e) => debugPrint('❌ SSE Error: $e'),
+        onDone: () => debugPrint('SSE closed'),
+        onError: (e) => debugPrint('SSE Error: $e'),
         cancelOnError: false,
       );
     } catch (e) {
-      debugPrint('❌ SSE Connection Error: $e');
+      debugPrint('SSE Connection Error: $e');
     }
   }
 
@@ -263,9 +263,9 @@ class VoiceCommandService {
 
         if (text.isNotEmpty) {
           if (isUnstable) {
-            debugPrint('💭 ASR unstable: $text');
+            debugPrint('ASR unstable: $text');
           } else {
-            debugPrint('✅ ASR stable: $text');
+            debugPrint('ASR stable: $text');
             _accumulatedText = text;
           }
 
@@ -273,7 +273,7 @@ class VoiceCommandService {
         }
       }
     } catch (e) {
-      debugPrint('❌ SSE Parse Error: $e');
+      debugPrint('SSE Parse Error: $e');
     }
   }
 
@@ -288,13 +288,13 @@ class VoiceCommandService {
     }
 
     final contextText = _recentWords.join(' ');
-    debugPrint('🔍 Context buffer: $contextText');
+    debugPrint('Context buffer: $contextText');
 
     // Prüfe RoomCodes Keywords
     for (final keyword in _keywords) {
       if (contextText.contains(keyword)) {
-        debugPrint('🎯 Keyword detected in context: $keyword');
-        debugPrint('📝 Full context: $contextText');
+        debugPrint('Keyword detected in context: $keyword');
+        debugPrint('Full context: $contextText');
         _stopListening(detectedKeyword: keyword);
         return;
       }
