@@ -27,7 +27,8 @@ void showRecordingOptions(BuildContext context, Recording recording) {
                   ? const Icon(Icons.star, color: Colors.amber)
                   : const Icon(Icons.star_border),
               title: Text(
-                  recording.isFavourite ? 'Unfavourite' : 'Add to favourites'),
+                recording.isFavourite ? 'Unfavourite' : 'Add to favourites',
+              ),
               onTap: () {
                 viewModel.toggleFavourite(recording.id);
                 Navigator.pop(bottomSheetContext);
@@ -58,7 +59,10 @@ void showRecordingOptions(BuildContext context, Recording recording) {
 
 /// Privater Helper-Dialog für die Umbenennung.
 void _showRenameDialog(
-    BuildContext context, Recording recording, RecordingViewModel viewModel) {
+  BuildContext context,
+  Recording recording,
+  RecordingViewModel viewModel,
+) {
   final TextEditingController textController =
       TextEditingController(text: recording.title);
 
@@ -92,14 +96,18 @@ void _showRenameDialog(
 
 /// Privater Helper-Dialog zur Bestätigung des Löschens.
 void _showDeleteConfirmationDialog(
-    BuildContext context, Recording recording, RecordingViewModel viewModel) {
+  BuildContext context,
+  Recording recording,
+  RecordingViewModel viewModel,
+) {
   showDialog(
     context: context,
     builder: (BuildContext dialogContext) {
       return AlertDialog(
         title: const Text('Confirm Deletion'),
         content: Text(
-            'Are you sure you want to delete "${recording.title}"? This action cannot be undone.'),
+          'Are you sure you want to delete "${recording.title}"? This action cannot be undone.',
+        ),
         actions: <Widget>[
           TextButton(
             child: const Text('Cancel'),

@@ -6,12 +6,12 @@ class CustomButton extends StatelessWidget {
   final String _text;
   final bool _isPrimary;
 
-  const CustomButton(
-      {super.key,
-      required VoidCallback onPressed,
-      required String text,
-      required bool isPrimary})
-      : _onPressed = onPressed,
+  const CustomButton({
+    super.key,
+    required VoidCallback onPressed,
+    required String text,
+    required bool isPrimary,
+  })  : _onPressed = onPressed,
         _isPrimary = isPrimary,
         _text = text;
 
@@ -32,8 +32,9 @@ class CustomButton extends StatelessWidget {
         child: Text(
           _text,
           style: TextStyle(
-              fontSize: 18,
-              color: _isPrimary ? Colors.white : Colors.grey[800]),
+            fontSize: 18,
+            color: _isPrimary ? Colors.white : Colors.grey[800],
+          ),
         ),
       ),
     );

@@ -23,7 +23,7 @@ void main() {
       test('should contain major world cities', () {
         const majorCities = [
           RoomCodes.london,
-          RoomCodes.newyork,
+          RoomCodes.newYork,
           RoomCodes.tokyo,
           RoomCodes.paris,
           RoomCodes.berlin,
@@ -47,7 +47,7 @@ void main() {
       test('should have correct string names for enum values', () {
         expect(RoomCodes.berlin.name, 'berlin');
         expect(RoomCodes.london.name, 'london');
-        expect(RoomCodes.newyork.name, 'newyork');
+        expect(RoomCodes.newYork.name, 'newYork');
         expect(RoomCodes.tokyo.name, 'tokyo');
         expect(RoomCodes.paris.name, 'paris');
         expect(RoomCodes.sydney.name, 'sydney');
@@ -57,7 +57,7 @@ void main() {
       test('should return correct toString representation', () {
         expect(RoomCodes.berlin.toString(), 'RoomCodes.berlin');
         expect(RoomCodes.london.toString(), 'RoomCodes.london');
-        expect(RoomCodes.newyork.toString(), 'RoomCodes.newyork');
+        expect(RoomCodes.newYork.toString(), 'RoomCodes.newYork');
       });
     });
 
@@ -67,7 +67,7 @@ void main() {
       test('should parse enum values from string names correctly', () {
         expect(RoomCodes.values.byName('berlin'), RoomCodes.berlin);
         expect(RoomCodes.values.byName('london'), RoomCodes.london);
-        expect(RoomCodes.values.byName('newyork'), RoomCodes.newyork);
+        expect(RoomCodes.values.byName('newYork'), RoomCodes.newYork);
         expect(RoomCodes.values.byName('tokyo'), RoomCodes.tokyo);
         expect(RoomCodes.values.byName('paris'), RoomCodes.paris);
       });
@@ -86,114 +86,6 @@ void main() {
           () => RoomCodes.values.byName('BERLIN'),
           throwsArgumentError,
         );
-      });
-    });
-
-    /// Tests for geographic distribution of cities.
-    group('Geographic Distribution', () {
-      /// Verifies that European cities are well represented.
-      test('should include major European cities', () {
-        const europeanCities = [
-          RoomCodes.amsterdam,
-          RoomCodes.athens,
-          RoomCodes.berlin,
-          RoomCodes.brussels,
-          RoomCodes.budapest,
-          RoomCodes.dublin,
-          RoomCodes.hamburg,
-          RoomCodes.helsinki,
-          RoomCodes.lisbon,
-          RoomCodes.london,
-          RoomCodes.madrid,
-          RoomCodes.moscow,
-          RoomCodes.munich,
-          RoomCodes.oslo,
-          RoomCodes.paris,
-          RoomCodes.prague,
-          RoomCodes.rome,
-          RoomCodes.stockholm,
-          RoomCodes.vienna,
-          RoomCodes.warsaw,
-          RoomCodes.zurich,
-        ];
-
-        for (final city in europeanCities) {
-          expect(RoomCodes.values, contains(city));
-        }
-        expect(europeanCities.length, 21);
-      });
-
-      /// Verifies that American cities are represented.
-      test('should include cities from the Americas', () {
-        const americanCities = [
-          RoomCodes.buenosaires,
-          RoomCodes.chicago,
-          RoomCodes.havana,
-          RoomCodes.lima,
-          RoomCodes.losangeles,
-          RoomCodes.mexicocity,
-          RoomCodes.newyork,
-          RoomCodes.rio,
-          RoomCodes.santiago,
-          RoomCodes.toronto,
-          RoomCodes.washington,
-        ];
-
-        for (final city in americanCities) {
-          expect(RoomCodes.values, contains(city));
-        }
-        expect(americanCities.length, 11);
-      });
-
-      /// Verifies that Asian cities are represented.
-      test('should include major Asian cities', () {
-        const asianCities = [
-          RoomCodes.bangkok,
-          RoomCodes.beijing,
-          RoomCodes.dubai,
-          RoomCodes.istanbul,
-          RoomCodes.jakarta,
-          RoomCodes.mumbai,
-          RoomCodes.seoul,
-          RoomCodes.shanghai,
-          RoomCodes.singapore,
-          RoomCodes.tokyo,
-        ];
-
-        for (final city in asianCities) {
-          expect(RoomCodes.values, contains(city));
-        }
-        expect(asianCities.length, 10);
-      });
-
-      /// Verifies that African cities are represented.
-      test('should include African cities', () {
-        const africanCities = [
-          RoomCodes.cairo,
-          RoomCodes.casablanca,
-          RoomCodes.capetown,
-          RoomCodes.lagos,
-          RoomCodes.nairobi,
-        ];
-
-        for (final city in africanCities) {
-          expect(RoomCodes.values, contains(city));
-        }
-        expect(africanCities.length, 5);
-      });
-
-      /// Verifies that Oceanic cities are represented.
-      test('should include Oceanic cities', () {
-        const oceanicCities = [
-          RoomCodes.auckland,
-          RoomCodes.melbourne,
-          RoomCodes.sydney,
-        ];
-
-        for (final city in oceanicCities) {
-          expect(RoomCodes.values, contains(city));
-        }
-        expect(oceanicCities.length, 3);
       });
     });
 

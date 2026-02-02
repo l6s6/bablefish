@@ -327,7 +327,8 @@ class LTConnection implements SSEHandler {
         // Ignore errors when sending END command
         // Session will be cleaned up on server side eventually
         debugPrint(
-            "⚠️ LTConnection: Could not send END command (ignoring): $e");
+          "⚠️ LTConnection: Could not send END command (ignoring): $e",
+        );
       }
     }
 
@@ -377,7 +378,8 @@ class LTConnection implements SSEHandler {
       // DEBUG: Log all incoming messages
       final connId = _connectionId ?? 'Unknown';
       debugPrint(
-          "📨 [$connId] Received - Sender: ${message.sender}, LinkedData: ${message.hasLinkedData}, Text: ${message.text}");
+        "📨 [$connId] Received - Sender: ${message.sender}, LinkedData: ${message.hasLinkedData}, Text: ${message.text}",
+      );
 
       // Detect partner speaking activity (only for partner session listener with MT filter)
       if (_filterMessageType == 'mt' && message.sender != null) {
@@ -421,7 +423,8 @@ class LTConnection implements SSEHandler {
 
           if (recentMT) {
             debugPrint(
-                "⏩ [$connId] Skipping TTS text (MT messages available): ${message.text}");
+              "⏩ [$connId] Skipping TTS text (MT messages available): ${message.text}",
+            );
           } else {
             // No recent MT messages, use TTS text as fallback
             // Deduplication: Check if this text was already processed
@@ -431,18 +434,21 @@ class LTConnection implements SSEHandler {
 
             if (!isDuplicate) {
               debugPrint(
-                  "📝 [$connId] Using TTS text (no MT): ${message.text}");
+                "📝 [$connId] Using TTS text (no MT): ${message.text}",
+              );
               _lastProcessedText = message.text;
               _lastProcessedMessageId = messageId;
               onTextReceived?.call(message.text!);
             } else {
               debugPrint(
-                  "⏭️ [$connId] Skipping duplicate TTS text: ${message.text}");
+                "⏭️ [$connId] Skipping duplicate TTS text: ${message.text}",
+              );
             }
           }
         } else if (_filterMessageType != 'mt' && message.text != null) {
           debugPrint(
-              "⏩ [$connId] Skipping TTS text (filter=$_filterMessageType): ${message.text}");
+            "⏩ [$connId] Skipping TTS text (filter=$_filterMessageType): ${message.text}",
+          );
         }
       }
 
@@ -451,7 +457,8 @@ class LTConnection implements SSEHandler {
         final senderLower = message.sender!.toLowerCase();
 
         debugPrint(
-            "🔍 [$connId] Filtering - Type: $_filterMessageType, Sender: $senderLower");
+          "🔍 [$connId] Filtering - Type: $_filterMessageType, Sender: $senderLower",
+        );
 
         // Skip further text processing for TTS messages (already handled above)
         if (senderLower.startsWith('tts')) {
@@ -476,7 +483,8 @@ class LTConnection implements SSEHandler {
         if (senderLower.startsWith('mt')) {
           _lastMTMessageTime = DateTime.now();
           debugPrint(
-              "🔍 [$connId] MT message tracked at ${_lastMTMessageTime}");
+            "🔍 [$connId] MT message tracked at ${_lastMTMessageTime}",
+          );
         }
       }
 
@@ -486,11 +494,13 @@ class LTConnection implements SSEHandler {
         final isFinalMessage = !message.isUnstable || message.speechSegmentEnds;
 
         debugPrint(
-            "🔍 [$connId] Text check - Final: $isFinalMessage, Unstable: ${message.isUnstable}");
+          "🔍 [$connId] Text check - Final: $isFinalMessage, Unstable: ${message.isUnstable}",
+        );
 
         if (isFinalMessage) {
           debugPrint(
-              "✅ [$connId] Sending final text from ${message.sender}: ${message.text}");
+            "✅ [$connId] Sending final text from ${message.sender}: ${message.text}",
+          );
           onTextReceived?.call(message.text.toString());
         } else {
           debugPrint("⏩ [$connId] Skipping unstable");

@@ -109,7 +109,7 @@ void main() {
       test('should allow setting status', () {
         final room = RoomData(
           host: testHost,
-          roomCode: RoomCodes.newyork,
+          roomCode: RoomCodes.newYork,
         );
 
         expect(room.status, RoomStatus.waiting);
@@ -324,7 +324,7 @@ void main() {
         final roomCodesToTest = [
           RoomCodes.amsterdam,
           RoomCodes.tokyo,
-          RoomCodes.newyork,
+          RoomCodes.newYork,
           RoomCodes.sydney,
           RoomCodes.cairo,
         ];
