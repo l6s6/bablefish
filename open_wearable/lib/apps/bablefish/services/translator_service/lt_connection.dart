@@ -345,7 +345,6 @@ class LTConnection implements SSEHandler {
     debugPrint("LTConnection: Session ended");
   }
 
-
   /// Dispose all resources.
   void dispose() {
     endSession();

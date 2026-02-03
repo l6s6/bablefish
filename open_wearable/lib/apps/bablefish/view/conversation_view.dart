@@ -416,10 +416,6 @@ class _ConversationPageState extends State<ConversationPage>
                                   displayMessage,
                                   style: const TextStyle(fontSize: 14),
                                 ),
-                                subtitle: Text(
-                                  DateTime.now().toString().substring(11, 19),
-                                  style: const TextStyle(fontSize: 10),
-                                ),
                               ),
                             );
                           },
