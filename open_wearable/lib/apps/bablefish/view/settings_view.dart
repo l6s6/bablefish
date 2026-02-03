@@ -26,6 +26,26 @@ class _SettingsPageState extends State<SettingsPage> {
   late double _currentVolume;
   late String _userID;
 
+  // Layout constants
+  static const double _kPageHorizontalPadding = 24.0;
+  static const double _kPageVerticalPadding = 16.0;
+  static const double _kSmallGap = 16.0;
+  static const double _kMediumGap = 24.0;
+  static const double _kLargeGap = 40.0;
+  static const double _kBottomGap = 100.0;
+
+  // Color shade constant
+  static const int _kUserIdColorShade = 400;
+
+  // Volume slider constants
+  static const double _kVolumeMin = 0.0;
+  static const double _kVolumeMax = 100.0;
+  static const int _kVolumeDivisions = 100;
+
+  // String manipulation constants
+  static const int _kFirstCharIndex = 0;
+  static const int _kSecondCharIndex = 1;
+
   @override
   void initState() {
     super.initState();
@@ -69,7 +89,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// Converts language enum to display-friendly string (capitalized).
   String _displayLanguage(Languages language) {
-    return language.name[0].toUpperCase() + language.name.substring(1);
+    return language.name[_kFirstCharIndex].toUpperCase() +
+        language.name.substring(_kSecondCharIndex);
   }
 
   @override
@@ -79,15 +100,18 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('Settings'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        padding: const EdgeInsets.symmetric(
+          horizontal: _kPageHorizontalPadding,
+          vertical: _kPageVerticalPadding,
+        ),
         child: Column(
           children: [
             // Display user ID (for debugging/reference)
             Text(
               "id: $_userID",
-              style: TextStyle(color: Colors.grey[400]),
+              style: TextStyle(color: Colors.grey[_kUserIdColorShade]),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: _kSmallGap),
             // Profile Settings Section
             Text(
               'Profile Settings',
@@ -96,7 +120,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   .titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: _kMediumGap),
             // Username input field
             TextField(
               controller: _usernameController,
@@ -106,7 +130,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: _kLargeGap),
 
             // Language Section
             Text(
@@ -116,7 +140,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   .titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: _kMediumGap),
 
             // Language selection with autocomplete
             Autocomplete<Languages>(
@@ -158,7 +182,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 );
               },
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: _kLargeGap),
 
             // Audio Settings Section
             Text(
@@ -168,7 +192,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   .titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: _kSmallGap),
             // TTS Volume slider (0-100)
             Row(
               children: [
@@ -176,9 +200,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 Expanded(
                   child: Slider(
                     value: _currentVolume,
-                    min: 0,
-                    max: 100,
-                    divisions: 100,
+                    min: _kVolumeMin,
+                    max: _kVolumeMax,
+                    divisions: _kVolumeDivisions,
                     label: _currentVolume.round().toString(),
                     onChanged: (double value) {
                       setState(() {
@@ -190,7 +214,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const Icon(Icons.volume_up),
               ],
             ),
-            const SizedBox(height: 100),
+            const SizedBox(height: _kBottomGap),
             // Save button
             CustomButton(
               isPrimary: true,

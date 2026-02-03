@@ -25,6 +25,19 @@ class SessionsPage extends StatefulWidget {
 }
 
 class _SessionsPageState extends State<SessionsPage> {
+  // Layout constants
+  static const double _kPagePadding = 16.0;
+  static const double _kButtonSpacing = 30.0;
+  static const double _kBottomSpacing = 100.0;
+
+  // Title styling constants
+  static const double _kTitleFontSize = 50.0;
+  static const FontWeight _kTitleFontWeight = FontWeight.w900;
+
+  // Spacer flex constants
+  static const int _kSpacerFlexTop = 1;
+  static const int _kSpacerFlexMiddle = 2;
+
   @override
   void initState() {
     super.initState();
@@ -105,19 +118,21 @@ class _SessionsPageState extends State<SessionsPage> {
                   minWidth: constraints.maxWidth),
               child: IntrinsicHeight(
                 child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.all(_kPagePadding),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Spacer(flex: 1),
+                      const Spacer(flex: _kSpacerFlexTop),
                       // App title/welcome message
                       const Text(
                         'Welcome to\nBablefish',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            fontSize: 50, fontWeight: FontWeight.w900),
+                          fontSize: _kTitleFontSize,
+                          fontWeight: _kTitleFontWeight,
+                        ),
                       ),
-                      const Spacer(flex: 2),
+                      const Spacer(flex: _kSpacerFlexMiddle),
                       // Show loading indicator during room creation
                       if (isLoading)
                         const CircularProgressIndicator()
@@ -127,7 +142,7 @@ class _SessionsPageState extends State<SessionsPage> {
                           onPressed: _createRoom,
                           text: 'Create Room',
                         ),
-                      const SizedBox(height: 30),
+                      const SizedBox(height: _kButtonSpacing),
                       // Navigate to join room page
                       CustomButton(
                         isPrimary: false,
@@ -141,7 +156,7 @@ class _SessionsPageState extends State<SessionsPage> {
                         },
                         text: 'Join Room',
                       ),
-                      const SizedBox(height: 100),
+                      const SizedBox(height: _kBottomSpacing),
                     ],
                   ),
                 ),
