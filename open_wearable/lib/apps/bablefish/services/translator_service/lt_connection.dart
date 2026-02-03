@@ -152,7 +152,7 @@ class LTConnection implements SSEHandler {
 
     if (response.statusCode != 200) {
       throw Exception(
-        "Session start failed (${response.statusCode}): ${response.body}",
+        "Session start failed (${response.statusCode}): ${response.reasonPhrase}",
       );
     }
 

@@ -263,8 +263,6 @@ class RoomViewModel extends ChangeNotifier {
       // CRITICAL CHECK: Make sure we're not listening to our own session!
       if (partnerSessionId == _mySessionId) {
         debugPrint("❌ ERROR: Partner session ID is the same as my session ID!");
-        debugPrint(
-            "   This will cause us to hear our own ASR instead of partner's MT!");
         return;
       }
 

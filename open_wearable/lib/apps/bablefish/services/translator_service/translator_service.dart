@@ -95,27 +95,24 @@ class TranslatorService extends ChangeNotifier {
       "🌍 TranslatorService: My language: $myLanguage, Partner: $partnerLanguage",
     );
 
-    // Get LT credentials from environment with fallback values
-    String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
-    String ltToken =
-        'T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu';
-
-    try {
-      // Try to get from .env first
-      if (dotenv.isInitialized) {
-        ltUrl = dotenv.env['LT_URL'] ?? ltUrl;
-        ltToken = dotenv.env['LT_TOKEN'] ?? ltToken;
-        debugPrint("🔑 TranslatorService: Loaded credentials from .env");
-      } else {
-        debugPrint(
-          "⚠️ TranslatorService: dotenv not initialized, using fallback values",
-        );
-      }
-    } catch (e) {
-      debugPrint(
-        "⚠️ TranslatorService: Error accessing dotenv: $e, using fallback values",
-      );
+    // Get LT credentials from environment
+    if (!dotenv.isInitialized) {
+      throw Exception(
+          "dotenv not initialized. Call await dotenv.load() first.");
     }
+
+    final String? ltUrl = dotenv.env['LT_URL'];
+    final String? ltToken = dotenv.env['LT_TOKEN'];
+
+    if (ltUrl == null || ltUrl.isEmpty) {
+      throw Exception("LT_URL not configured in .env file");
+    }
+
+    if (ltToken == null || ltToken.isEmpty) {
+      throw Exception("LT_TOKEN not configured in .env file");
+    }
+
+    debugPrint("🔑 TranslatorService: Loaded credentials from .env");
 
     debugPrint("🔑 TranslatorService: Using LT URL: $ltUrl");
     debugPrint("🔑 TranslatorService: Token available: ${ltToken.isNotEmpty}");
@@ -204,17 +201,15 @@ class TranslatorService extends ChangeNotifier {
     debugPrint("📡 TranslatorService: Partner session ID: $partnerSessionId");
 
     // Get credentials for creating listener connection
-    String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
-    String ltToken =
-        'T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu';
+    if (!dotenv.isInitialized) {
+      throw Exception("dotenv not initialized");
+    }
 
-    try {
-      if (dotenv.isInitialized) {
-        ltUrl = dotenv.env['LT_URL'] ?? ltUrl;
-        ltToken = dotenv.env['LT_TOKEN'] ?? ltToken;
-      }
-    } catch (e) {
-      // Use fallback values
+    final String? ltUrl = dotenv.env['LT_URL'];
+    final String? ltToken = dotenv.env['LT_TOKEN'];
+
+    if (ltUrl == null || ltToken == null) {
+      throw Exception("LT credentials not configured in .env");
     }
 
     // Create a separate connection to listen to OWN session (for ASR output)
