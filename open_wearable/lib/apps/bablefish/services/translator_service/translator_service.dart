@@ -95,26 +95,25 @@ class TranslatorService extends ChangeNotifier {
       "TranslatorService: My language: $myLanguage, Partner: $partnerLanguage",
     );
 
-    // Get LT credentials from environment with fallback values
-    String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
-    String ltToken =
-        'T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu';
+    final String? ltUrl = dotenv.env['LT_URL'];
+    final String? ltToken = dotenv.env['LT_TOKEN'];
 
-    try {
-      // Try to get from .env first
-      if (dotenv.isInitialized) {
-        ltUrl = dotenv.env['LT_URL'] ?? ltUrl;
-        ltToken = dotenv.env['LT_TOKEN'] ?? ltToken;
-        debugPrint("TranslatorService: Loaded credentials from .env");
-      } else {
-        debugPrint(
-          "TranslatorService: dotenv not initialized, using fallback values",
-        );
-      }
-    } catch (e) {
-      debugPrint(
-        "TranslatorService: Error accessing dotenv: $e, using fallback values",
-      );
+    if (ltUrl == null || ltUrl.isEmpty) {
+      throw Exception("LT_URL not configured in .env file");
+    }
+
+    if (ltToken == null || ltToken.isEmpty) {
+      throw Exception("LT_TOKEN not configured in .env file");
+    }
+
+    debugPrint("🔑 TranslatorService: Loaded credentials from .env");
+
+    debugPrint("🔑 TranslatorService: Using LT URL: $ltUrl");
+    debugPrint("🔑 TranslatorService: Token available: ${ltToken.isNotEmpty}");
+    debugPrint("🔑 TranslatorService: Token length: ${ltToken.length}");
+
+    if (ltToken.isEmpty) {
+      throw Exception("LT_TOKEN not configured");
     }
 
     debugPrint("TranslatorService: Using LT URL: $ltUrl");
@@ -352,8 +351,7 @@ class TranslatorService extends ChangeNotifier {
       _partnerSpeakingTimer = Timer(const Duration(milliseconds: 1500), () {
         if (_isPartnerSpeaking) {
           _isPartnerSpeaking = false;
-          debugPrint(
-              "TranslatorService: Partner stopped speaking (timeout)");
+          debugPrint("TranslatorService: Partner stopped speaking (timeout)");
           onPartnerSpeakingChanged?.call(false);
           notifyListeners();
         }
