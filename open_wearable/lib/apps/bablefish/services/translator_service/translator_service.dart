@@ -92,7 +92,7 @@ class TranslatorService extends ChangeNotifier {
         isHost ? roomData.guest!.language : roomData.host.language;
 
     debugPrint(
-      "🌍 TranslatorService: My language: $myLanguage, Partner: $partnerLanguage",
+      "TranslatorService: My language: $myLanguage, Partner: $partnerLanguage",
     );
 
     // Get LT credentials from environment with fallback values
@@ -105,21 +105,21 @@ class TranslatorService extends ChangeNotifier {
       if (dotenv.isInitialized) {
         ltUrl = dotenv.env['LT_URL'] ?? ltUrl;
         ltToken = dotenv.env['LT_TOKEN'] ?? ltToken;
-        debugPrint("🔑 TranslatorService: Loaded credentials from .env");
+        debugPrint("TranslatorService: Loaded credentials from .env");
       } else {
         debugPrint(
-          "⚠️ TranslatorService: dotenv not initialized, using fallback values",
+          "TranslatorService: dotenv not initialized, using fallback values",
         );
       }
     } catch (e) {
       debugPrint(
-        "⚠️ TranslatorService: Error accessing dotenv: $e, using fallback values",
+        "TranslatorService: Error accessing dotenv: $e, using fallback values",
       );
     }
 
-    debugPrint("🔑 TranslatorService: Using LT URL: $ltUrl");
-    debugPrint("🔑 TranslatorService: Token available: ${ltToken.isNotEmpty}");
-    debugPrint("🔑 TranslatorService: Token length: ${ltToken.length}");
+    debugPrint("TranslatorService: Using LT URL: $ltUrl");
+    debugPrint("TranslatorService: Token available: ${ltToken.isNotEmpty}");
+    debugPrint("TranslatorService: Token length: ${ltToken.length}");
 
     if (ltToken.isEmpty) {
       throw Exception("LT_TOKEN not configured");
@@ -138,7 +138,7 @@ class TranslatorService extends ChangeNotifier {
 
     // Set up callbacks for PARTNER session (receiving their MT output)
     _ltConnection!.onTextReceived = (text) {
-      debugPrint("📥 TranslatorService: Partner MT received: '$text'");
+      debugPrint("TranslatorService: Partner MT received: '$text'");
 
       // Call new callback
       onPartnerMtReceived?.call(text);
@@ -172,7 +172,7 @@ class TranslatorService extends ChangeNotifier {
     _ltConnection!.onSessionIdReceived = (sessionId) {
       _mySessionId = sessionId;
       onSessionIdCreated?.call(sessionId);
-      debugPrint("📋 TranslatorService: My session ID: $sessionId");
+      debugPrint("TranslatorService: My session ID: $sessionId");
     };
 
     // Start session - translate MY language to PARTNER's language
@@ -183,7 +183,7 @@ class TranslatorService extends ChangeNotifier {
     );
 
     _updateStatus(TranslatorStatus.sessionCreated);
-    debugPrint("✅ TranslatorService: Session created: $_mySessionId");
+    debugPrint("TranslatorService: Session created: $_mySessionId");
 
     return _mySessionId!;
   }
@@ -224,7 +224,7 @@ class TranslatorService extends ChangeNotifier {
     );
 
     _ownSessionListener!.onTextReceived = (text) {
-      debugPrint("📥 TranslatorService: Own ASR received: '$text'");
+      debugPrint("TranslatorService: Own ASR received: '$text'");
 
       // Call new callback
       onOwnAsrReceived?.call(text);
@@ -261,12 +261,12 @@ class TranslatorService extends ChangeNotifier {
     _updateStatus(TranslatorStatus.translating);
     notifyListeners();
 
-    debugPrint("✅ TranslatorService: Translation started");
+    debugPrint("TranslatorService: Translation started");
   }
 
   /// Stop the translation session.
   Future<void> stopTranslation() async {
-    debugPrint("🛑 TranslatorService: Stopping translation...");
+    debugPrint("TranslatorService: Stopping translation...");
 
     _isTranslating = false;
 
@@ -277,14 +277,14 @@ class TranslatorService extends ChangeNotifier {
     if (_ownSessionListener != null) {
       await _ownSessionListener!.endSession();
       _ownSessionListener = null;
-      debugPrint("✅ TranslatorService: Own session listener closed");
+      debugPrint("TranslatorService: Own session listener closed");
     }
 
     // Stop main LT connection (recording + SSE)
     if (_ltConnection != null) {
       await _ltConnection!.endSession();
       _ltConnection = null;
-      debugPrint("✅ TranslatorService: Main LT connection closed");
+      debugPrint("TranslatorService: Main LT connection closed");
     }
 
     _mySessionId = null;
@@ -293,7 +293,7 @@ class TranslatorService extends ChangeNotifier {
     _updateStatus(TranslatorStatus.ended);
     notifyListeners();
 
-    debugPrint("✅ TranslatorService: Translation stopped");
+    debugPrint("TranslatorService: Translation stopped");
   }
 
   /// Pause audio recording (mute).
@@ -313,7 +313,7 @@ class TranslatorService extends ChangeNotifier {
   /// Set TTS volume (0-100).
   void setTTSVolume(int volume) {
     _audioService.setTtsVolumePercent(volume);
-    debugPrint("🔊 TranslatorService: TTS volume set to $volume");
+    debugPrint("TranslatorService: TTS volume set to $volume");
     notifyListeners();
   }
 
@@ -343,7 +343,7 @@ class TranslatorService extends ChangeNotifier {
     if (isSpeaking) {
       if (!_isPartnerSpeaking) {
         _isPartnerSpeaking = true;
-        debugPrint("🎤 TranslatorService: Partner started speaking");
+        debugPrint("TranslatorService: Partner started speaking");
         onPartnerSpeakingChanged?.call(true);
         notifyListeners();
       }
@@ -353,7 +353,7 @@ class TranslatorService extends ChangeNotifier {
         if (_isPartnerSpeaking) {
           _isPartnerSpeaking = false;
           debugPrint(
-              "🎤 TranslatorService: Partner stopped speaking (timeout)");
+              "TranslatorService: Partner stopped speaking (timeout)");
           onPartnerSpeakingChanged?.call(false);
           notifyListeners();
         }
@@ -361,7 +361,7 @@ class TranslatorService extends ChangeNotifier {
     } else {
       if (_isPartnerSpeaking) {
         _isPartnerSpeaking = false;
-        debugPrint("🎤 TranslatorService: Partner stopped speaking (signal)");
+        debugPrint("TranslatorService: Partner stopped speaking (signal)");
         onPartnerSpeakingChanged?.call(false);
         notifyListeners();
       }
@@ -371,7 +371,7 @@ class TranslatorService extends ChangeNotifier {
   void _updateStatus(TranslatorStatus newStatus) {
     _status = newStatus;
     onStatusChanged?.call(newStatus);
-    debugPrint("📊 TranslatorService: Status: ${newStatus.displayName}");
+    debugPrint("TranslatorService: Status: ${newStatus.displayName}");
   }
 
   @override
