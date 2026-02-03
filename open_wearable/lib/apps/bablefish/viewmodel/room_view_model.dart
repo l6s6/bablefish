@@ -161,17 +161,54 @@ class RoomViewModel extends ChangeNotifier {
       final oldStatus = _currentRoom?.status;
       final newStatus = updatedRoomData?.status;
       final previousRoom = _currentRoom;
+
+      // Check if we were swapped from Guest to Host (when original host left)
+      final wasHost = _currentUser?.userId == _currentRoom?.host.userId;
       final isHost = _currentUser?.userId == updatedRoomData?.host.userId;
+      final wasSwappedToHost = !wasHost && isHost;
 
       _currentRoom = updatedRoomData;
+
+      // SPECIAL CASE: Handle host swap scenario
+      if (wasSwappedToHost &&
+          oldStatus == RoomStatus.connected &&
+          newStatus == RoomStatus.waiting) {
+        debugPrint("🔄 I was swapped from Guest to Host! Original host left.");
+        debugPrint("   My role changed: Guest → Host");
+        debugPrint("   Need to reinitialize translation with new role");
+
+        // Stop current translation first
+        if (_isTranslationActive) {
+          await _stopTranslation();
+        }
+
+        // Clear old session state since our role changed
+        _mySessionId = null;
+        _isTranslationActive = false;
+
+        // Clear transcript when partner leaves
+        _conversationTranscript.clear();
+        debugPrint("🗑️ Transcript cleared (host left, I became host)");
+
+        notifyListeners();
+        return;
+      }
 
       // Start LT Session when both users have joined
       // This triggers when:
       // 1. Host creates room (waiting) and guest joins (connected)
       // 2. Guest joins directly (oldStatus is null because _currentRoom was null)
+      // 3. New guest joins after host swap (I became host, now guest joins)
       if ((oldStatus == RoomStatus.waiting || oldStatus == null) &&
           newStatus == RoomStatus.connected) {
-        debugPrint("Both users connected! Initializing translation...");
+        debugPrint("🎯 Both users connected! Initializing translation...");
+
+        // Special check: If I was swapped to host and now guest joins,
+        // I need to reinitialize with my new host role
+        if (wasSwappedToHost || (_mySessionId == null && isHost)) {
+          debugPrint("🔄 Reinitializing as new host after swap...");
+        }
+
         await _initializeTranslation(isHost);
       }
       // Start translation when partner added SessionID
@@ -179,16 +216,17 @@ class RoomViewModel extends ChangeNotifier {
           newStatus == RoomStatus.connected) {
         await _checkAndStartTranslation(isHost);
       }
-      // Handle Partner leave room
+      // Handle Partner leave room (normal case - not host swap)
       else if (oldStatus == RoomStatus.connected &&
-          (newStatus == RoomStatus.waiting || newStatus == null)) {
-        debugPrint("Partner left. Stopping translation...");
+          (newStatus == RoomStatus.waiting || newStatus == null) &&
+          !wasSwappedToHost) {
+        debugPrint("🛑 Partner left. Stopping translation...");
         _currentRoom = previousRoom;
         await _stopTranslation();
 
         // Clear transcript when partner leaves
         _conversationTranscript.clear();
-        debugPrint("Transcript cleared (partner left)");
+        debugPrint("🗑️ Transcript cleared (partner left)");
 
         _currentRoom = updatedRoomData;
       }
@@ -282,13 +320,13 @@ class RoomViewModel extends ChangeNotifier {
   /// Checks if Partner has added Session ID and starts translation
   Future<void> _checkAndStartTranslation(bool isHost) async {
     if (_currentRoom == null || _mySessionId == null) {
-      debugPrint("Cannot start translation: Missing room or session ID");
+      debugPrint("⚠️ Cannot start translation: Missing room or session ID");
       return;
     }
 
     // Prevents double translation
     if (_isTranslationActive && _translatorService.isTranslating) {
-      debugPrint("Translation already active, skipping duplicate start");
+      debugPrint("⚠️ Translation already active, skipping duplicate start");
       return;
     }
 
@@ -301,6 +339,22 @@ class RoomViewModel extends ChangeNotifier {
     debugPrint("   Am I host: $isHost");
     debugPrint("   Host Session ID in room: ${_currentRoom!.hostSessionId}");
     debugPrint("   Guest Session ID in room: ${_currentRoom!.guestSessionId}");
+
+    // IMPORTANT: Check for host swap scenario
+    // If I'm host now but my session ID is in the guest slot, it means:
+    // 1. I was originally a guest
+    // 2. Original host left and I got promoted
+    // 3. Firebase swapped sessions: my old guest session → new host session
+    if (isHost &&
+        _currentRoom!.hostSessionId == _mySessionId &&
+        _currentRoom!.guestSessionId != null) {
+      debugPrint("🔄 Detected host swap scenario!");
+      debugPrint("   My session ID is now in host slot (was guest before)");
+      debugPrint("   Partner session is in guest slot");
+
+      // In this case, the partner session ID is correct for listening
+      // But we need to ensure we're listening to the RIGHT session
+    }
 
     if (partnerSessionId != null && partnerSessionId.isNotEmpty) {
       debugPrint("🎵 Partner session ID found: $partnerSessionId");
