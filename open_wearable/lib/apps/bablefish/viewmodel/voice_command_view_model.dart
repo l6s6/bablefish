@@ -101,8 +101,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
   Future<void> _playVoiceCommandStartSound() async {
     try {
       await _audioService.playUiSound(
-        'assets/sounds/voice_command_sound.mp3',
-        soundName: 'Voice Command Activation',
+        "lib/apps/bablefish/assets/sounds/voice_command_sound.mp3",
       );
       debugPrint('VoiceCommandViewModel: Played voice command start sound');
     } catch (e) {
@@ -113,8 +112,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
   Future<void> _playVoiceCommandEndSound() async {
     try {
       await _audioService.playUiSoundReverse(
-        'assets/sounds/voice_command_sound.mp3',
-        soundName: 'Voice Command Completion',
+        "lib/apps/bablefish/assets/sounds/voice_command_sound.mp3",
       );
       debugPrint('VoiceCommandViewModel: Played voice command end sound');
     } catch (e) {

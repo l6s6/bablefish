@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -436,16 +437,23 @@ class AudioService {
   // ============ UI SOUND METHODS ============
 
   /// Play a UI sound from assets
-  /// [assetPath] - Path to the sound asset (e.g., 'lib/apps/bablefish/assets/sounds/voice_command_sound.mp3')
+  /// [assetPath] - Path to the sound asset (e.g., 'lib/apps/bablefish/assets/sounds/voice_command_sound.wav')
   /// [soundName] - Optional name for debugging purposes
-  Future<void> playUiSound(String assetPath, {String? soundName}) async {
+  Future<void> playUiSound(String assetPath) async {
+    stopUiSound(forceStop: true);
+
     try {
       await _uiSoundPlayer.setAsset(assetPath);
-      await _uiSoundPlayer.setSpeed(1.0); // Ensure normal speed
+      await _uiSoundPlayer.seek(Duration.zero);
+      await _uiSoundPlayer.setSpeed(1.0);
       await _uiSoundPlayer.play();
-      debugPrint('AudioService: UI sound played${soundName != null ? ' ($soundName)' : ''}: $assetPath');
+
+      debugPrint('AudioService: UI sound played from asset: $assetPath');
+
+      // Reset AudioPlayer after playback
+      _resetAudioAfterPlayback(_uiSoundPlayer);
     } catch (e) {
-      debugPrint('AudioService: Error playing UI sound${soundName != null ? ' ($soundName)' : ''}: $e');
+      debugPrint('AudioService: Failed to play UI sound: $e');
     }
   }
 
@@ -453,33 +461,50 @@ class AudioService {
   /// [assetPath] - Path to the sound asset
   /// [soundName] - Optional name for debugging purposes
   /// [fallbackToNormal] - Whether to play normally if reverse fails
-  Future<void> playUiSoundReverse(String assetPath, {String? soundName, bool fallbackToNormal = true}) async {
+  Future<void> playUiSoundReverse(String assetPath) async {
+    stopUiSound();
+
     try {
       await _uiSoundPlayer.setAsset(assetPath);
-      await _uiSoundPlayer.setSpeed(-1.0); // Play backwards
-      // Start from the end of the audio
-      final duration = await _uiSoundPlayer.duration;
-      if (duration != null) {
-        _uiSoundPlayer.seek(duration);
-      }
+      await _uiSoundPlayer.seek(Duration.zero);
+      await _uiSoundPlayer.setSpeed(-1.0); // Play in reverse
       await _uiSoundPlayer.play();
-      debugPrint('AudioService: UI sound played in reverse${soundName != null ? ' ($soundName)' : ''}: $assetPath');
+
+      debugPrint('AudioService: UI sound played in reverse from asset: $assetPath');
+
+      // Reset AudioPlayer after playback
+      _resetAudioAfterPlayback(_uiSoundPlayer);
     } catch (e) {
-      debugPrint('AudioService: Error playing reverse UI sound${soundName != null ? ' ($soundName)' : ''}: $e');
-      // Fallback: play normal sound if reverse doesn't work
-      if (fallbackToNormal) {
-        await playUiSound(assetPath, soundName: soundName);
-      }
+      debugPrint('AudioService: Failed to play UI sound in reverse: $e');
+      debugPrint('AudioService: Falling back to normal playback for $assetPath');
+        await playUiSound(assetPath);
     }
   }
 
   /// Stop UI sound playback
-  Future<void> stopUiSound() async {
+  Future<void> stopUiSound({bool forceStop = true}) async {
+    if (!forceStop && _uiSoundPlayer.playing) {
+      return;
+    }
+
     try {
       await _uiSoundPlayer.stop();
       await _uiSoundPlayer.setSpeed(1.0); // Reset speed to normal
     } catch (e) {
       debugPrint('AudioService: Error stopping UI sound: $e');
+    }
+  }
+
+  Future<void> _resetAudioAfterPlayback(ja.AudioPlayer player) async {
+    try {
+      _uiSoundPlayer.playerStateStream.listen((state) {
+        if (state.processingState == ja.ProcessingState.completed) {
+          _uiSoundPlayer.stop();
+          _uiSoundPlayer.setSpeed(1.0); // Reset speed to normal
+        }
+      });
+    } catch (e) {
+      debugPrint('AudioService: Error resetting audio player: $e');
     }
   }
 

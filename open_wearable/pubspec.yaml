@@ -99,7 +99,7 @@ flutter:
     - lib/apps/posture_tracker/assets/
     - lib/apps/heart_tracker/assets/
     - lib/apps/bablefish/assets/
-    - lib/apps/bablefish/assets/sounds/
+    - lib/apps/bablefish/assets/sounds/voice_command_sound.mp3
 
 
   config:
