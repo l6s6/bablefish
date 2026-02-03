@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
@@ -9,11 +10,26 @@ import 'package:open_wearable/apps/bablefish/model/user.dart';
 
 /// A service to handle the room logic using Firebase and the Lecture Translator API.
 class RoomService {
-  final FirebaseDatabase _database = FirebaseDatabase.instanceFor(
-    app: Firebase.app(),
-    databaseURL:
-        'https://bablefish-c54ab-default-rtdb.europe-west1.firebasedatabase.app',
-  );
+  late final FirebaseDatabase _database;
+
+  RoomService() {
+    String? databaseUrl;
+    try {
+      if (dotenv.isInitialized) {
+        databaseUrl = dotenv.env['FIREBASE_DATABASE_URL'];
+      }
+    } catch (e) {
+      print('Error initializing dotenv: $e');
+    }
+
+    if (databaseUrl == null) {
+      throw Exception('FIREBASE_DATABASE_URL not loaded from env');
+    }
+    _database = FirebaseDatabase.instanceFor(
+      app: Firebase.app(),
+      databaseURL: databaseUrl,
+    );
+  }
 
   /// Creates a LT session and a Firebase room entry.
   Future<RoomData?> createRoom(User user) async {
@@ -188,9 +204,7 @@ class RoomService {
       final roomRef = _database.ref('rooms/${roomCode.name}');
       final fieldName = isHost ? 'hostSessionId' : 'guestSessionId';
       await roomRef.update({fieldName: sessionId});
-      print('✅ RoomService: Updated $fieldName to $sessionId');
     } catch (e) {
-      print('❌ RoomService: Error updating session ID: $e');
       rethrow;
     }
   }

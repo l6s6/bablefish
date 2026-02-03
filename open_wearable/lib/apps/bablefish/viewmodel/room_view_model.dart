@@ -103,7 +103,7 @@ class RoomViewModel extends ChangeNotifier {
       _listenToRoomChanges(code);
       _currentRoom = await _roomService.joinRoom(user, code);
     } catch (e) {
-      debugPrint("This City does not exists in Enum.");
+      print("This City does not exists in Enum.");
     }
 
     _isLoading = false;
@@ -155,7 +155,6 @@ class RoomViewModel extends ChangeNotifier {
       // 2. Guest joins directly (oldStatus is null because _currentRoom was null)
       if ((oldStatus == RoomStatus.waiting || oldStatus == null) &&
           newStatus == RoomStatus.connected) {
-        debugPrint("🎯 Both users connected! Initializing translation...");
         await _initializeTranslation(isHost);
       }
       // Start translation when partner added SessionID
@@ -166,13 +165,11 @@ class RoomViewModel extends ChangeNotifier {
       // Handle Partner leave room
       else if (oldStatus == RoomStatus.connected &&
           (newStatus == RoomStatus.waiting || newStatus == null)) {
-        debugPrint("🛑 Partner left. Stopping translation...");
         _currentRoom = previousRoom;
         await _stopTranslation();
 
         // Clear transcript when partner leaves
         _conversationTranscript.clear();
-        debugPrint("🗑️ Transcript cleared (partner left)");
 
         _currentRoom = updatedRoomData;
       }
@@ -185,28 +182,19 @@ class RoomViewModel extends ChangeNotifier {
   Future<void> _initializeTranslation(bool isHost) async {
     try {
       if (_currentUser == null || _currentRoom == null) {
-        debugPrint("❌ Cannot initialize: User or Room is null");
+        print("Cannot initialize: User or Room is null");
         return;
       }
-
-      // Checks Mic. permissions
-      debugPrint("🎤 Checking microphone permission...");
       var status = await Permission.microphone.status;
 
       if (!status.isGranted) {
-        debugPrint("🎤 Requesting microphone permission...");
         status = await Permission.microphone.request();
 
         if (!status.isGranted) {
-          debugPrint("❌ Microphone permission denied");
-          _updateStatus("Microphone permission denied");
+          notifyListeners();
           return;
         }
       }
-
-      debugPrint("✅ Microphone permission granted");
-
-      debugPrint("🚀 Initializing LT translation session...");
 
       // Create LT Session
       _mySessionId = await _translatorService.initializeTranslation(
@@ -215,7 +203,7 @@ class RoomViewModel extends ChangeNotifier {
         isHost: isHost,
       );
 
-      debugPrint("✅ My LT session created: $_mySessionId");
+      debugPrint("My LT session created: $_mySessionId");
 
       // 2. Save Session id to firebase
       await _roomService.updateSessionId(
@@ -225,22 +213,15 @@ class RoomViewModel extends ChangeNotifier {
         isHost: isHost,
       );
 
-      debugPrint("✅ Session ID saved to Firebase");
-
       // 3. Check if partners Session ID is available
       await _checkAndStartTranslation(isHost);
 
       _isTranslationActive = true;
       notifyListeners();
     } catch (e) {
-      debugPrint("❌ Error initializing translation: $e");
-      _updateStatus("Error: $e");
+      print("Error initializing translation: $e");
+      notifyListeners();
     }
-  }
-
-  void _updateStatus(String status) {
-    debugPrint("📊 RoomViewModel: Status update: $status");
-    notifyListeners();
   }
 
   /// Checks if Partner has added Session ID and starts translation
@@ -249,7 +230,6 @@ class RoomViewModel extends ChangeNotifier {
 
     // Prevents double translation
     if (_isTranslationActive && _translatorService.isTranslating) {
-      debugPrint("⚠️ Translation already active, skipping duplicate start");
       return;
     }
 
@@ -257,8 +237,6 @@ class RoomViewModel extends ChangeNotifier {
         isHost ? _currentRoom!.guestSessionId : _currentRoom!.hostSessionId;
 
     if (partnerSessionId != null && partnerSessionId.isNotEmpty) {
-      debugPrint("🎵 Partner session ID found: $partnerSessionId");
-
       // CRITICAL CHECK: Make sure we're not listening to our own session!
       if (partnerSessionId == _mySessionId) {
         debugPrint("❌ ERROR: Partner session ID is the same as my session ID!");
@@ -270,14 +248,13 @@ class RoomViewModel extends ChangeNotifier {
       try {
         await _translatorService.startTranslation(partnerSessionId);
         await _startRecording(); // Start recording when translation starts
-        debugPrint("✅ Translation started successfully!");
         _isTranslationActive = true;
         notifyListeners();
       } catch (e) {
-        debugPrint("❌ Error starting translation: $e");
+        print("Error starting translation: $e");
       }
     } else {
-      debugPrint("⏳ Waiting for partner's session ID...");
+      print("Waiting for partner's session ID...");
     }
   }
 
@@ -290,7 +267,7 @@ class RoomViewModel extends ChangeNotifier {
       _mySessionId = null;
       notifyListeners();
     } catch (e) {
-      debugPrint("❌ Error stopping translation: $e");
+      print("Error stopping translation: $e");
     }
   }
 
@@ -308,23 +285,12 @@ class RoomViewModel extends ChangeNotifier {
         : _currentRoom!.host.username;
 
     await _translatorService.startConversationRecording();
-    debugPrint("📝 Recording started at: $_startTime");
-    debugPrint("📝 Partner name cached: $_cachedPartnerName");
   }
 
   /// Stops Recording and saves transcript
   Future<void> _stopAndSaveRecording() async {
-    // Guard: Check if already saved to prevent duplicates
-    if (_isRecordingSaved) {
-      debugPrint("⚠️ Recording already saved, skipping duplicate save");
-      return;
-    }
-
-    if (_startTime == null || _cachedPartnerName == null) {
-      debugPrint(
-          "⚠️ Cannot save recording: missing start time or partner name");
-      debugPrint("   _startTime: $_startTime");
-      debugPrint("   _cachedPartnerName: $_cachedPartnerName");
+    // Check if already saved to prevent duplicates or missing details
+    if (_isRecordingSaved || _startTime == null || _cachedPartnerName == null) {
       return;
     }
 
@@ -353,16 +319,11 @@ class RoomViewModel extends ChangeNotifier {
       // Mark as saved AFTER successful save
       _isRecordingSaved = true;
 
-      debugPrint("✅ Recording saved: ${recording.title}");
-      debugPrint("   Transcript length: ${transcriptText.length} characters");
-      debugPrint(
-          "   Duration: ${endTime.difference(_startTime!).inMinutes} minutes");
-
       // Reset cached values
       _startTime = null;
       _cachedPartnerName = null;
     } catch (e) {
-      debugPrint("❌ Error saving recording: $e");
+      print("Error saving recording: $e");
       // Reset on error too
       _startTime = null;
       _cachedPartnerName = null;

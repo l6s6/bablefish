@@ -211,8 +211,6 @@ class LTConnection implements SSEHandler {
         ),
       );
 
-      debugPrint("LTConnection: Recording started");
-
       List<int> buffer = [];
       _recordingSubscription = stream.listen((data) async {
         if (!_active || _paused) return;
@@ -226,7 +224,7 @@ class LTConnection implements SSEHandler {
         }
       });
     } catch (e) {
-      debugPrint("LTConnection: Recording error: $e");
+      print("LTConnection: Recording error: $e");
       rethrow;
     }
   }
@@ -258,7 +256,7 @@ class LTConnection implements SSEHandler {
         body: jsonEncode(jsonEncode(data)),
       );
     } catch (e) {
-      debugPrint("LTConnection: Audio upload error: $e");
+      print("LTConnection: Audio upload error: $e");
     }
   }
 
@@ -279,7 +277,7 @@ class LTConnection implements SSEHandler {
     );
 
     if (response.statusCode != 200) {
-      debugPrint(
+      print(
         "LTConnection: Control '$command' failed: ${response.body}",
       );
     }
@@ -317,7 +315,7 @@ class LTConnection implements SSEHandler {
         await _sendControl("END");
       } catch (e) {
         // Ignore errors when sending END command
-        debugPrint(
+        print(
           "LTConnection: Could not send END command (ignoring): $e",
         );
       }
@@ -450,29 +448,14 @@ class LTConnection implements SSEHandler {
         // Send final text: either stable, or marks end of speech segment
         final isFinalMessage = !message.isUnstable || message.speechSegmentEnds;
 
-        debugPrint(
-          "[$connId] Text check - Final: $isFinalMessage, Unstable: ${message.isUnstable}",
-        );
-
         if (isFinalMessage) {
-          debugPrint(
-            "[$connId] Sending final text from ${message.sender}: ${message.text}",
-          );
           onTextReceived?.call(message.text.toString());
         } else {
-          debugPrint("[$connId] Skipping unstable");
+          print("[$connId] Skipping unstable");
         }
       }
-
-      // Control messages
-      if (message.control != null) {
-        debugPrint(
-          "LTConnection: Control '${message.control}' from ${message.sender}",
-        );
-      }
-    } catch (e, stackTrace) {
-      debugPrint("LTConnection: Error processing message: $e");
-      debugPrint("Stack trace: $stackTrace");
+    } catch (e) {
+      print("LTConnection: Error processing message: $e");
     }
   }
 
@@ -487,7 +470,6 @@ class LTConnection implements SSEHandler {
     try {
       String downloadPath = path.replaceFirst('/ltapi/', '/webapi/');
       final downloadUrl = "$url$downloadPath";
-      debugPrint("LTConnection: Downloading audio from: $downloadUrl");
 
       final res = await httpClient.get(
         Uri.parse(downloadUrl),
@@ -497,19 +479,17 @@ class LTConnection implements SSEHandler {
       if (res.statusCode == 200) {
         final String base64Data = jsonDecode(res.body);
         Uint8List bytes = base64Decode(base64Data);
-        debugPrint("LTConnection: Audio downloaded: ${bytes.length} bytes");
 
         // Add WAV header if needed
         if (bytes.length >= 4 && !_hasWavHeader(bytes)) {
           bytes = _addWavHeader(bytes, 16000);
-          debugPrint("LTConnection: WAV header added");
         }
 
         // Forward audio data via callback
         onTtsAudioReceived?.call(bytes);
       }
     } catch (e) {
-      debugPrint("LTConnection: Audio download error: $e");
+      print("LTConnection: Audio download error: $e");
     }
   }
 
