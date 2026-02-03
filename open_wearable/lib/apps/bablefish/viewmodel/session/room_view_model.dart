@@ -25,6 +25,8 @@ class RoomViewModel extends ChangeNotifier {
   String? _mySessionId;
 
   DateTime? _startTime;
+  String? _cachedPartnerName; // Cache partner name for recording
+  bool _isRecordingSaved = false; // Guard to prevent duplicate saves
 
   StreamSubscription<RoomData?>? _roomSubscription;
 
@@ -307,24 +309,40 @@ class RoomViewModel extends ChangeNotifier {
 
   /// Starts Recordings and saves start time
   Future<void> _startRecording() async {
+    if (_currentRoom == null || _currentUser == null) return;
+
     _startTime = DateTime.now();
+    _isRecordingSaved = false; // Reset flag for new recording
+
+    // Cache partner name now while room data is still complete
+    final bool isHost = _currentRoom!.host.userId == _currentUser!.userId;
+    _cachedPartnerName = isHost
+        ? (_currentRoom!.guest?.username ?? "Guest")
+        : _currentRoom!.host.username;
+
     await _translatorService.startConversationRecording();
     debugPrint("📝 Recording started at: $_startTime");
+    debugPrint("📝 Partner name cached: $_cachedPartnerName");
   }
 
   /// Stops Recording and saves transcript
   Future<void> _stopAndSaveRecording() async {
-    if (_startTime == null || _currentRoom == null || _currentUser == null) {
-      debugPrint("⚠️ Cannot save recording: missing data");
+    // Guard: Check if already saved to prevent duplicates
+    if (_isRecordingSaved) {
+      debugPrint("⚠️ Recording already saved, skipping duplicate save");
+      return;
+    }
+
+    if (_startTime == null || _cachedPartnerName == null) {
+      debugPrint(
+          "⚠️ Cannot save recording: missing start time or partner name");
+      debugPrint("   _startTime: $_startTime");
+      debugPrint("   _cachedPartnerName: $_cachedPartnerName");
       return;
     }
 
     try {
       final endTime = DateTime.now();
-      final bool isHost = _currentRoom!.host.userId == _currentUser!.userId;
-      final String partnerName = isHost
-          ? (_currentRoom!.guest?.username ?? "Guest")
-          : _currentRoom!.host.username;
 
       // Stop merged audio recording (mic + TTS)
       final audioPath = await _translatorService.stopConversationRecording();
@@ -334,8 +352,8 @@ class RoomViewModel extends ChangeNotifier {
       // Create Recording and save to local storage
       final recording = Recording(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        title: "Conversation with $partnerName",
-        partnerName: partnerName,
+        title: "Conversation with $_cachedPartnerName",
+        partnerName: _cachedPartnerName!,
         startTime: _startTime!,
         endTime: endTime,
         isFavourite: false,
@@ -344,14 +362,24 @@ class RoomViewModel extends ChangeNotifier {
       );
 
       await _recordingViewModel.addRecording(recording);
+
+      // Mark as saved AFTER successful save
+      _isRecordingSaved = true;
+
       debugPrint("✅ Recording saved: ${recording.title}");
       debugPrint("   Transcript length: ${transcriptText.length} characters");
       debugPrint(
           "   Duration: ${endTime.difference(_startTime!).inMinutes} minutes");
 
+      // Reset cached values
       _startTime = null;
+      _cachedPartnerName = null;
     } catch (e) {
       debugPrint("❌ Error saving recording: $e");
+      // Reset on error too
+      _startTime = null;
+      _cachedPartnerName = null;
+      _isRecordingSaved = false; // Allow retry on error
     }
   }
 

@@ -7,7 +7,6 @@ import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/message_event.dart';
 import 'package:record/record.dart';
 
-import 'event_handler.dart';
 import 'lt_message.dart';
 import 'lt_message_list.dart';
 import 'sse_client.dart';
@@ -98,7 +97,7 @@ class LTConnection implements SSEHandler {
     _sseClient = SSEClient(
       url: url,
       localhost: localhost,
-      eventHandler: _LTEventHandler(this),
+      eventHandler: this,
     );
   }
 
@@ -135,7 +134,7 @@ class LTConnection implements SSEHandler {
       "lip_prop": {},
     };
 
-    debugPrint("🚀 LTConnection: Starting session...");
+    debugPrint("   LTConnection: Starting session...");
     debugPrint("   Source: $sourceLangCode, Target: $targetLangCode");
     debugPrint("   MT enabled: ${[targetLangCode]}");
     debugPrint("   TTS enabled: $targetLangCode");
@@ -159,7 +158,7 @@ class LTConnection implements SSEHandler {
     final ids = response.body.trim().split(" ");
     _sessionId = ids[0];
     _streamId = ids[1];
-    debugPrint("✅ LTConnection: SessionId=$_sessionId, StreamId=$_streamId");
+    debugPrint("LTConnection: SessionId=$_sessionId, StreamId=$_streamId");
 
     // Notify about session ID
     onSessionIdReceived?.call(_sessionId!);
@@ -179,14 +178,14 @@ class LTConnection implements SSEHandler {
     // Check if already listening to this session
     if (_partnerSessionId == partnerSessionId) {
       debugPrint(
-        "⚠️ LTConnection: Already listening to session $partnerSessionId, skipping duplicate",
+        "LTConnection: Already listening to session $partnerSessionId, skipping duplicate",
       );
       return;
     }
 
     _partnerSessionId = partnerSessionId;
     debugPrint(
-      "📡 LTConnection: Listening to partner session: $partnerSessionId",
+      "LTConnection: Listening to partner session: $partnerSessionId",
     );
     _sseClient.initSse(
       token: token,
@@ -205,7 +204,7 @@ class LTConnection implements SSEHandler {
             ? 'PartnerListener'
             : 'Unknown';
     debugPrint(
-      "🔍 LTConnection ($_connectionId): Message filter set to: ${filterType ?? 'all'}",
+      "LTConnection ($_connectionId): Message filter set to: ${filterType ?? 'all'}",
     );
   }
 
@@ -222,7 +221,7 @@ class LTConnection implements SSEHandler {
         ),
       );
 
-      debugPrint("🎤 LTConnection: Recording started");
+      debugPrint("LTConnection: Recording started");
 
       List<int> buffer = [];
       _recordingSubscription = stream.listen((data) async {
@@ -237,7 +236,7 @@ class LTConnection implements SSEHandler {
         }
       });
     } catch (e) {
-      debugPrint("❌ LTConnection: Recording error: $e");
+      debugPrint("LTConnection: Recording error: $e");
       rethrow;
     }
   }
@@ -269,7 +268,7 @@ class LTConnection implements SSEHandler {
         body: jsonEncode(jsonEncode(data)),
       );
     } catch (e) {
-      debugPrint("❌ LTConnection: Audio upload error: $e");
+      debugPrint("LTConnection: Audio upload error: $e");
     }
   }
 
@@ -291,7 +290,7 @@ class LTConnection implements SSEHandler {
 
     if (response.statusCode != 200) {
       debugPrint(
-        "⚠️ LTConnection: Control '$command' failed: ${response.body}",
+        "LTConnection: Control '$command' failed: ${response.body}",
       );
     }
   }
@@ -305,18 +304,18 @@ class LTConnection implements SSEHandler {
   /// Pause audio recording.
   void pauseAudio() {
     _paused = true;
-    debugPrint("🔇 LTConnection: Audio paused");
+    debugPrint("LTConnection: Audio paused");
   }
 
   /// Resume audio recording.
   void unpauseAudio() {
     _paused = false;
-    debugPrint("🔊 LTConnection: Audio unpaused");
+    debugPrint("LTConnection: Audio unpaused");
   }
 
   /// End the current session.
   Future<void> endSession() async {
-    debugPrint("🛑 LTConnection: Ending session...");
+    debugPrint("LTConnection: Ending session...");
 
     _active = false;
     _keepSending = false;
@@ -332,7 +331,7 @@ class LTConnection implements SSEHandler {
         // Ignore errors when sending END command
         // Session will be cleaned up on server side eventually
         debugPrint(
-          "⚠️ LTConnection: Could not send END command (ignoring): $e",
+          "LTConnection: Could not send END command (ignoring): $e",
         );
       }
     }
@@ -343,15 +342,9 @@ class LTConnection implements SSEHandler {
     _streamId = null;
     _partnerSessionId = null;
 
-    debugPrint("✅ LTConnection: Session ended");
+    debugPrint("LTConnection: Session ended");
   }
 
-  /// Run session with a system prompt (for advanced use cases).
-  Future<void> runSessionWithPrompt(String systemPrompt) async {
-    // ÄNDERUNG: Vereinfachte Implementierung, da systemPrompt
-    // im aktuellen LT API nicht direkt unterstützt wird
-    debugPrint("🚀 LTConnection: Running with prompt: $systemPrompt");
-  }
 
   /// Dispose all resources.
   void dispose() {
@@ -364,12 +357,12 @@ class LTConnection implements SSEHandler {
 
   @override
   void onSSEConnectionOpened() {
-    debugPrint("✅ LTConnection: SSE connected to partner session");
+    debugPrint("LTConnection: SSE connected to partner session");
   }
 
   @override
   void onSSEConnectionClosed() {
-    debugPrint("📡 LTConnection: SSE connection closed");
+    debugPrint("LTConnection: SSE connection closed");
   }
 
   @override
@@ -383,7 +376,7 @@ class LTConnection implements SSEHandler {
       // DEBUG: Log all incoming messages
       final connId = _connectionId ?? 'Unknown';
       debugPrint(
-        "📨 [$connId] Received - Sender: ${message.sender}, LinkedData: ${message.hasLinkedData}, Text: ${message.text}",
+        "[$connId] Received - Sender: ${message.sender}, LinkedData: ${message.hasLinkedData}, Text: ${message.text}",
       );
 
       // Detect partner speaking activity (only for partner session listener with MT filter)
@@ -394,14 +387,14 @@ class LTConnection implements SSEHandler {
         if (senderLower.startsWith('asr')) {
           // Check for speech segment signals
           if (message.signal == 'speech_segment_start') {
-            debugPrint("🎤 [$connId] Partner started speaking (signal)");
+            debugPrint("[$connId] Partner started speaking (signal)");
             onPartnerActivity?.call(true);
           } else if (message.signal == 'speech_segment_end') {
-            debugPrint("🎤 [$connId] Partner stopped speaking (signal)");
+            debugPrint("[$connId] Partner stopped speaking (signal)");
             onPartnerActivity?.call(false);
           } else if (message.text != null && message.text!.isNotEmpty) {
             // Any ASR text means partner is still speaking - keep indicator active
-            debugPrint("🎤 [$connId] Partner speaking activity (ASR text)");
+            debugPrint("[$connId] Partner speaking activity (ASR text)");
             onPartnerActivity?.call(true);
           }
         }
@@ -410,8 +403,8 @@ class LTConnection implements SSEHandler {
       // TTS audio - always process BEFORE filtering
       final ttsPath = message.getTtsPath();
       if (ttsPath != null) {
-        debugPrint("🎵 [$connId] TTS audio from ${message.sender}");
-        debugPrint("🎵 [$connId] TTS path: $ttsPath");
+        debugPrint("[$connId] TTS audio from ${message.sender}");
+        debugPrint("[$connId] TTS path: $ttsPath");
         _downloadAndForwardAudio(ttsPath);
 
         // IMPORTANT: Only extract TTS text as translation when listening to partner session
@@ -428,7 +421,7 @@ class LTConnection implements SSEHandler {
 
           if (recentMT) {
             debugPrint(
-              "⏩ [$connId] Skipping TTS text (MT messages available): ${message.text}",
+              "[$connId] Skipping TTS text (MT messages available): ${message.text}",
             );
           } else {
             // No recent MT messages, use TTS text as fallback
@@ -439,20 +432,20 @@ class LTConnection implements SSEHandler {
 
             if (!isDuplicate) {
               debugPrint(
-                "📝 [$connId] Using TTS text (no MT): ${message.text}",
+                "[$connId] Using TTS text (no MT): ${message.text}",
               );
               _lastProcessedText = message.text;
               _lastProcessedMessageId = messageId;
               onTextReceived?.call(message.text!);
             } else {
               debugPrint(
-                "⏭️ [$connId] Skipping duplicate TTS text: ${message.text}",
+                "[$connId] Skipping duplicate TTS text: ${message.text}",
               );
             }
           }
         } else if (_filterMessageType != 'mt' && message.text != null) {
           debugPrint(
-            "⏩ [$connId] Skipping TTS text (filter=$_filterMessageType): ${message.text}",
+            "[$connId] Skipping TTS text (filter=$_filterMessageType): ${message.text}",
           );
         }
       }
@@ -462,7 +455,7 @@ class LTConnection implements SSEHandler {
         final senderLower = message.sender!.toLowerCase();
 
         debugPrint(
-          "🔍 [$connId] Filtering - Type: $_filterMessageType, Sender: $senderLower",
+          "[$connId] Filtering - Type: $_filterMessageType, Sender: $senderLower",
         );
 
         // Skip further text processing for TTS messages (already handled above)
@@ -473,22 +466,22 @@ class LTConnection implements SSEHandler {
         // Check if message should be filtered out
         if (_filterMessageType == 'asr' && !senderLower.startsWith('asr')) {
           // Filter is set to ASR but message is not from ASR - skip
-          debugPrint("🔍 [$connId] ❌ Filtered out (not ASR): $senderLower");
+          debugPrint("[$connId] Filtered out (not ASR): $senderLower");
           return;
         }
         if (_filterMessageType == 'mt' && !senderLower.startsWith('mt')) {
           // Filter is set to MT but message is not from MT - skip
-          debugPrint("🔍 [$connId] ❌ Filtered out (not MT): $senderLower");
+          debugPrint("[$connId] Filtered out (not MT): $senderLower");
           return;
         }
 
-        debugPrint("🔍 [$connId] ✅ Message passed filter");
+        debugPrint("[$connId] Message passed filter");
 
         // Track that we received an MT message
         if (senderLower.startsWith('mt')) {
           _lastMTMessageTime = DateTime.now();
           debugPrint(
-            "🔍 [$connId] MT message tracked at ${_lastMTMessageTime}",
+            "[$connId] MT message tracked at ${_lastMTMessageTime}",
           );
         }
       }
@@ -499,34 +492,34 @@ class LTConnection implements SSEHandler {
         final isFinalMessage = !message.isUnstable || message.speechSegmentEnds;
 
         debugPrint(
-          "🔍 [$connId] Text check - Final: $isFinalMessage, Unstable: ${message.isUnstable}",
+          "[$connId] Text check - Final: $isFinalMessage, Unstable: ${message.isUnstable}",
         );
 
         if (isFinalMessage) {
           debugPrint(
-            "✅ [$connId] Sending final text from ${message.sender}: ${message.text}",
+            "[$connId] Sending final text from ${message.sender}: ${message.text}",
           );
           onTextReceived?.call(message.text.toString());
         } else {
-          debugPrint("⏩ [$connId] Skipping unstable");
+          debugPrint("[$connId] Skipping unstable");
         }
       }
 
       // Control messages
       if (message.control != null) {
         debugPrint(
-          "🎛️ LTConnection: Control '${message.control}' from ${message.sender}",
+          "LTConnection: Control '${message.control}' from ${message.sender}",
         );
       }
     } catch (e, stackTrace) {
-      debugPrint("❌ LTConnection: Error processing message: $e");
+      debugPrint("LTConnection: Error processing message: $e");
       debugPrint("Stack trace: $stackTrace");
     }
   }
 
   @override
   void onSSEError(Object error) {
-    debugPrint("❌ LTConnection: SSE error: $error");
+    debugPrint("LTConnection: SSE error: $error");
   }
 
   // === Audio Handling ===
@@ -535,7 +528,7 @@ class LTConnection implements SSEHandler {
     try {
       String downloadPath = path.replaceFirst('/ltapi/', '/webapi/');
       final downloadUrl = "$url$downloadPath";
-      debugPrint("⬇️ LTConnection: Downloading audio from: $downloadUrl");
+      debugPrint("LTConnection: Downloading audio from: $downloadUrl");
 
       final res = await httpClient.get(
         Uri.parse(downloadUrl),
@@ -545,19 +538,19 @@ class LTConnection implements SSEHandler {
       if (res.statusCode == 200) {
         final String base64Data = jsonDecode(res.body);
         Uint8List bytes = base64Decode(base64Data);
-        debugPrint("✅ LTConnection: Audio downloaded: ${bytes.length} bytes");
+        debugPrint("LTConnection: Audio downloaded: ${bytes.length} bytes");
 
         // Add WAV header if needed
         if (bytes.length >= 4 && !_hasWavHeader(bytes)) {
           bytes = _addWavHeader(bytes, 16000);
-          debugPrint("✅ LTConnection: WAV header added");
+          debugPrint("LTConnection: WAV header added");
         }
 
         // Forward audio data via callback
         onTtsAudioReceived?.call(bytes);
       }
     } catch (e) {
-      debugPrint("❌ LTConnection: Audio download error: $e");
+      debugPrint("LTConnection: Audio download error: $e");
     }
   }
 
@@ -609,24 +602,4 @@ class LTConnection implements SSEHandler {
     wav.setRange(44, 44 + dataSize, pcmData);
     return wav;
   }
-}
-
-/// Private EventHandler that bridges to SSEHandler.
-class _LTEventHandler implements EventHandler {
-  final LTConnection _connection;
-
-  _LTEventHandler(this._connection);
-
-  @override
-  void onOpen() => _connection.onSSEConnectionOpened();
-
-  @override
-  void onClosed() => _connection.onSSEConnectionClosed();
-
-  @override
-  void onMessage(String event, MessageEvent messageEvent) =>
-      _connection.onSSEEventReceived(event, messageEvent);
-
-  @override
-  void onError(Object error) => _connection.onSSEError(error);
 }
