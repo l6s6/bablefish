@@ -7,7 +7,7 @@ import 'package:open_wearable/apps/bablefish/model/button_gestures.dart';
 import 'package:open_wearable/view_models/wearables_provider.dart';
 
 /// Callback type for voice command trigger
-typedef VoiceCommandCallback = void Function();
+typedef VoiceCommandCallback = Future<void> Function();
 
 /// Callback type for leave room action
 typedef LeaveRoomCallback = Future<void> Function();
@@ -178,7 +178,7 @@ class GestureViewModel extends ChangeNotifier {
   }
 
   /// Handles earable button gestures and triggers appropriate actions
-  void _handleEarableGesture(ButtonGestures gesture) {
+  Future<void> _handleEarableGesture(ButtonGestures gesture) async {
     debugPrint('GestureViewModel: Received gesture: $gesture');
 
     final inRoom = _isInRoom?.call() ?? false;
@@ -186,7 +186,7 @@ class GestureViewModel extends ChangeNotifier {
 
     switch (gesture) {
       case ButtonGestures.singleClick:
-        _handleSingleClick(inRoom);
+        await _handleSingleClick(inRoom);
         break;
       case ButtonGestures.doubleClick:
         _handleDoubleClick(inRoom);
@@ -198,12 +198,12 @@ class GestureViewModel extends ChangeNotifier {
 
   /// Handles single click gesture
   /// Only triggers voice command when NOT in a room
-  void _handleSingleClick(bool inRoom) {
+  Future<void> _handleSingleClick(bool inRoom) async {
     if (!inRoom) {
       debugPrint('GestureViewModel: Single click - Starting voice command');
       _lastGesture = ButtonGestures.singleClick;
       _lastGestureTime = DateTime.now();
-      _onVoiceCommandTrigger?.call();
+      await _onVoiceCommandTrigger?.call();
       notifyListeners();
     } else {
       debugPrint('GestureViewModel: Single click ignored - currently in room');

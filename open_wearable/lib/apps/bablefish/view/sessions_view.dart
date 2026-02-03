@@ -35,9 +35,9 @@ class _SessionsPageState extends State<SessionsPage> {
       final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
 
       gestureViewModel.setupGestureCallbacks(
-        onVoiceCommandTrigger: () {
+        onVoiceCommandTrigger: () async {
           debugPrint('🎤 SessionsPage: Starting voice command via gesture');
-          voiceCommandViewModel.startListening();
+          await voiceCommandViewModel.startListening();
         },
         onLeaveRoom: () async {
           // Not applicable in SessionsPage since user is not in a room

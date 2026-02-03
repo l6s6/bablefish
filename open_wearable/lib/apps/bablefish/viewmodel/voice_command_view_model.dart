@@ -28,26 +28,98 @@ class VoiceCommandViewModel extends ChangeNotifier {
   String get lastCommand => _lastCommand;
   bool get isListening => _isListening;
 
+  /// Start voice command listening with UI sound feedback
+  Future<void> startListening() async {
+    if (_isListening) {
+      debugPrint('VoiceCommandViewModel: Already listening');
+      return;
+    }
 
-  void startListening() {
-    // TODO: _isListening = true;
-    // TODO: Prepare microphone routing.
-    // TODO: Call _voiceCommandService.listenOnce(...) or start stream-based listening.
-    _isListening = true;
-    notifyListeners();
+    try {
+      // Play activation sound using generalized UI sound method
+      await _playVoiceCommandStartSound();
+
+      _isListening = true;
+      notifyListeners();
+
+      // TODO: Prepare microphone routing.
+      // TODO: Call _voiceCommandService.listenOnce(...) or start stream-based listening.
+
+      debugPrint('VoiceCommandViewModel: Voice command listening started with UI sound');
+    } catch (e) {
+      debugPrint('VoiceCommandViewModel: Error starting voice command: $e');
+    }
   }
 
+  /// Stop voice command listening
+  Future<void> stopListening() async {
+    if (!_isListening) return;
 
-  void stopListening() {
-    // TODO: Stop listening via _voiceCommandService.
-    _isListening = false;
-    notifyListeners();
+    try {
+      // TODO: Stop listening via _voiceCommandService.
+      _isListening = false;
+      notifyListeners();
+
+      debugPrint('VoiceCommandViewModel: Voice command listening stopped');
+    } catch (e) {
+      debugPrint('VoiceCommandViewModel: Error stopping voice command: $e');
+    }
   }
 
-  void onCommandRecognized(String command) {
-    // TODO: Normalize command (trim/lowercase/mapping synonyms).
-    _lastCommand = command;
-    notifyListeners();
+  /// Called when a voice command is successfully recognized
+  Future<void> onCommandRecognized(String command) async {
+    try {
+      // Play reverse sound for completion using generalized UI sound method
+      await _playVoiceCommandStartSound();
+
+      // TODO: Normalize command (trim/lowercase/mapping synonyms).
+      _lastCommand = command;
+      _isListening = false;
+      notifyListeners();
+
+      debugPrint('VoiceCommandViewModel: Command recognized: $command');
+    } catch (e) {
+      debugPrint('VoiceCommandViewModel: Error in command recognition: $e');
+    }
+  }
+
+  /// Called when voice command listening times out
+  Future<void> onVoiceCommandTimeout() async {
+    try {
+      // Play reverse sound for timeout using generalized UI sound method
+      await _playVoiceCommandEndSound();
+
+      _isListening = false;
+      notifyListeners();
+
+      debugPrint('VoiceCommandViewModel: Voice command timed out');
+    } catch (e) {
+      debugPrint('VoiceCommandViewModel: Error handling timeout: $e');
+    }
+  }
+
+  Future<void> _playVoiceCommandStartSound() async {
+    try {
+      await _audioService.playUiSound(
+        'assets/sounds/voice_command_sound.mp3',
+        soundName: 'Voice Command Activation',
+      );
+      debugPrint('VoiceCommandViewModel: Played voice command start sound');
+    } catch (e) {
+      debugPrint('VoiceCommandViewModel: Error playing start sound: $e');
+    }
+  }
+
+  Future<void> _playVoiceCommandEndSound() async {
+    try {
+      await _audioService.playUiSoundReverse(
+        'assets/sounds/voice_command_sound.mp3',
+        soundName: 'Voice Command Completion',
+      );
+      debugPrint('VoiceCommandViewModel: Played voice command end sound');
+    } catch (e) {
+      debugPrint('VoiceCommandViewModel: Error playing end sound: $e');
+    }
   }
 
 

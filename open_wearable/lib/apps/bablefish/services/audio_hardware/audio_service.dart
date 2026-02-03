@@ -20,6 +20,7 @@ class AudioService {
   // Attributes
   final AudioRecorder _recorder = AudioRecorder();
   final ja.AudioPlayer _ttsPlayer = ja.AudioPlayer();
+  final ja.AudioPlayer _uiSoundPlayer = ja.AudioPlayer();
 
   bool _isInitialized = false;
   bool _noiseSuppressionEnabled = false;
@@ -432,10 +433,62 @@ class AudioService {
     return header.buffer.asUint8List();
   }
 
+  // ============ UI SOUND METHODS ============
+
+  /// Play a UI sound from assets
+  /// [assetPath] - Path to the sound asset (e.g., 'lib/apps/bablefish/assets/sounds/voice_command_sound.mp3')
+  /// [soundName] - Optional name for debugging purposes
+  Future<void> playUiSound(String assetPath, {String? soundName}) async {
+    try {
+      await _uiSoundPlayer.setAsset(assetPath);
+      await _uiSoundPlayer.setSpeed(1.0); // Ensure normal speed
+      await _uiSoundPlayer.play();
+      debugPrint('AudioService: UI sound played${soundName != null ? ' ($soundName)' : ''}: $assetPath');
+    } catch (e) {
+      debugPrint('AudioService: Error playing UI sound${soundName != null ? ' ($soundName)' : ''}: $e');
+    }
+  }
+
+  /// Play a UI sound in reverse from assets
+  /// [assetPath] - Path to the sound asset
+  /// [soundName] - Optional name for debugging purposes
+  /// [fallbackToNormal] - Whether to play normally if reverse fails
+  Future<void> playUiSoundReverse(String assetPath, {String? soundName, bool fallbackToNormal = true}) async {
+    try {
+      await _uiSoundPlayer.setAsset(assetPath);
+      await _uiSoundPlayer.setSpeed(-1.0); // Play backwards
+      // Start from the end of the audio
+      final duration = await _uiSoundPlayer.duration;
+      if (duration != null) {
+        _uiSoundPlayer.seek(duration);
+      }
+      await _uiSoundPlayer.play();
+      debugPrint('AudioService: UI sound played in reverse${soundName != null ? ' ($soundName)' : ''}: $assetPath');
+    } catch (e) {
+      debugPrint('AudioService: Error playing reverse UI sound${soundName != null ? ' ($soundName)' : ''}: $e');
+      // Fallback: play normal sound if reverse doesn't work
+      if (fallbackToNormal) {
+        await playUiSound(assetPath, soundName: soundName);
+      }
+    }
+  }
+
+  /// Stop UI sound playback
+  Future<void> stopUiSound() async {
+    try {
+      await _uiSoundPlayer.stop();
+      await _uiSoundPlayer.setSpeed(1.0); // Reset speed to normal
+    } catch (e) {
+      debugPrint('AudioService: Error stopping UI sound: $e');
+    }
+  }
+
+
   /// Releases audio resources.
   void dispose() {
     _ttsQueue.clear();
     _ttsPlayer.dispose();
+    _uiSoundPlayer.dispose();
 
     _recorder.dispose();
     _pcmSink?.close();

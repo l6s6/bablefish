@@ -11,6 +11,8 @@ import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart'
 import 'package:open_wearable/widgets/home_page.dart';
 import 'package:provider/provider.dart';
 
+import '../viewmodel/voice_command_view_model.dart';
+
 /// Main conversation view displayed when a user is in an active room.
 ///
 /// Handles three primary states:
@@ -69,8 +71,9 @@ class _ConversationPageState extends State<ConversationPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final gestureViewModel = context.read<GestureViewModel>();
       gestureViewModel.setupGestureCallbacks(
-        onVoiceCommandTrigger: () {
-          // Voice commands not needed in conversation view
+        onVoiceCommandTrigger: () async {
+          final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
+          await voiceCommandViewModel.startListening();
         },
         onLeaveRoom: () async {
           // Use existing _leaveRoom method without confirmation
