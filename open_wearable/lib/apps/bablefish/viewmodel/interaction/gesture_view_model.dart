@@ -1,26 +1,230 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:open_earable_flutter/open_earable_flutter.dart';
 
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
+import 'package:open_wearable/apps/bablefish/model/button_gestures.dart';
+import 'package:open_wearable/view_models/wearables_provider.dart';
 
+/// Callback type for voice command trigger
+typedef VoiceCommandCallback = void Function();
+
+/// Callback type for leave room action
+typedef LeaveRoomCallback = Future<void> Function();
+
+/// Callback type to check if user is currently in a room
+typedef IsInRoomCallback = bool Function();
+
+/// GestureViewModel verwaltet Earable-Gesten und deren Zähler.
+///
+/// Überwacht die Connection zum Earable und startet automatisch
+/// das Button-Listening wenn verbunden.
+///
+/// Automatically connects to any already-connected wearables from the main app's
+/// WearablesProvider and sets up the microphone. Works without a wearable as well.
+///
+/// Gesture-to-Action Mapping:
+/// - Single Click (while NOT in room): Triggers voice command listening
+/// - Double Click (while IN room): Leaves the current room
 class GestureViewModel extends ChangeNotifier {
   final EarableService _earableService;
+  final WearablesProvider? _wearablesProvider;
 
-  String _lastGesture = '';
+  ButtonGestures _lastGesture = ButtonGestures.none;
   DateTime? _lastGestureTime;
+
+  // Stream subscription for earable gestures
+  StreamSubscription<ButtonGestures>? _gestureSubscription;
+
+  // Callbacks for gesture actions
+  VoiceCommandCallback? _onVoiceCommandTrigger;
+  LeaveRoomCallback? _onLeaveRoom;
+  IsInRoomCallback? _isInRoom;
+
+  // Stream subscription for earable connection state
+  StreamSubscription<dynamic>? _connectionSubscription;
 
   GestureViewModel({
     required EarableService earableService,
-  }) : _earableService = earableService;
+    WearablesProvider? wearablesProvider,
+  }) : _earableService = earableService,
+       _wearablesProvider = wearablesProvider {
+    _setupGestureListener();
+    _setupConnectionListener();
+    // Try to connect to existing wearables from main app
+    _tryConnectToExistingWearable();
+  }
 
   //Getters for View
   EarableService get earableService => _earableService;
-  String get lastGesture => _lastGesture;
+  ButtonGestures get lastGesture => _lastGesture;
   DateTime? get lastGestureTime => _lastGestureTime;
 
-  //This here might be completely different based on how gestures are detected and reported.
-  //because the current design is utterly stupid. TODO
-  void onGestureDetected(String gesture) {
-    // TODO: Normalize gesture naming if needed.
+  /// Returns true if a wearable is currently connected
+  bool get isWearableConnected => _earableService.isConnected;
+
+  /// Setup callbacks for gesture-to-action mapping.
+  ///
+  /// [onVoiceCommandTrigger]: Called on single click when NOT in a room
+  /// [onLeaveRoom]: Called on double click when IN a room
+  /// [isInRoom]: Callback to check if user is currently in a room
+  void setupGestureCallbacks({
+    required VoiceCommandCallback onVoiceCommandTrigger,
+    required LeaveRoomCallback onLeaveRoom,
+    required IsInRoomCallback isInRoom,
+  }) {
+    _onVoiceCommandTrigger = onVoiceCommandTrigger;
+    _onLeaveRoom = onLeaveRoom;
+    _isInRoom = isInRoom;
+    debugPrint('GestureViewModel: Callbacks configured');
+  }
+
+  /// Attempts to connect the EarableService to any already connected wearable
+  /// from the WearablesProvider. This allows Bablefish to use a wearable that
+  /// was connected in the main app without requiring a separate connection step.
+  ///
+  /// Also automatically sets up the microphone and button listener when connected.
+  Future<void> _tryConnectToExistingWearable() async {
+    try {
+      // Check if EarableService already has a connected wearable
+      if (_earableService.isConnected) {
+        debugPrint('🎧 GestureViewModel: EarableService already has a connected wearable');
+        await _setupWearableFeatures();
+        return;
+      }
+
+      // Check if WearablesProvider has any connected wearables
+      if (_wearablesProvider == null) {
+        debugPrint('ℹ️ GestureViewModel: No WearablesProvider available');
+        return;
+      }
+
+      if (_wearablesProvider!.wearables.isEmpty) {
+        debugPrint('ℹ️ GestureViewModel: No wearables connected in main app');
+        return;
+      }
+
+      // Find first earable from connected wearables
+      final wearable = _findEarableFromWearables(_wearablesProvider!.wearables);
+      if (wearable == null) {
+        debugPrint('ℹ️ GestureViewModel: No earable found in connected wearables');
+        return;
+      }
+
+      debugPrint('🔗 GestureViewModel: Found connected wearable: ${wearable.name}');
+
+      // Connect the EarableService to this wearable
+      final success = await _earableService.connectToWearable(wearable);
+      if (success) {
+        debugPrint('✅ GestureViewModel: Connected EarableService to ${wearable.name}');
+        await _setupWearableFeatures();
+      }
+    } catch (e) {
+      // Don't fail if wearable connection fails - app should work without it
+      debugPrint('⚠️ GestureViewModel: Could not connect to wearable: $e');
+    }
+  }
+
+  /// Finds an earable device from a list of wearables.
+  /// Prefers devices with "earable" in the name but will return first device if none found.
+  Wearable? _findEarableFromWearables(List<Wearable> wearables) {
+    if (wearables.isEmpty) return null;
+
+    // First try to find one with "earable" in the name
+    for (final wearable in wearables) {
+      if (wearable.name.toLowerCase().contains('earable')) {
+        return wearable;
+      }
+    }
+
+    // Return first wearable if no earable found
+    return wearables.first;
+  }
+
+  /// Sets up wearable features (button listener and microphone)
+  Future<void> _setupWearableFeatures() async {
+    await _earableService.startButtonListener();
+    debugPrint('GestureViewModel: Button listener started');
+
+    try {
+      await _earableService.startMicStream();
+      debugPrint('GestureViewModel: Microphone stream started');
+    } catch (e) {
+      debugPrint('GestureViewModel: Could not start microphone stream: $e');
+    }
+
+    notifyListeners();
+  }
+
+  /// Setup listener for earable connection to auto-start button listening and microphone
+  void _setupConnectionListener() {
+    _connectionSubscription = _earableService.connectionStateStream.listen((wearable) async {
+      if (wearable != null) {
+        debugPrint('GestureViewModel: Earable connected, setting up features');
+        await _setupWearableFeatures();
+      } else {
+        debugPrint('GestureViewModel: Earable disconnected');
+        notifyListeners();
+      }
+    });
+  }
+
+  /// Setup listener for earable button gestures
+  void _setupGestureListener() {
+    _gestureSubscription = _earableService.gestureStream.listen((gesture) {
+      _handleEarableGesture(gesture);
+    });
+    debugPrint('GestureViewModel: Listening to earable gestures');
+  }
+
+  /// Handles earable button gestures and triggers appropriate actions
+  void _handleEarableGesture(ButtonGestures gesture) {
+    debugPrint('GestureViewModel: Received gesture: $gesture');
+
+    final inRoom = _isInRoom?.call() ?? false;
+    debugPrint('GestureViewModel: Is in room: $inRoom');
+
+    switch (gesture) {
+      case ButtonGestures.singleClick:
+        _handleSingleClick(inRoom);
+        break;
+      case ButtonGestures.doubleClick:
+        _handleDoubleClick(inRoom);
+        break;
+      default:
+        break;
+    }
+  }
+
+  /// Handles single click gesture
+  /// Only triggers voice command when NOT in a room
+  void _handleSingleClick(bool inRoom) {
+    if (!inRoom) {
+      debugPrint('GestureViewModel: Single click - Starting voice command');
+      _lastGesture = ButtonGestures.singleClick;
+      _lastGestureTime = DateTime.now();
+      _onVoiceCommandTrigger?.call();
+      notifyListeners();
+    } else {
+      debugPrint('GestureViewModel: Single click ignored - currently in room');
+    }
+  }
+
+  /// Handles double click gesture
+  /// Only triggers leave room when IN a room
+  void _handleDoubleClick(bool inRoom) {
+    if (inRoom) {
+      debugPrint('GestureViewModel: Double click - Leaving room');
+      _lastGesture = ButtonGestures.doubleClick;
+      _lastGestureTime = DateTime.now();
+      _onLeaveRoom?.call();
+      notifyListeners();
+    } else {
+      debugPrint('GestureViewModel: Double click ignored - not in room');
+    }
+  }
+
+  void onGestureDetected(ButtonGestures gesture) {
     _lastGesture = gesture;
     _lastGestureTime = DateTime.now();
     notifyListeners();
@@ -28,8 +232,16 @@ class GestureViewModel extends ChangeNotifier {
 
 
   void resetGesture() {
-    _lastGesture = '';
+    _lastGesture = ButtonGestures.none;
     _lastGestureTime = null;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _gestureSubscription?.cancel();
+    _connectionSubscription?.cancel();
+    debugPrint('GestureViewModel: Disposed');
+    super.dispose();
   }
 }

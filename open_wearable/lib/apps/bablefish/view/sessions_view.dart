@@ -3,6 +3,8 @@ import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/interaction/gesture_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/interaction/voice_command_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
 import 'package:provider/provider.dart';
@@ -23,6 +25,30 @@ class SessionsPage extends StatefulWidget {
 }
 
 class _SessionsPageState extends State<SessionsPage> {
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Setup gesture callback for earable single-click to start voice command
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final gestureViewModel = context.read<GestureViewModel>();
+      final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
+
+      gestureViewModel.setupGestureCallbacks(
+        onVoiceCommandTrigger: () {
+          debugPrint('🎤 SessionsPage: Starting voice command via gesture');
+          voiceCommandViewModel.startListening();
+        },
+        onLeaveRoom: () async {
+          // Not applicable in SessionsPage since user is not in a room
+          debugPrint('🚪 SessionsPage: Leave room gesture ignored (not in room)');
+        },
+        isInRoom: () => false, // Always false when in SessionsPage
+      );
+    });
+  }
+
   /// Creates a new conversation room with the current user as host.
   ///
   /// On success, navigates to ConversationPage using pushAndRemoveUntil

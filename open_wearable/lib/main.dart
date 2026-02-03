@@ -9,9 +9,12 @@ import 'package:go_router/go_router.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart' hide logger;
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_command_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/interaction/gesture_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/interaction/voice_command_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
@@ -51,6 +54,7 @@ void main() async {
       RecordingStorageService();
   final EarableService earableService = EarableService();
   final AudioService audioService = AudioService();
+  final VoiceCommandService voiceCommandService = VoiceCommandService();
   final RecordingViewModel recordingViewModel = RecordingViewModel(
     storageService: recordingStorageService,
     earableService: earableService,
@@ -72,10 +76,30 @@ void main() async {
 
   final RoomService roomService = RoomService();
 
+  // Create WearablesProvider first so it can be passed to GestureViewModel
+  final wearablesProvider = WearablesProvider();
+
+  // Create ViewModels that need to be shared
+  final voiceCommandViewModel = VoiceCommandViewModel(
+    voiceCommandService: voiceCommandService,
+    earableService: earableService,
+    audioService: audioService,
+  );
+
+  final gestureViewModel = GestureViewModel(
+    earableService: earableService,
+    wearablesProvider: wearablesProvider,
+  );
+
+  final roomViewModel = RoomViewModel(
+    roomService: roomService,
+    recordingViewModel: recordingViewModel,
+  );
+
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (context) => WearablesProvider()),
+        ChangeNotifierProvider.value(value: wearablesProvider),
         ChangeNotifierProvider(
           create: (context) => FirmwareUpdateRequestProvider(),
         ),
@@ -97,12 +121,13 @@ void main() async {
         ChangeNotifierProvider(
           create: (context) => recordingViewModel,
         ),
-        ChangeNotifierProvider(
-          create: (context) => RoomViewModel(
-            roomService: roomService,
-            recordingViewModel: recordingViewModel,
-          ),
-        )
+        ChangeNotifierProvider.value(value: roomViewModel),
+        ChangeNotifierProvider.value(value: voiceCommandViewModel),
+        ChangeNotifierProvider.value(value: gestureViewModel),
+        // Provide services for direct access
+        Provider.value(value: earableService),
+        Provider.value(value: voiceCommandService),
+        Provider.value(value: audioService),
       ],
       child: const MyApp(),
     ),
