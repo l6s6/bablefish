@@ -35,6 +35,7 @@ class _ConversationPageState extends State<ConversationPage>
   static const double _kSpacingXSmall = 4.0;
   static const double _kSpacingSmall = 8.0;
   static const double _kSpacingMedium = 16.0;
+  static const double _kSpacingLarge = 24.0;
   static const double _kSpacingHuge = 100.0;
 
   static const double _kIconSizeSmall = 16.0;
@@ -58,6 +59,11 @@ class _ConversationPageState extends State<ConversationPage>
   static const double _kVolumePercentWidth = 40.0;
 
   static const double _kBottomSpacing = 50.0;
+
+  static const double _kColorTransparencyAlpha = 0.2;
+  static const double _kLoadingIndicatorWidth = 2;
+
+  static const double _defaultVolume = 80;
 
   // Track local volume state
   double? _currentVolume;
@@ -193,7 +199,7 @@ class _ConversationPageState extends State<ConversationPage>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     CircularProgressIndicator(),
-                    SizedBox(height: 16),
+                    SizedBox(height: _kSpacingMedium),
                     Text('Syncing room status...'),
                   ],
                 ),
@@ -209,9 +215,9 @@ class _ConversationPageState extends State<ConversationPage>
                     const Spacer(),
                     const Text(
                       'Waiting for a partner to join...',
-                      style: TextStyle(fontSize: 18),
+                      style: TextStyle(fontSize: _kFontSizeTitle),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: _kSpacingLarge),
                     const CircularProgressIndicator(),
                     const Spacer(),
                     CustomButton(
@@ -271,10 +277,12 @@ class _ConversationPageState extends State<ConversationPage>
                 if (roomViewModel.isTranslationActive)
                   Container(
                     padding: EdgeInsets.symmetric(
-                        horizontal: _kBadgeHorizontal,
-                        vertical: _kBadgeVertical),
+                      horizontal: _kBadgeHorizontal,
+                      vertical: _kBadgeVertical,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.2),
+                      color: Colors.green
+                          .withValues(alpha: _kColorTransparencyAlpha),
                       borderRadius: BorderRadius.circular(_kBadgeRadius),
                     ),
                     child: Row(
@@ -299,10 +307,12 @@ class _ConversationPageState extends State<ConversationPage>
                         horizontal: _kBadgeHorizontal,
                         vertical: _kBadgeVertical),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.2),
+                      color: Colors.orange
+                          .withValues(alpha: _kColorTransparencyAlpha),
                       borderRadius: BorderRadius.circular(_kSpeakingRadius),
                       border: Border.all(
-                        color: Colors.orange.withValues(alpha: 0.5),
+                        color: Colors.orange
+                            .withValues(alpha: _kColorTransparencyAlpha),
                         width: _kBorderWidth,
                       ),
                     ),
@@ -313,7 +323,7 @@ class _ConversationPageState extends State<ConversationPage>
                           width: _kIconSizeSmall,
                           height: _kIconSizeSmall,
                           child: CircularProgressIndicator(
-                            strokeWidth: 2,
+                            strokeWidth: _kLoadingIndicatorWidth,
                             color: Colors.orange,
                           ),
                         ),
@@ -340,14 +350,14 @@ class _ConversationPageState extends State<ConversationPage>
                               Icon(
                                 Icons.mic_none,
                                 size: _kIconSizeLarge,
-                                color: Colors.grey[400],
+                                color: Colors.grey,
                               ),
                               SizedBox(height: _kSpacingMedium),
                               Text(
                                 'Start speaking...',
                                 style: TextStyle(
                                   fontSize: _kFontSizeTitle,
-                                  color: Colors.grey[600],
+                                  color: Colors.grey,
                                 ),
                               ),
                               SizedBox(height: _kSpacingSmall),
@@ -355,7 +365,7 @@ class _ConversationPageState extends State<ConversationPage>
                                 'Your conversation will appear here',
                                 style: TextStyle(
                                   fontSize: _kFontSizeBody,
-                                  color: Colors.grey[500],
+                                  color: Colors.grey,
                                 ),
                               ),
                             ],
@@ -363,7 +373,7 @@ class _ConversationPageState extends State<ConversationPage>
                         )
                       : ListView.builder(
                           reverse: false,
-                          padding: EdgeInsets.all(_kPadding / 1),
+                          padding: EdgeInsets.all(_kPadding),
                           itemCount: roomViewModel.transcript.length,
                           itemBuilder: (context, index) {
                             final message = roomViewModel.transcript[index];
@@ -377,7 +387,9 @@ class _ConversationPageState extends State<ConversationPage>
                                   message.replaceFirst('You:', '🎤 You:');
                             } else if (isPartnerMT) {
                               displayMessage = message.replaceFirst(
-                                  'Partner:', '🌐 Partner:');
+                                'Partner:',
+                                '🌐 Partner:',
+                              );
                             } else {
                               displayMessage = message;
                             }
@@ -414,7 +426,8 @@ class _ConversationPageState extends State<ConversationPage>
                                 ),
                                 title: Text(
                                   displayMessage,
-                                  style: const TextStyle(fontSize: 14),
+                                  style:
+                                      const TextStyle(fontSize: _kFontSizeBody),
                                 ),
                               ),
                             );
@@ -423,7 +436,8 @@ class _ConversationPageState extends State<ConversationPage>
                 ),
                 const Text(
                   'TTS Volume',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                      fontSize: _kFontSizeTitle, fontWeight: FontWeight.w700),
                 ),
                 Row(
                   children: <Widget>[
@@ -443,7 +457,7 @@ class _ConversationPageState extends State<ConversationPage>
                             // Unmute: restore to saved volume or default 80
                             _currentVolume = user.ttsVolume.toDouble();
                             if (_currentVolume == 0) {
-                              _currentVolume = 80;
+                              _currentVolume = _defaultVolume;
                             }
                           }
                         });
@@ -488,7 +502,7 @@ class _ConversationPageState extends State<ConversationPage>
                       width: _kVolumePercentWidth,
                       child: Text(
                         '${_currentVolume!.round()}%',
-                        style: const TextStyle(fontSize: 14),
+                        style: const TextStyle(fontSize: _kFontSizeBody),
                       ),
                     ),
                   ],
