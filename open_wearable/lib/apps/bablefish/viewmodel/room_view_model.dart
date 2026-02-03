@@ -175,14 +175,21 @@ class RoomViewModel extends ChangeNotifier {
           newStatus == RoomStatus.waiting) {
         debugPrint("🔄 I was swapped from Guest to Host! Original host left.");
         debugPrint("   My role changed: Guest → Host");
-        debugPrint("   Need to reinitialize translation with new role");
+        debugPrint(
+            "   My old guest session is now in host slot: ${_currentRoom!.hostSessionId}");
+        debugPrint(
+            "   Need to clear state for fresh initialization when new guest joins");
 
         // Stop current translation first
         if (_isTranslationActive) {
           await _stopTranslation();
         }
 
-        // Clear old session state since our role changed
+        // IMPORTANT: Clear session ID to force new session creation with correct language config
+        // The old guest session is configured for guest->host translation
+        // but now we're host and need host->guest translation
+        debugPrint(
+            "   Clearing session ID to force new session with correct host config");
         _mySessionId = null;
         _isTranslationActive = false;
 
@@ -243,12 +250,33 @@ class RoomViewModel extends ChangeNotifier {
         return;
       }
 
-      // CRITICAL: Ensure we're starting fresh
-      if (_isTranslationActive || _mySessionId != null) {
+      // Special handling for host swap scenario
+      final mySessionMatchesHostSlot =
+          isHost && _mySessionId == _currentRoom!.hostSessionId;
+      final needsNewSession =
+          _mySessionId == null || (!mySessionMatchesHostSlot && isHost);
+
+      // CRITICAL: Ensure we're starting fresh (but preserve session ID after host swap)
+      if (_isTranslationActive ||
+          (needsNewSession && !mySessionMatchesHostSlot)) {
         debugPrint(
             "⚠️ Translation state not clean! Active: $_isTranslationActive, SessionID: $_mySessionId");
+        debugPrint("   Host slot has: ${_currentRoom!.hostSessionId}");
+        debugPrint("   Guest slot has: ${_currentRoom!.guestSessionId}");
+        debugPrint(
+            "   My session matches host slot: $mySessionMatchesHostSlot");
         debugPrint("🧹 Cleaning up before re-initialization...");
-        await _stopTranslation();
+
+        // Only null out session ID if we don't have a valid post-swap match
+        if (!mySessionMatchesHostSlot) {
+          await _stopTranslation();
+          _mySessionId = null;
+        } else {
+          // After host swap - keep the session ID but stop translation
+          await _translatorService.stopTranslation();
+          _isTranslationActive = false;
+        }
+
         // Short delay to ensure cleanup completes
         await Future.delayed(const Duration(milliseconds: 200));
         debugPrint("✅ Cleanup complete, proceeding with fresh initialization");
@@ -264,7 +292,7 @@ class RoomViewModel extends ChangeNotifier {
       debugPrint("     Guest: ${_currentRoom!.guestSessionId}");
 
       // Checks Mic. permissions
-      debugPrint("Checking microphone permission...");
+      debugPrint("🎤 Checking microphone permission...");
       var status = await Permission.microphone.status;
 
       if (!status.isGranted) {
@@ -272,24 +300,41 @@ class RoomViewModel extends ChangeNotifier {
         status = await Permission.microphone.request();
 
         if (!status.isGranted) {
-          debugPrint("Microphone permission denied");
+          debugPrint("❌ Microphone permission denied");
           _updateStatus("Microphone permission denied");
           return;
         }
       }
 
-      debugPrint("Microphone permission granted");
+      debugPrint("✅ Microphone permission granted");
 
-      debugPrint("Initializing LT translation session...");
+      debugPrint("🚀 Initializing LT translation session...");
 
-      // Create LT Session
-      _mySessionId = await _translatorService.initializeTranslation(
-        currentUser: _currentUser!,
-        roomData: _currentRoom!,
-        isHost: isHost,
-      );
+      // Check if we already have a valid session after host swap
+      // BUT: After host swap, we need a NEW session with correct language config
+      // because the old guest session was configured for guest->host translation
+      // but now we're the host and need host->guest translation
+      if (mySessionMatchesHostSlot) {
+        debugPrint("🔄 Detected session after host swap: $_mySessionId");
+        debugPrint("   BUT this session has wrong language configuration!");
+        debugPrint(
+            "   Need to create new session with correct host role config");
+        _mySessionId = null; // Force new session creation
+      }
 
-      debugPrint("My LT session created: $_mySessionId");
+      // Create new LT Session if we don't have one or reinit failed
+      if (_mySessionId == null) {
+        _mySessionId = await _translatorService.initializeTranslation(
+          currentUser: _currentUser!,
+          roomData: _currentRoom!,
+          isHost: isHost,
+        );
+        debugPrint("✅ My LT session created: $_mySessionId");
+      } else {
+        debugPrint("✅ Using existing session: $_mySessionId");
+      }
+
+      debugPrint("📋 TranslatorService: My session ID: $_mySessionId");
 
       // 2. Save Session id to firebase
       await _roomService.updateSessionId(
