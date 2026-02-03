@@ -76,6 +76,16 @@ class TranslatorService extends ChangeNotifier {
     required RoomData roomData,
     required bool isHost,
   }) async {
+    // Stop any existing translation first to prevent conflicts
+    if (_isTranslating) {
+      debugPrint(
+        "⚠TranslatorService: Translation already active, stopping it first...",
+      );
+      await stopTranslation();
+      // Small delay to ensure cleanup completes
+      await Future.delayed(const Duration(milliseconds: 500));
+    }
+
     if (roomData.status != RoomStatus.connected) {
       throw Exception("Room is not connected yet. Wait for partner to join.");
     }
@@ -106,11 +116,11 @@ class TranslatorService extends ChangeNotifier {
       throw Exception("LT_TOKEN not configured in .env file");
     }
 
-    debugPrint("🔑 TranslatorService: Loaded credentials from .env");
+    debugPrint("TranslatorService: Loaded credentials from .env");
 
-    debugPrint("🔑 TranslatorService: Using LT URL: $ltUrl");
-    debugPrint("🔑 TranslatorService: Token available: ${ltToken.isNotEmpty}");
-    debugPrint("🔑 TranslatorService: Token length: ${ltToken.length}");
+    debugPrint("TranslatorService: Using LT URL: $ltUrl");
+    debugPrint("TranslatorService: Token available: ${ltToken.isNotEmpty}");
+    debugPrint("TranslatorService: Token length: ${ltToken.length}");
 
     if (ltToken.isEmpty) {
       throw Exception("LT_TOKEN not configured");
@@ -193,10 +203,33 @@ class TranslatorService extends ChangeNotifier {
   ///
   /// [partnerSessionId] - The partner's LT session ID from Firebase
   Future<void> startTranslation(String partnerSessionId) async {
+    // Guard: Prevent double start
+    if (_isTranslating) {
+      debugPrint(
+        "⚠️ TranslatorService: Translation already running, ignoring duplicate start",
+      );
+      return;
+    }
+
     if (_ltConnection == null) {
       throw Exception(
         "Translation not initialized. Call initializeTranslation first.",
       );
+    }
+
+    // Guard: Check if we already have listeners set up for this partner
+    if (_ownSessionListener != null || _partnerSessionId == partnerSessionId) {
+      debugPrint(
+        "⚠️ TranslatorService: Listeners already configured, skipping duplicate setup",
+      );
+      // But we can still start recording/translation if not active
+      if (!_isTranslating) {
+        await _ltConnection!.startRecording();
+        _isTranslating = true;
+        _updateStatus(TranslatorStatus.translating);
+        notifyListeners();
+      }
+      return;
     }
 
     _partnerSessionId = partnerSessionId;
@@ -269,25 +302,45 @@ class TranslatorService extends ChangeNotifier {
 
     _isTranslating = false;
 
+    // Cancel partner speaking timer
+    _partnerSpeakingTimer?.cancel();
+    _partnerSpeakingTimer = null;
+    _isPartnerSpeaking = false;
+
     // Stop TTS playback
     await _audioService.stopTtsPlayback();
 
     // Stop own session listener first (SSE connection)
     if (_ownSessionListener != null) {
-      await _ownSessionListener!.endSession();
+      try {
+        await _ownSessionListener!.endSession();
+        _ownSessionListener!.dispose();
+      } catch (e) {
+        debugPrint("⚠️ Error disposing own session listener: $e");
+      }
       _ownSessionListener = null;
       debugPrint("TranslatorService: Own session listener closed");
     }
 
     // Stop main LT connection (recording + SSE)
     if (_ltConnection != null) {
-      await _ltConnection!.endSession();
+      try {
+        await _ltConnection!.endSession();
+        _ltConnection!.dispose();
+      } catch (e) {
+        debugPrint("⚠️ Error disposing main LT connection: $e");
+      }
       _ltConnection = null;
       debugPrint("TranslatorService: Main LT connection closed");
     }
 
+    // Clear session IDs
     _mySessionId = null;
     _partnerSessionId = null;
+
+    // Clear transcript (important for clean re-join)
+    _transcript.clear();
+    debugPrint("🗑️ TranslatorService: Transcript cleared");
 
     _updateStatus(TranslatorStatus.ended);
     notifyListeners();

@@ -26,6 +26,21 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
   bool _isScanning = true; // Flag to prevent multiple scans
   bool _isLoading = false; // Flag to show loading indicator during join
 
+  // Layout constants
+  static const double _kPagePadding = 16.0;
+  static const double _kScannerSize = 350.0;
+  static const double _kScannerBorderWidth = 2.0;
+  static const double _kScannerBorderRadiusOuter = 12.0;
+  static const double _kScannerBorderRadiusInner = 10.0;
+  static const double _kSpacerLarge = 40.0;
+  static const double _kSpacerMedium = 20.0;
+  static const double _kSpacerSmall = 12.0;
+  static const double _kBottomSpacing = 50.0;
+  static const double _kOrPaddingHorizontal = 5.0;
+  static const double _kOrFontSize = 20.0;
+  static const double _kManualLabelFontSize = 16.0;
+  static const double _kTextFieldBorderRadius = 8.0;
+
   @override
   void dispose() {
     _manualController.dispose();
@@ -113,50 +128,53 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
         title: const Text('Join Room'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(_kPagePadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             // QR code scanner window
             Container(
-              height: 350,
-              width: 350,
+              height: _kScannerSize,
+              width: _kScannerSize,
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.blue, width: 2),
-                borderRadius: BorderRadius.circular(12),
+                border:
+                    Border.all(color: Colors.blue, width: _kScannerBorderWidth),
+                borderRadius: BorderRadius.circular(_kScannerBorderRadiusOuter),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(_kScannerBorderRadiusInner),
                 child: MobileScanner(
                   controller: _cameraController,
                   onDetect: _onCodeDetected,
                 ),
               ),
             ),
-            const SizedBox(height: 40),
-            const Row(
+            SizedBox(height: _kSpacerLarge),
+            Row(
               children: [
-                Expanded(child: Divider()),
+                const Expanded(child: Divider()),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 5),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: _kOrPaddingHorizontal),
                   child: Text(
                     'OR',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                        fontSize: _kOrFontSize, fontWeight: FontWeight.bold),
                   ),
                 ),
-                Expanded(child: Divider()),
+                const Expanded(child: Divider()),
               ],
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: _kSpacerMedium),
             // Manual entry section
-            const Text(
+            Text(
               'Input room code manually:',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: _kManualLabelFontSize,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: _kSpacerSmall),
             // Text field for manual code entry
             TextField(
               controller: _manualController,
@@ -165,7 +183,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
               decoration: InputDecoration(
                 hintText: 'Enter code here',
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(_kTextFieldBorderRadius),
                 ),
                 // Clear button to reset input
                 suffixIcon: IconButton(
@@ -174,7 +192,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 50),
+            SizedBox(height: _kBottomSpacing),
             // Show loading indicator or join button
             if (_isLoading)
               const CircularProgressIndicator()

@@ -26,10 +26,36 @@ class RecordingPage extends StatefulWidget {
 }
 
 class _RecordingPageState extends State<RecordingPage> {
+  // Audio player and playback state
   late final AudioPlayer _audioPlayer;
   bool _isPlaying = false;
   Duration _currentPosition = Duration.zero;
   Duration _totalDuration = Duration.zero;
+
+  // Layout / UI constants (remove magic numbers)
+  static const double _kPagePadding = 16.0;
+  static const double _kSmallGap = 8.0;
+  static const double _kLargeGap = 16.0;
+  static const double _kHeaderIconSize = 20.0;
+  static const double _kHeaderTextSize = 16.0;
+  static const double _kTranscriptIconSize = 16.0;
+  static const double _kTranscriptFontSize = 13.0;
+  static const double _kTranscriptPadding = 12.0;
+  static const double _kTranscriptMarginBottom = 8.0;
+  static const double _kTranscriptBorderRadius = 8.0;
+  static const double _kTranscriptEmptyIconSize = 48.0;
+  static const double _kTranscriptEmptyGap = 12.0;
+  static const double _kSliderHorizontalPadding = 25.0;
+  static const double _kSliderVerticalGap = 20.0;
+
+  static const double _kBackButtonSize = 70.0;
+  static const double _kPlayButtonSize = 100.0;
+  static const double _kForwardButtonSize = 70.0;
+
+  static const double _kSeekSeconds = 10.0;
+
+  static const double _kSliderMin = 0.0;
+  static const double _kSliderDefaultMax = 1.0;
 
   @override
   void initState() {
@@ -82,16 +108,18 @@ class _RecordingPageState extends State<RecordingPage> {
     super.dispose();
   }
 
-  /// Seeks backward by 10 seconds, stopping at the beginning if necessary.
+  /// Seeks backward by [_kSeekSeconds] seconds, stopping at the beginning if necessary.
   void _seekBackward() {
-    final newPosition = _currentPosition - const Duration(seconds: 10);
+    final newPosition =
+        _currentPosition - Duration(seconds: _kSeekSeconds.round());
     _audioPlayer
         .seek(newPosition > Duration.zero ? newPosition : Duration.zero);
   }
 
-  /// Seeks forward by 10 seconds, stopping at the end if necessary.
+  /// Seeks forward by [_kSeekSeconds] seconds, stopping at the end if necessary.
   void _seekForward() {
-    final newPosition = _currentPosition + const Duration(seconds: 10);
+    final newPosition =
+        _currentPosition + Duration(seconds: _kSeekSeconds.round());
     _audioPlayer
         .seek(newPosition < _totalDuration ? newPosition : _totalDuration);
   }
@@ -131,23 +159,27 @@ class _RecordingPageState extends State<RecordingPage> {
         }
 
         return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: _kTranscriptMarginBottom),
+          padding: const EdgeInsets.all(_kTranscriptPadding),
           decoration: BoxDecoration(
             color: bgColor,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: bgColor.withValues(alpha: 0.5)),
+            borderRadius: BorderRadius.circular(_kTranscriptBorderRadius),
+            border: Border.all(color: bgColor),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 16, color: textColor.withValues(alpha: 0.7)),
-              const SizedBox(width: 8),
+              Icon(
+                icon,
+                size: _kTranscriptIconSize,
+                color: textColor,
+              ),
+              const SizedBox(width: _kSmallGap),
               Expanded(
                 child: Text(
                   displayLine,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: _kTranscriptFontSize,
                     color: textColor,
                     height: 1.4,
                   ),
@@ -188,7 +220,7 @@ class _RecordingPageState extends State<RecordingPage> {
       ),
       body: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(_kPagePadding),
         child: Column(
           children: <Widget>[
             // Display recording date and time range
@@ -196,7 +228,7 @@ class _RecordingPageState extends State<RecordingPage> {
               "${DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.startTime)} - ${DateFormat("HH:mm").format(currentRecording.endTime)}",
               style: TextStyle(color: Colors.grey[600]),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: _kLargeGap),
 
             // Transcript section
             Expanded(
@@ -211,16 +243,16 @@ class _RecordingPageState extends State<RecordingPage> {
                   children: [
                     // Transcript header
                     Padding(
-                      padding: const EdgeInsets.all(12.0),
+                      padding: const EdgeInsets.all(_kTranscriptPadding),
                       child: Row(
                         children: [
                           Icon(Icons.article,
-                              size: 20, color: Colors.grey[700]),
-                          const SizedBox(width: 8),
+                              size: _kHeaderIconSize, color: Colors.grey[700]),
+                          const SizedBox(width: _kSmallGap),
                           Text(
                             'Transcript',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: _kHeaderTextSize,
                               fontWeight: FontWeight.bold,
                               color: Colors.grey[800],
                             ),
@@ -241,15 +273,16 @@ class _RecordingPageState extends State<RecordingPage> {
                                   children: [
                                     Icon(
                                       Icons.speaker_notes_off,
-                                      size: 48,
+                                      size: _kTranscriptEmptyIconSize,
                                       color: Colors.grey[400],
                                     ),
-                                    const SizedBox(height: 12),
+                                    const SizedBox(
+                                        height: _kTranscriptEmptyGap),
                                     Text(
                                       'No transcript available',
                                       style: TextStyle(
                                         color: Colors.grey[600],
-                                        fontSize: 14,
+                                        fontSize: _kTranscriptFontSize,
                                       ),
                                     ),
                                   ],
@@ -257,7 +290,8 @@ class _RecordingPageState extends State<RecordingPage> {
                               ),
                             )
                           : SingleChildScrollView(
-                              padding: const EdgeInsets.all(12.0),
+                              padding:
+                                  const EdgeInsets.all(_kTranscriptPadding),
                               child: _buildTranscriptContent(
                                   currentRecording.transcript),
                             ),
@@ -267,16 +301,16 @@ class _RecordingPageState extends State<RecordingPage> {
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: _kLargeGap),
 
             // Audio controls section (only if audio file exists)
             if (currentRecording.audioFilePath.isNotEmpty) ...[
               // Timeline slider for seeking through the recording
               Slider(
-                min: 0,
+                min: _kSliderMin,
                 max: _totalDuration.inSeconds.toDouble() > 0
                     ? _totalDuration.inSeconds.toDouble()
-                    : 1.0,
+                    : _kSliderDefaultMax,
                 label: currentTimeFormatted,
                 value: _currentPosition.inSeconds.toDouble(),
                 onChanged: (value) {
@@ -285,7 +319,8 @@ class _RecordingPageState extends State<RecordingPage> {
               ),
               // Display current position and total duration
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 25),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: _kSliderHorizontalPadding),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -300,15 +335,15 @@ class _RecordingPageState extends State<RecordingPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: _kSliderVerticalGap),
               // Playback control buttons: backward, play/pause, forward
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   // Skip backward 10 seconds button
                   SizedBox(
-                    width: 70,
-                    height: 70,
+                    width: _kBackButtonSize,
+                    height: _kBackButtonSize,
                     child: FittedBox(
                       child: FloatingActionButton(
                         heroTag: 'backwards_button',
@@ -322,8 +357,8 @@ class _RecordingPageState extends State<RecordingPage> {
                   ),
                   // Play/Pause button (larger, primary action)
                   SizedBox(
-                    width: 100,
-                    height: 100,
+                    width: _kPlayButtonSize,
+                    height: _kPlayButtonSize,
                     child: FittedBox(
                       child: FloatingActionButton(
                         heroTag: 'play_button',
@@ -343,8 +378,8 @@ class _RecordingPageState extends State<RecordingPage> {
                   ),
                   // Skip forward 10 seconds button
                   SizedBox(
-                    width: 70,
-                    height: 70,
+                    width: _kForwardButtonSize,
+                    height: _kForwardButtonSize,
                     child: FittedBox(
                       child: FloatingActionButton(
                         heroTag: 'forwards_button',
@@ -359,7 +394,7 @@ class _RecordingPageState extends State<RecordingPage> {
                 ],
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: _kLargeGap),
           ],
         ),
       ),

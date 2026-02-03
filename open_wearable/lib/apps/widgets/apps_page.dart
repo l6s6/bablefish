@@ -3,14 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart';
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
 import 'package:open_wearable/apps/heart_tracker/widgets/heart_tracker_page.dart';
 import 'package:open_wearable/apps/posture_tracker/model/earable_attitude_tracker.dart';
 import 'package:open_wearable/apps/posture_tracker/view/posture_tracker_view.dart';
 import 'package:open_wearable/apps/widgets/app_tile.dart';
 import 'package:open_wearable/apps/widgets/select_earable_view.dart';
-import 'package:provider/provider.dart';
 
 class AppInfo {
   final String logoPath;
@@ -77,22 +75,6 @@ List<AppInfo> _apps = [
     description: "Translate Conversations in realtime",
     widget: const BablefishView(),
   ),
-  // AppInfo(
-  //   logoPath: "lib/apps/bablefish/assets/logo.png",
-  //   title: "Bablefish with Earable",
-  //   description: "Translate Conversations in realtime",
-  //   widget: SelectEarableView(
-  //     startApp: (wearable, sensorConfigProvider) {
-  //       return Builder(
-  //         builder: (context) {
-  //           Provider.of<EarableService>(context, listen: false)
-  //               .connectTo(wearable);
-  //           return const BablefishView();
-  //         },
-  //       );
-  //     },
-  //   ),
-  // ),
 ];
 
 class AppsPage extends StatelessWidget {

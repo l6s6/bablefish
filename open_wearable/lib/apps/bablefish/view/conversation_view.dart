@@ -28,6 +28,35 @@ class ConversationPage extends StatefulWidget {
 
 class _ConversationPageState extends State<ConversationPage>
     with WidgetsBindingObserver {
+  // Layout / style constants
+  static const double _kPadding = 16.0;
+  static const double _kSpacingXSmall = 4.0;
+  static const double _kSpacingSmall = 8.0;
+  static const double _kSpacingMedium = 16.0;
+  static const double _kSpacingHuge = 100.0;
+
+  static const double _kIconSizeSmall = 16.0;
+  static const double _kIconSizeLarge = 64.0;
+
+  static const double _kFontSizeTitle = 18.0;
+  static const double _kFontSizeBody = 14.0;
+
+  static const double _kBadgeHorizontal = 12.0;
+  static const double _kBadgeVertical = 4.0;
+  static const double _kBadgeRadius = 12.0;
+  static const double _kSpeakingRadius = 16.0;
+  static const double _kBorderWidth = 1.0;
+
+  static const double _kCardMarginVertical = 4.0;
+  static const double _kCardMarginHorizontal = 8.0;
+
+  static const double _kVolumeMin = 0.0;
+  static const double _kVolumeMax = 100.0;
+  static const int _kVolumeDivisions = 100;
+  static const double _kVolumePercentWidth = 40.0;
+
+  static const double _kBottomSpacing = 50.0;
+
   // Track local volume state
   double? _currentVolume;
 
@@ -108,11 +137,6 @@ class _ConversationPageState extends State<ConversationPage>
         ),
         (route) => false, // Remove all previous routes
       );
-      print('Leaving room...$mounted');
-      // Adding Delay if not mounted to prevent Rendering Stack Error
-      while (!mounted) {
-        await Future.delayed(const Duration(milliseconds: 100));
-      }
       // Then navigate to BablefishView after a brief delay
       if (mounted) {
         Navigator.push(
@@ -149,7 +173,7 @@ class _ConversationPageState extends State<ConversationPage>
         ],
       ),
       body: Container(
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.all(_kPadding),
         width: double.infinity,
         child: Builder(
           builder: (context) {
@@ -200,7 +224,7 @@ class _ConversationPageState extends State<ConversationPage>
                       },
                       text: 'Share',
                     ),
-                    const SizedBox(height: 100),
+                    const SizedBox(height: _kSpacingHuge),
                   ],
                 ),
               );
@@ -219,13 +243,13 @@ class _ConversationPageState extends State<ConversationPage>
 
             return Column(
               children: [
-                const SizedBox(height: 16),
+                SizedBox(height: _kSpacingMedium),
                 // Display connection information
                 Text(
                   'Connected with:',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: _kSpacingXSmall),
                 Text(
                   partnerUsername,
                   style: Theme.of(context)
@@ -239,21 +263,23 @@ class _ConversationPageState extends State<ConversationPage>
                     '(${partnerLanguage.name})',
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                const SizedBox(height: 8),
+                SizedBox(height: _kSpacingSmall),
                 // Translation status
                 if (roomViewModel.isTranslationActive)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: _kBadgeHorizontal,
+                        vertical: _kBadgeVertical),
                     decoration: BoxDecoration(
                       color: Colors.green.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(_kBadgeRadius),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.mic, size: 16, color: Colors.green),
-                        const SizedBox(width: 4),
+                        Icon(Icons.mic,
+                            size: _kIconSizeSmall, color: Colors.green),
+                        SizedBox(width: _kSpacingXSmall),
                         Text(
                           roomViewModel.translationStatus.displayName,
                           style: const TextStyle(color: Colors.green),
@@ -265,29 +291,30 @@ class _ConversationPageState extends State<ConversationPage>
                 // Partner speaking indicator
                 if (roomViewModel.isPartnerSpeaking)
                   Container(
-                    margin: const EdgeInsets.only(top: 8),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    margin: EdgeInsets.only(top: _kSpacingSmall),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: _kBadgeHorizontal,
+                        vertical: _kBadgeVertical),
                     decoration: BoxDecoration(
                       color: Colors.orange.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(_kSpeakingRadius),
                       border: Border.all(
                         color: Colors.orange.withValues(alpha: 0.5),
-                        width: 1,
+                        width: _kBorderWidth,
                       ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         SizedBox(
-                          width: 16,
-                          height: 16,
+                          width: _kIconSizeSmall,
+                          height: _kIconSizeSmall,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             color: Colors.orange,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: _kSpacingSmall),
                         Text(
                           '$partnerUsername is speaking...',
                           style: const TextStyle(
@@ -309,22 +336,22 @@ class _ConversationPageState extends State<ConversationPage>
                             children: [
                               Icon(
                                 Icons.mic_none,
-                                size: 64,
+                                size: _kIconSizeLarge,
                                 color: Colors.grey[400],
                               ),
-                              const SizedBox(height: 16),
+                              SizedBox(height: _kSpacingMedium),
                               Text(
                                 'Start speaking...',
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: _kFontSizeTitle,
                                   color: Colors.grey[600],
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              SizedBox(height: _kSpacingSmall),
                               Text(
                                 'Your conversation will appear here',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: _kFontSizeBody,
                                   color: Colors.grey[500],
                                 ),
                               ),
@@ -333,7 +360,7 @@ class _ConversationPageState extends State<ConversationPage>
                         )
                       : ListView.builder(
                           reverse: false,
-                          padding: const EdgeInsets.all(8.0),
+                          padding: EdgeInsets.all(_kPadding / 1),
                           itemCount: roomViewModel.transcript.length,
                           itemBuilder: (context, index) {
                             final message = roomViewModel.transcript[index];
@@ -372,9 +399,9 @@ class _ConversationPageState extends State<ConversationPage>
                             }
 
                             return Card(
-                              margin: const EdgeInsets.symmetric(
-                                vertical: 4,
-                                horizontal: 8,
+                              margin: EdgeInsets.symmetric(
+                                vertical: _kCardMarginVertical,
+                                horizontal: _kCardMarginHorizontal,
                               ),
                               color: cardColor,
                               child: ListTile(
@@ -432,9 +459,9 @@ class _ConversationPageState extends State<ConversationPage>
                         children: [
                           Slider(
                             value: _currentVolume!,
-                            min: 0,
-                            max: 100,
-                            divisions: 100,
+                            min: _kVolumeMin,
+                            max: _kVolumeMax,
+                            divisions: _kVolumeDivisions,
                             label: _currentVolume!.round().toString(),
                             onChanged: (double value) {
                               setState(() {
@@ -459,7 +486,7 @@ class _ConversationPageState extends State<ConversationPage>
                       ),
                     ),
                     SizedBox(
-                      width: 40,
+                      width: _kVolumePercentWidth,
                       child: Text(
                         '${_currentVolume!.round()}%',
                         style: const TextStyle(fontSize: 14),
@@ -467,7 +494,7 @@ class _ConversationPageState extends State<ConversationPage>
                     ),
                   ],
                 ),
-                const SizedBox(height: 50),
+                SizedBox(height: _kBottomSpacing),
               ],
             );
           },

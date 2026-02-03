@@ -16,6 +16,8 @@ class BablefishView extends StatefulWidget {
 }
 
 class _BablefishViewState extends State<BablefishView> {
+  static const int _kDefaultTab = 0;
+
   late PlatformTabController _controller;
   late List<Widget> _tabs;
 
@@ -23,7 +25,7 @@ class _BablefishViewState extends State<BablefishView> {
   void initState() {
     super.initState();
     // Initialize tab controller with Sessions tab selected by default
-    _controller = PlatformTabController(initialIndex: 0);
+    _controller = PlatformTabController(initialIndex: _kDefaultTab);
     // Define the two main tabs/pages
     _tabs = [
       SessionsPage(),
