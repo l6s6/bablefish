@@ -203,10 +203,10 @@ class TranslatorService extends ChangeNotifier {
   ///
   /// [partnerSessionId] - The partner's LT session ID from Firebase
   Future<void> startTranslation(String partnerSessionId) async {
-    // Guard: Prevent double start
-    if (_isTranslating) {
+    // Guard: Prevent double start with same partner
+    if (_isTranslating && _partnerSessionId == partnerSessionId) {
       debugPrint(
-        "⚠️ TranslatorService: Translation already running, ignoring duplicate start",
+        "⚠️ TranslatorService: Translation already running with same partner, ignoring",
       );
       return;
     }
@@ -215,21 +215,6 @@ class TranslatorService extends ChangeNotifier {
       throw Exception(
         "Translation not initialized. Call initializeTranslation first.",
       );
-    }
-
-    // Guard: Check if we already have listeners set up for this partner
-    if (_ownSessionListener != null || _partnerSessionId == partnerSessionId) {
-      debugPrint(
-        "⚠️ TranslatorService: Listeners already configured, skipping duplicate setup",
-      );
-      // But we can still start recording/translation if not active
-      if (!_isTranslating) {
-        await _ltConnection!.startRecording();
-        _isTranslating = true;
-        _updateStatus(TranslatorStatus.translating);
-        notifyListeners();
-      }
-      return;
     }
 
     _partnerSessionId = partnerSessionId;

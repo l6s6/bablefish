@@ -211,8 +211,8 @@ class RoomViewModel extends ChangeNotifier {
             "⚠️ Translation state not clean! Active: $_isTranslationActive, SessionID: $_mySessionId");
         debugPrint("🧹 Cleaning up before re-initialization...");
         await _stopTranslation();
-        // Longer delay to ensure all connections are fully closed
-        await Future.delayed(const Duration(milliseconds: 1000));
+        // Short delay to ensure cleanup completes
+        await Future.delayed(const Duration(milliseconds: 200));
         debugPrint("✅ Cleanup complete, proceeding with fresh initialization");
       }
 
@@ -309,13 +309,6 @@ class RoomViewModel extends ChangeNotifier {
       if (partnerSessionId == _mySessionId) {
         debugPrint("❌ ERROR: Partner session ID is the same as my session ID!");
         debugPrint("   This would create a loop! Aborting translation start.");
-        return;
-      }
-
-      // Additional check: Ensure session IDs are valid (not empty or default)
-      if (partnerSessionId.length < 3) {
-        debugPrint(
-            "❌ ERROR: Partner session ID too short, might be invalid: '$partnerSessionId'");
         return;
       }
 
