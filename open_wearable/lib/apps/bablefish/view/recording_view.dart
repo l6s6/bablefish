@@ -32,7 +32,7 @@ class _RecordingPageState extends State<RecordingPage> {
   Duration _currentPosition = Duration.zero;
   Duration _totalDuration = Duration.zero;
 
-  // Layout / UI constants (remove magic numbers)
+  // Layout / UI constants
   static const double _kPagePadding = 16.0;
   static const double _kSmallGap = 8.0;
   static const double _kLargeGap = 16.0;
@@ -47,15 +47,35 @@ class _RecordingPageState extends State<RecordingPage> {
   static const double _kTranscriptEmptyGap = 12.0;
   static const double _kSliderHorizontalPadding = 25.0;
   static const double _kSliderVerticalGap = 20.0;
+  static const double _kContainerBorderRadius = 12.0;
 
+  // Button sizes
   static const double _kBackButtonSize = 70.0;
   static const double _kPlayButtonSize = 100.0;
   static const double _kForwardButtonSize = 70.0;
 
+  // Audio playback constants
   static const double _kSeekSeconds = 10.0;
 
+  // Slider constants
   static const double _kSliderMin = 0.0;
   static const double _kSliderDefaultMax = 1.0;
+
+  // Time formatting constants
+  static const int _kMinTimeFormattedLength = 8;
+  static const int _kDurationSplitIndex = 0;
+
+  // Color opacity constants
+  static const int _kTranscriptBgShade = 50;
+  static const int _kTranscriptTextShade = 900;
+  static const int _kButtonBgShade = 200;
+  static const int _kButtonFgShade = 800;
+  static const int _kPlayButtonShade = 800;
+  static const int _kEmptyIconShade = 400;
+  static const int _kEmptyTextShade = 600;
+
+  // Elevation constant
+  static const double _kButtonElevation = 0.0;
 
   @override
   void initState() {
@@ -97,7 +117,7 @@ class _RecordingPageState extends State<RecordingPage> {
       try {
         await _audioPlayer.setFilePath(widget._recording.audioFilePath);
       } catch (e) {
-        debugPrint("⚠️ Could not load audio file: $e");
+        print("Could not load audio file: $e");
       }
     }
   }
@@ -142,18 +162,18 @@ class _RecordingPageState extends State<RecordingPage> {
 
         // Add emojis for display and add colors for styling
         if (line.contains('You:')) {
-          bgColor = Colors.blue.shade50;
-          textColor = Colors.blue.shade900;
+          bgColor = Colors.blue[_kTranscriptBgShade]!;
+          textColor = Colors.blue[_kTranscriptTextShade]!;
           icon = Icons.mic;
           displayLine = line.replaceFirst('You:', '🎤 You:');
         } else if (line.contains('Partner:')) {
-          bgColor = Colors.purple.shade50;
-          textColor = Colors.purple.shade900;
+          bgColor = Colors.purple[_kTranscriptBgShade]!;
+          textColor = Colors.purple[_kTranscriptTextShade]!;
           icon = Icons.translate;
           displayLine = line.replaceFirst('Partner:', '🌐 Partner:');
         } else {
-          bgColor = Colors.grey.shade50;
-          textColor = Colors.grey.shade900;
+          bgColor = Colors.grey[_kTranscriptBgShade]!;
+          textColor = Colors.grey[_kTranscriptTextShade]!;
           icon = Icons.text_fields;
           displayLine = line;
         }
@@ -181,7 +201,6 @@ class _RecordingPageState extends State<RecordingPage> {
                   style: TextStyle(
                     fontSize: _kTranscriptFontSize,
                     color: textColor,
-                    height: 1.4,
                   ),
                 ),
               ),
@@ -199,13 +218,19 @@ class _RecordingPageState extends State<RecordingPage> {
         .watch<RecordingViewModel>()
         .recordings
         .firstWhere((r) => r.id == widget._recording.id,
-            orElse: () => widget._recording);
+        orElse: () => widget._recording);
 
     // Format durations for display (HH:MM:SS)
-    String currentTimeFormatted =
-        _currentPosition.toString().split('.').first.padLeft(8, '0');
-    String durationFormatted =
-        _totalDuration.toString().split('.').first.padLeft(8, '0');
+    String currentTimeFormatted = _currentPosition
+        .toString()
+        .split('.')
+        .elementAt(_kDurationSplitIndex)
+        .padLeft(_kMinTimeFormattedLength, '0');
+    String durationFormatted = _totalDuration
+        .toString()
+        .split('.')
+        .elementAt(_kDurationSplitIndex)
+        .padLeft(_kMinTimeFormattedLength, '0');
 
     return Scaffold(
       appBar: AppBar(
@@ -226,7 +251,7 @@ class _RecordingPageState extends State<RecordingPage> {
             // Display recording date and time range
             Text(
               "${DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.startTime)} - ${DateFormat("HH:mm").format(currentRecording.endTime)}",
-              style: TextStyle(color: Colors.grey[600]),
+              style: const TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: _kLargeGap),
 
@@ -234,9 +259,9 @@ class _RecordingPageState extends State<RecordingPage> {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey[300]!),
+                  color: Colors.white10,
+                  borderRadius: BorderRadius.circular(_kContainerBorderRadius),
+                  border: Border.all(color: Colors.grey),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,55 +271,57 @@ class _RecordingPageState extends State<RecordingPage> {
                       padding: const EdgeInsets.all(_kTranscriptPadding),
                       child: Row(
                         children: [
-                          Icon(Icons.article,
-                              size: _kHeaderIconSize, color: Colors.grey[700]),
+                          Icon(
+                            Icons.article,
+                            size: _kHeaderIconSize,
+                            color: Colors.grey,
+                          ),
                           const SizedBox(width: _kSmallGap),
-                          Text(
+                          const Text(
                             'Transcript',
                             style: TextStyle(
                               fontSize: _kHeaderTextSize,
                               fontWeight: FontWeight.bold,
-                              color: Colors.grey[800],
                             ),
                           ),
                         ],
                       ),
                     ),
-                    Divider(height: 1, color: Colors.grey[300]),
+                    const Divider(color: Colors.grey),
 
                     // Transcript content
                     Expanded(
                       child: currentRecording.transcript.isEmpty
                           ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(24.0),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.speaker_notes_off,
-                                      size: _kTranscriptEmptyIconSize,
-                                      color: Colors.grey[400],
-                                    ),
-                                    const SizedBox(
-                                        height: _kTranscriptEmptyGap),
-                                    Text(
-                                      'No transcript available',
-                                      style: TextStyle(
-                                        color: Colors.grey[600],
-                                        fontSize: _kTranscriptFontSize,
-                                      ),
-                                    ),
-                                  ],
+                        child: Padding(
+                          padding: const EdgeInsets.all(_kSmallGap),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.speaker_notes_off,
+                                size: _kTranscriptEmptyIconSize,
+                                color: Colors.grey[_kEmptyIconShade],
+                              ),
+                              const SizedBox(
+                                  height: _kTranscriptEmptyGap),
+                              Text(
+                                'No transcript available',
+                                style: TextStyle(
+                                  color: Colors.grey[_kEmptyTextShade],
+                                  fontSize: _kTranscriptFontSize,
                                 ),
                               ),
-                            )
+                            ],
+                          ),
+                        ),
+                      )
                           : SingleChildScrollView(
-                              padding:
-                                  const EdgeInsets.all(_kTranscriptPadding),
-                              child: _buildTranscriptContent(
-                                  currentRecording.transcript),
-                            ),
+                        padding:
+                        const EdgeInsets.all(_kTranscriptPadding),
+                        child: _buildTranscriptContent(
+                            currentRecording.transcript),
+                      ),
                     ),
                   ],
                 ),
@@ -308,7 +335,7 @@ class _RecordingPageState extends State<RecordingPage> {
               // Timeline slider for seeking through the recording
               Slider(
                 min: _kSliderMin,
-                max: _totalDuration.inSeconds.toDouble() > 0
+                max: _totalDuration.inSeconds.toDouble() > _kSliderMin
                     ? _totalDuration.inSeconds.toDouble()
                     : _kSliderDefaultMax,
                 label: currentTimeFormatted,
@@ -326,11 +353,11 @@ class _RecordingPageState extends State<RecordingPage> {
                   children: [
                     Text(
                       currentTimeFormatted,
-                      style: TextStyle(color: Colors.grey[600]),
+                      style: const TextStyle(color: Colors.grey),
                     ),
                     Text(
                       durationFormatted,
-                      style: TextStyle(color: Colors.grey[600]),
+                      style: const TextStyle(color: Colors.grey),
                     ),
                   ],
                 ),
@@ -347,9 +374,9 @@ class _RecordingPageState extends State<RecordingPage> {
                     child: FittedBox(
                       child: FloatingActionButton(
                         heroTag: 'backwards_button',
-                        backgroundColor: Colors.grey[200],
-                        foregroundColor: Colors.grey[800],
-                        elevation: 0,
+                        backgroundColor: Colors.grey[_kButtonBgShade],
+                        foregroundColor: Colors.grey[_kButtonFgShade],
+                        elevation: _kButtonElevation,
                         onPressed: _seekBackward,
                         child: const Icon(Icons.replay_10),
                       ),
@@ -362,9 +389,9 @@ class _RecordingPageState extends State<RecordingPage> {
                     child: FittedBox(
                       child: FloatingActionButton(
                         heroTag: 'play_button',
-                        backgroundColor: Colors.grey[800],
+                        backgroundColor: Colors.grey[_kPlayButtonShade],
                         foregroundColor: Colors.white,
-                        elevation: 0,
+                        elevation: _kButtonElevation,
                         onPressed: () => {
                           if (_isPlaying)
                             _audioPlayer.pause()
@@ -372,7 +399,7 @@ class _RecordingPageState extends State<RecordingPage> {
                             _audioPlayer.play(),
                         },
                         child:
-                            Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
+                        Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
                       ),
                     ),
                   ),
@@ -383,9 +410,9 @@ class _RecordingPageState extends State<RecordingPage> {
                     child: FittedBox(
                       child: FloatingActionButton(
                         heroTag: 'forwards_button',
-                        backgroundColor: Colors.grey[200],
-                        foregroundColor: Colors.grey[800],
-                        elevation: 0,
+                        backgroundColor: Colors.grey[_kButtonBgShade],
+                        foregroundColor: Colors.grey[_kButtonFgShade],
+                        elevation: _kButtonElevation,
                         onPressed: _seekForward,
                         child: const Icon(Icons.forward_10),
                       ),

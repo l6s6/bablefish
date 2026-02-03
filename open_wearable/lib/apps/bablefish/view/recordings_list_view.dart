@@ -20,6 +20,16 @@ import 'package:provider/provider.dart';
 class RecordingsListPage extends StatelessWidget {
   const RecordingsListPage({super.key});
 
+  // Layout constants
+  static const double _kListPaddingTop = 10.0;
+  static const double _kListPaddingBottom = 10.0;
+  static const double _kListPaddingLeft = 0.0;
+  static const double _kListPaddingRight = 0.0;
+
+  // Sort comparison constants
+  static const int _kSortBefore = -1;
+  static const int _kSortAfter = 1;
+
   @override
   Widget build(BuildContext context) {
     // Use watch instead of read so UI rebuilds when recordings change
@@ -34,10 +44,10 @@ class RecordingsListPage extends StatelessWidget {
     // 2. Within groups, items are sorted by date, with the newest first
     sortedRecordings.sort((a, b) {
       if (a.isFavourite && !b.isFavourite) {
-        return -1; // a (favourite) comes before b (not favourite)
+        return _kSortBefore; // a (favourite) comes before b (not favourite)
       }
       if (!a.isFavourite && b.isFavourite) {
-        return 1; // b (favourite) comes before a (not favourite)
+        return _kSortAfter; // b (favourite) comes before a (not favourite)
       }
       // If both are favourites or both are not, sort by date descending
       return b.endTime.compareTo(a.endTime);
@@ -61,7 +71,12 @@ class RecordingsListPage extends StatelessWidget {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
+        padding: const EdgeInsets.fromLTRB(
+          _kListPaddingLeft,
+          _kListPaddingTop,
+          _kListPaddingRight,
+          _kListPaddingBottom,
+        ),
         child: ListView.builder(
           itemCount: sortedRecordings.length,
           itemBuilder: (context, index) {
@@ -85,6 +100,12 @@ class _RecordingTile extends StatelessWidget {
   final Recording _recording;
   final VoidCallback _onMorePressed;
 
+  // Layout constants
+  static const double _kTilePaddingLeft = 15.0;
+
+  // Color shade constant
+  static const int _kSubtitleColorShade = 600;
+
   const _RecordingTile({
     required Recording recording,
     required VoidCallback onMorePressed,
@@ -95,12 +116,12 @@ class _RecordingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return PlatformListTile(
       material: (context, platform) => MaterialListTileData(
-        contentPadding: const EdgeInsets.only(left: 15),
+        contentPadding: const EdgeInsets.only(left: _kTilePaddingLeft),
       ),
       title: Text(_recording.title),
       subtitle: Text(
         DateFormat("MMM dd, yyyy HH:mm").format(_recording.endTime),
-        style: TextStyle(color: Colors.grey[600]),
+        style: TextStyle(color: Colors.grey[_kSubtitleColorShade]),
       ),
       leading: const Icon(Icons.mic),
       trailing: Row(
