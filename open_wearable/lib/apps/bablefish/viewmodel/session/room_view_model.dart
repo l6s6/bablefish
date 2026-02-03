@@ -100,7 +100,9 @@ class RoomViewModel extends ChangeNotifier {
 
     _currentUser = user;
     try {
-      RoomCodes code = RoomCodes.values.byName(roomCode);
+      RoomCodes code = RoomCodes.values.firstWhere(
+        (code) => code.name.toLowerCase() == roomCode.toLowerCase(),
+      );
       _listenToRoomChanges(code);
       _currentRoom = await _roomService.joinRoom(user, code);
     } catch (e) {
@@ -152,7 +154,10 @@ class RoomViewModel extends ChangeNotifier {
       _currentRoom = updatedRoomData;
 
       // Start LT Session when both users have joined
-      if (oldStatus == RoomStatus.waiting &&
+      // This triggers when:
+      // 1. Host creates room (waiting) and guest joins (connected)
+      // 2. Guest joins directly (oldStatus is null because _currentRoom was null)
+      if ((oldStatus == RoomStatus.waiting || oldStatus == null) &&
           newStatus == RoomStatus.connected) {
         debugPrint("🎯 Both users connected! Initializing translation...");
         await _initializeTranslation(isHost);

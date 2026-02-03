@@ -100,7 +100,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
   ///
   /// Trims whitespace and checks if the code is non-empty before joining.
   void _submitManualCode() {
-    final code = _manualController.text.trim().toLowerCase();
+    final code = _manualController.text.trim();
     if (code.isNotEmpty) {
       _joinRoom(code);
     }
