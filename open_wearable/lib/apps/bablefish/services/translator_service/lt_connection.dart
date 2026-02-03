@@ -135,10 +135,6 @@ class LTConnection implements SSEHandler {
     };
 
     debugPrint("   LTConnection: Starting session...");
-    debugPrint("   Source: $sourceLangCode, Target: $targetLangCode");
-    debugPrint("   MT enabled: ${[targetLangCode]}");
-    debugPrint("   TTS enabled: $targetLangCode");
-    debugPrint("   Setup data: ${jsonEncode(setupData)}");
 
     final response = await httpClient.post(
       Uri.parse("$url/webapi/get_default_asr"),
@@ -177,9 +173,6 @@ class LTConnection implements SSEHandler {
   void startListening(String partnerSessionId) {
     // Check if already listening to this session
     if (_partnerSessionId == partnerSessionId) {
-      debugPrint(
-        "LTConnection: Already listening to session $partnerSessionId, skipping duplicate",
-      );
       return;
     }
 
@@ -203,9 +196,6 @@ class LTConnection implements SSEHandler {
         : filterType == 'mt'
             ? 'PartnerListener'
             : 'Unknown';
-    debugPrint(
-      "LTConnection ($_connectionId): Message filter set to: ${filterType ?? 'all'}",
-    );
   }
 
   /// Start recording and sending audio.
@@ -304,13 +294,11 @@ class LTConnection implements SSEHandler {
   /// Pause audio recording.
   void pauseAudio() {
     _paused = true;
-    debugPrint("LTConnection: Audio paused");
   }
 
   /// Resume audio recording.
   void unpauseAudio() {
     _paused = false;
-    debugPrint("LTConnection: Audio unpaused");
   }
 
   /// End the current session.
@@ -329,7 +317,6 @@ class LTConnection implements SSEHandler {
         await _sendControl("END");
       } catch (e) {
         // Ignore errors when sending END command
-        // Session will be cleaned up on server side eventually
         debugPrint(
           "LTConnection: Could not send END command (ignoring): $e",
         );
@@ -374,9 +361,6 @@ class LTConnection implements SSEHandler {
 
       // DEBUG: Log all incoming messages
       final connId = _connectionId ?? 'Unknown';
-      debugPrint(
-        "[$connId] Received - Sender: ${message.sender}, LinkedData: ${message.hasLinkedData}, Text: ${message.text}",
-      );
 
       // Detect partner speaking activity (only for partner session listener with MT filter)
       if (_filterMessageType == 'mt' && message.sender != null) {
@@ -386,14 +370,11 @@ class LTConnection implements SSEHandler {
         if (senderLower.startsWith('asr')) {
           // Check for speech segment signals
           if (message.signal == 'speech_segment_start') {
-            debugPrint("[$connId] Partner started speaking (signal)");
             onPartnerActivity?.call(true);
           } else if (message.signal == 'speech_segment_end') {
-            debugPrint("[$connId] Partner stopped speaking (signal)");
             onPartnerActivity?.call(false);
           } else if (message.text != null && message.text!.isNotEmpty) {
             // Any ASR text means partner is still speaking - keep indicator active
-            debugPrint("[$connId] Partner speaking activity (ASR text)");
             onPartnerActivity?.call(true);
           }
         }
@@ -402,8 +383,6 @@ class LTConnection implements SSEHandler {
       // TTS audio - always process BEFORE filtering
       final ttsPath = message.getTtsPath();
       if (ttsPath != null) {
-        debugPrint("[$connId] TTS audio from ${message.sender}");
-        debugPrint("[$connId] TTS path: $ttsPath");
         _downloadAndForwardAudio(ttsPath);
 
         // IMPORTANT: Only extract TTS text as translation when listening to partner session
@@ -418,11 +397,7 @@ class LTConnection implements SSEHandler {
           final recentMT = _lastMTMessageTime != null &&
               now.difference(_lastMTMessageTime!).inSeconds < 2;
 
-          if (recentMT) {
-            debugPrint(
-              "[$connId] Skipping TTS text (MT messages available): ${message.text}",
-            );
-          } else {
+          if (!recentMT) {
             // No recent MT messages, use TTS text as fallback
             // Deduplication: Check if this text was already processed
             final messageId = data['message_id'];
@@ -453,35 +428,20 @@ class LTConnection implements SSEHandler {
       if (_filterMessageType != null && message.sender != null) {
         final senderLower = message.sender!.toLowerCase();
 
-        debugPrint(
-          "[$connId] Filtering - Type: $_filterMessageType, Sender: $senderLower",
-        );
-
         // Skip further text processing for TTS messages (already handled above)
         if (senderLower.startsWith('tts')) {
           return;
         }
 
-        // Check if message should be filtered out
-        if (_filterMessageType == 'asr' && !senderLower.startsWith('asr')) {
-          // Filter is set to ASR but message is not from ASR - skip
-          debugPrint("[$connId] Filtered out (not ASR): $senderLower");
+        // Filter does not match message
+        if ((_filterMessageType == 'asr' && !senderLower.startsWith('asr')) ||
+            (_filterMessageType == 'mt' && !senderLower.startsWith('mt'))) {
           return;
         }
-        if (_filterMessageType == 'mt' && !senderLower.startsWith('mt')) {
-          // Filter is set to MT but message is not from MT - skip
-          debugPrint("[$connId] Filtered out (not MT): $senderLower");
-          return;
-        }
-
-        debugPrint("[$connId] Message passed filter");
 
         // Track that we received an MT message
         if (senderLower.startsWith('mt')) {
           _lastMTMessageTime = DateTime.now();
-          debugPrint(
-            "[$connId] MT message tracked at ${_lastMTMessageTime}",
-          );
         }
       }
 

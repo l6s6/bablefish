@@ -57,9 +57,12 @@ class RoomService {
 
       final roomData =
           RoomData.fromJson(Map<String, dynamic>.from(snapshot.value as Map));
+
+      // Check if room is full
       if (roomData.status != RoomStatus.waiting) {
-        return null; // Room is full.
+        return null;
       }
+
       Map<String, Object?> disconnectUpdates = {
         'status': RoomStatus.waiting.name,
         'guestUserId': null,
@@ -69,7 +72,6 @@ class RoomService {
         'guestSessionId': null,
       };
 
-      // WICHTIG: Erst onDisconnect registrieren
       await roomRef.onDisconnect().update(disconnectUpdates);
 
       roomData.guest = guest;
@@ -109,9 +111,10 @@ class RoomService {
         if (roomData.status == RoomStatus.connected) {
           final Map<String, Object?> updates;
           if (isHost) {
+            // Make guest the new host
             updates = {
               'hostUserId': roomData.guest?.userId,
-              'hostSessionId': roomData.guestSessionId,
+              'hostSessionId': null,
               'hostUsername': roomData.guest?.username,
               'hostLanguage': roomData.guest?.language.name,
               'hostVolume': roomData.guest?.ttsVolume,
@@ -123,7 +126,9 @@ class RoomService {
               'status': RoomStatus.waiting.name,
             };
           } else {
+            // Remove guest data and host data
             updates = {
+              'hostSessionId': null,
               'guestUserId': null,
               'guestSessionId': null,
               'guestUsername': null,
