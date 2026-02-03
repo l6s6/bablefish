@@ -17,8 +17,9 @@ import 'package:provider/provider.dart';
 /// Also displays recording metadata (title, date/time) and provides
 /// access to recording options (rename, favorite, export, delete).
 class RecordingPage extends StatefulWidget {
-  final Recording recording;
-  const RecordingPage({super.key, required this.recording});
+  final Recording _recording;
+  const RecordingPage({super.key, required Recording recording})
+      : _recording = recording;
 
   @override
   State<RecordingPage> createState() => _RecordingPageState();
@@ -66,9 +67,9 @@ class _RecordingPageState extends State<RecordingPage> {
 
   /// Loads the audio file from the recording's file path.
   Future<void> _setInitialAudio() async {
-    if (widget.recording.audioFilePath.isNotEmpty) {
+    if (widget._recording.audioFilePath.isNotEmpty) {
       try {
-        await _audioPlayer.setFilePath(widget.recording.audioFilePath);
+        await _audioPlayer.setFilePath(widget._recording.audioFilePath);
       } catch (e) {
         debugPrint("⚠️ Could not load audio file: $e");
       }
@@ -165,8 +166,8 @@ class _RecordingPageState extends State<RecordingPage> {
     final Recording currentRecording = context
         .watch<RecordingViewModel>()
         .recordings
-        .firstWhere((r) => r.id == widget.recording.id,
-            orElse: () => widget.recording);
+        .firstWhere((r) => r.id == widget._recording.id,
+            orElse: () => widget._recording);
 
     // Format durations for display (HH:MM:SS)
     String currentTimeFormatted =
