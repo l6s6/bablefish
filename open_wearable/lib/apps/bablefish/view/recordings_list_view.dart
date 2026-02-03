@@ -5,7 +5,7 @@ import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/recording_edit_dialog.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// List view displaying all saved conversation recordings.

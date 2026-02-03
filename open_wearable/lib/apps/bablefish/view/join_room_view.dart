@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// View for joining an existing conversation room.

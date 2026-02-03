@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
+import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/translator_service.dart';
-import 'package:open_wearable/apps/bablefish/services/translator_service/translator_status.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/conversation/conversation_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.dart';
 
 /// ViewModel for managing translation functionality.
 ///

@@ -7,8 +7,8 @@ import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 
+import '../../model/translator_status.dart';
 import 'lt_connection.dart';
-import 'translator_status.dart';
 
 /// Service that manages the simultaneous translation between two users.
 ///

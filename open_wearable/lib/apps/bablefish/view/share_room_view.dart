@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 

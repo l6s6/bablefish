@@ -5,9 +5,9 @@ import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
 import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/interaction/gesture_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
 import 'package:open_wearable/widgets/home_page.dart';
 import 'package:provider/provider.dart';
 

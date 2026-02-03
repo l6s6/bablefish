@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// Settings page for configuring user preferences.

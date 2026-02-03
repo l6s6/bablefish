@@ -4,14 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
+import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/translator_service.dart';
-import 'package:open_wearable/apps/bablefish/services/translator_service/translator_status.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../model/recording.dart';
+import '../model/recording.dart';
 
 class RoomViewModel extends ChangeNotifier {
   final RoomService _roomService;

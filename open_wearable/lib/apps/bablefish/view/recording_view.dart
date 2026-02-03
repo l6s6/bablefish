@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/recording_edit_dialog.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// Detail view for playing and managing a single recording.

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// Shows a modal bottom sheet with options for managing a recording.

@@ -3,10 +3,10 @@ import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/interaction/gesture_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/interaction/voice_command_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/voice_command_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// Landing page for the Bablefish app sessions feature.
@@ -25,7 +25,6 @@ class SessionsPage extends StatefulWidget {
 }
 
 class _SessionsPageState extends State<SessionsPage> {
-
   @override
   void initState() {
     super.initState();
@@ -42,7 +41,8 @@ class _SessionsPageState extends State<SessionsPage> {
         },
         onLeaveRoom: () async {
           // Not applicable in SessionsPage since user is not in a room
-          debugPrint('🚪 SessionsPage: Leave room gesture ignored (not in room)');
+          debugPrint(
+              '🚪 SessionsPage: Leave room gesture ignored (not in room)');
         },
         isInRoom: () => false, // Always false when in SessionsPage
       );
@@ -69,7 +69,7 @@ class _SessionsPageState extends State<SessionsPage> {
         MaterialPageRoute<void>(
           builder: (context) => ConversationPage(),
         ),
-            (Route<dynamic> route) => false,
+        (Route<dynamic> route) => false,
       );
     } else {
       // TODO: Handle case where room code is already in use

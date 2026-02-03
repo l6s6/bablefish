@@ -13,11 +13,11 @@ import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_comma
 import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/interaction/gesture_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/interaction/voice_command_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/preferences/settings_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/recordings/recording_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/session/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/voice_command_view_model.dart';
 import 'package:open_wearable/models/log_file_manager.dart';
 import 'package:open_wearable/models/wearable_connector.dart';
 import 'package:open_wearable/router.dart';
