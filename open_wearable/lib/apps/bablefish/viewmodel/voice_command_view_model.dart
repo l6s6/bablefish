@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_command_service.dart';
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/voice_commands.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_command_service.dart';
 
 class VoiceCommandViewModel extends ChangeNotifier {
   final VoiceCommandService _voiceCommandService;
@@ -48,7 +48,8 @@ class VoiceCommandViewModel extends ChangeNotifier {
   /// Start voice command listening with UI sound feedback
   Future<void> startListening() async {
     if (_isListening || _isWaitingForRoomCode) {
-      debugPrint('VoiceCommandViewModel: Already listening or waiting for room code');
+      debugPrint(
+          'VoiceCommandViewModel: Already listening or waiting for room code');
       return;
     }
 
@@ -139,7 +140,8 @@ class VoiceCommandViewModel extends ChangeNotifier {
         final roomCode = _voiceCommandService.keywordToEnum(roomCodeKeyword);
 
         if (roomCode != null) {
-          debugPrint('VoiceCommandViewModel: Room code detected: ${roomCode.name}');
+          debugPrint(
+              'VoiceCommandViewModel: Room code detected: ${roomCode.name}');
           await _playVoiceCommandEndSound();
 
           // Execute join room callback
@@ -149,7 +151,8 @@ class VoiceCommandViewModel extends ChangeNotifier {
             debugPrint('VoiceCommandViewModel: No join room callback set');
           }
         } else {
-          debugPrint('VoiceCommandViewModel: Invalid room code: $roomCodeKeyword');
+          debugPrint(
+              'VoiceCommandViewModel: Invalid room code: $roomCodeKeyword');
           await _playVoiceCommandEndSound();
         }
       } else {
@@ -172,7 +175,6 @@ class VoiceCommandViewModel extends ChangeNotifier {
     try {
       await _voiceCommandService.cancelListening();
 
-
       _isListening = false;
       _isWaitingForRoomCode = false;
       notifyListeners();
@@ -189,7 +191,6 @@ class VoiceCommandViewModel extends ChangeNotifier {
       // Play reverse sound for timeout using generalized UI sound method
       await _playVoiceCommandEndSound();
 
-
       _isListening = false;
       _isWaitingForRoomCode = false;
       notifyListeners();
@@ -199,7 +200,6 @@ class VoiceCommandViewModel extends ChangeNotifier {
       debugPrint('VoiceCommandViewModel: Error handling timeout: $e');
     }
   }
-
 
   Future<void> _playVoiceCommandStartSound() async {
     try {

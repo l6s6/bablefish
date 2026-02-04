@@ -60,6 +60,7 @@ class RoomData {
       host: User(
         userId: json['hostUserId'],
         username: json['hostUsername'],
+        ltToken: json['hostLtToken'],
         language: parseEnum(
           Languages.values,
           json['hostLanguage'],
@@ -72,8 +73,12 @@ class RoomData {
           ? User(
               userId: json['guestUserId'],
               username: json['guestUsername'] ?? '',
+              ltToken: json['guestLtToken'],
               language: parseEnum(
-                  Languages.values, json['guestLanguage'], Languages.english,),
+                Languages.values,
+                json['guestLanguage'],
+                Languages.english,
+              ),
               ttsVolume: (json['guestVolume'] as num?)?.toInt() ?? 80,
             )
           : null,

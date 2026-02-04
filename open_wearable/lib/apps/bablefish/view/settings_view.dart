@@ -22,6 +22,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _usernameController;
+  late final TextEditingController _ltTokenController;
   late Languages _selectedLanguage;
   late double _currentVolume;
   late String _userID;
@@ -56,6 +57,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _usernameController = TextEditingController(
       text: user.username,
     );
+    _ltTokenController = TextEditingController(text: user.ltToken);
     _selectedLanguage = user.language;
     _currentVolume = user.ttsVolume.toDouble();
     _userID = user.userId;
@@ -78,6 +80,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final newSettings = User(
       username: _usernameController.text,
       language: _selectedLanguage,
+      ltToken: _ltTokenController.text,
       ttsVolume: _currentVolume.round(),
       userId: settingsViewModel.user.userId,
     );
@@ -106,12 +109,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         child: Column(
           children: [
-            // Display user ID (for debugging/reference)
-            Text(
-              "id: $_userID",
-              style: TextStyle(color: Colors.grey[_kUserIdColorShade]),
-            ),
-            const SizedBox(height: _kSmallGap),
             // Profile Settings Section
             Text(
               'Profile Settings',
@@ -181,6 +178,26 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 );
               },
+            ),
+            const SizedBox(height: _kLargeGap),
+
+            // Language Section
+            Text(
+              'LT Token',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: _kMediumGap),
+            // LT Token input field
+            TextField(
+              controller: _ltTokenController,
+              decoration: const InputDecoration(
+                labelText: 'LT Token',
+                prefixIcon: Icon(Icons.token),
+                border: OutlineInputBorder(),
+              ),
             ),
             const SizedBox(height: _kLargeGap),
 

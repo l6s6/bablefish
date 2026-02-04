@@ -96,7 +96,7 @@ class TranslatorService extends ChangeNotifier {
     );
 
     final String? ltUrl = dotenv.env['LT_URL'];
-    final String? ltToken = dotenv.env['LT_TOKEN'];
+    final String? ltToken = currentUser.ltToken;
 
     if (ltUrl == null || ltUrl.isEmpty) {
       throw Exception("LT_URL not configured in .env file");

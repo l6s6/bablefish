@@ -80,6 +80,7 @@ class _ConversationPageState extends State<ConversationPage>
         onVoiceCommandTrigger: () async {
           final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
           await voiceCommandViewModel.startListening();
+          await voiceCommandViewModel.startListening();
         },
         onLeaveRoom: () async {
           // Use existing _leaveRoom method without confirmation
@@ -254,25 +255,57 @@ class _ConversationPageState extends State<ConversationPage>
               children: [
                 SizedBox(height: _kSpacingMedium),
                 // Display connection information
-                Text(
-                  'Connected with:',
-                  style: Theme.of(context).textTheme.titleMedium,
+                Row(
+                  mainAxisSize: MainAxisSize.max,
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    Column(
+                      children: [
+                        Text(
+                          'Partner:',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        SizedBox(height: _kSpacingXSmall),
+                        Text(
+                          partnerUsername,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        // Show partner's language if available
+                        if (partnerLanguage != null)
+                          Text(
+                            '(${partnerLanguage.name})',
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                        SizedBox(height: _kSpacingSmall),
+                      ],
+                    ),
+                    Column(
+                      children: [
+                        Text(
+                          'You:',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        SizedBox(height: _kSpacingXSmall),
+                        Text(
+                          user.username,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        // Show own language
+                        Text(
+                          '(${user.language.name})',
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        SizedBox(height: _kSpacingSmall),
+                      ],
+                    ),
+                  ],
                 ),
-                SizedBox(height: _kSpacingXSmall),
-                Text(
-                  partnerUsername,
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                // Show partner's language if available
-                if (partnerLanguage != null)
-                  Text(
-                    '(${partnerLanguage.name})',
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                SizedBox(height: _kSpacingSmall),
                 // Translation status
                 if (roomViewModel.isTranslationActive)
                   Container(
@@ -490,6 +523,7 @@ class _ConversationPageState extends State<ConversationPage>
                                 userId: user.userId,
                                 username: user.username,
                                 language: user.language,
+                                ltToken: user.ltToken,
                                 ttsVolume: value.round(),
                               );
                               await settingsViewModel.updateSettings(newUser);

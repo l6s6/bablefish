@@ -1,24 +1,29 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 
 /// Data model representing a user and their application settings.
 class User {
   final String _userId;
   final String _username;
+  final String? _ltToken;
   final Languages _language;
   final int _ttsVolume;
 
   String get userId => _userId;
   String get username => _username;
+  String? get ltToken => _ltToken;
   Languages get language => _language;
   int get ttsVolume => _ttsVolume;
 
   const User({
     required String userId,
     required String username,
+    required String? ltToken,
     required Languages language,
     required int ttsVolume,
   })  : _userId = userId,
         _username = username,
+        _ltToken = ltToken,
         _language = language,
         _ttsVolume = ttsVolume;
 
@@ -27,6 +32,7 @@ class User {
     return User(
       userId: json['userId'] as String,
       username: json['username'] as String,
+      ltToken: json['ltToken'] as String,
       ttsVolume: json['ttsVolume'] as int,
       language: Languages.values.byName(json['language'] as String),
     );
@@ -37,6 +43,7 @@ class User {
     return {
       'userId': _userId,
       'username': _username,
+      'ltToken': _ltToken,
       'language': _language.name,
       'ttsVolume': _ttsVolume,
     };
@@ -45,6 +52,7 @@ class User {
   /// Returns a [User] with default values for initialization.
   static User initial(String newUserId) => User(
         userId: newUserId,
+        ltToken: dotenv.env['LT_TOKEN'] ?? '',
         username: 'User',
         language: Languages.english,
         ttsVolume: 80,

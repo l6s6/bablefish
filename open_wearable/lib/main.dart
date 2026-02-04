@@ -10,7 +10,6 @@ import 'package:open_earable_flutter/open_earable_flutter.dart' hide logger;
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_command_service.dart';
-import 'package:open_wearable/apps/bablefish/services/foreground/foreground_task_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
 import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
@@ -35,9 +34,6 @@ import 'view_models/wearables_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Initialize foreground task system for voice commands and other services
-  ForegroundTaskService.initializeCommunicationPort();
 
   // Load environment variables FIRST before any services need them
   try {

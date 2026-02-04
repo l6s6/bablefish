@@ -30,6 +30,7 @@ void main() {
           userId: 'test-user-123',
           username: 'TestUser',
           language: Languages.english,
+          ltToken: 'testToken',
           ttsVolume: 80,
         );
 
@@ -59,6 +60,7 @@ void main() {
         final newUser = const User(
           userId: 'new-user-456',
           username: 'NewUser',
+          ltToken: 'testToken',
           language: Languages.french,
           ttsVolume: 90,
         );
@@ -80,18 +82,21 @@ void main() {
           const User(
             userId: '1',
             username: 'User1',
+            ltToken: 'testToken',
             language: Languages.german,
             ttsVolume: 70,
           ),
           const User(
             userId: '2',
             username: 'User2',
+            ltToken: 'testToken',
             language: Languages.spanish,
             ttsVolume: 80,
           ),
           const User(
             userId: '3',
             username: 'User3',
+            ltToken: 'testToken',
             language: Languages.japanese,
             ttsVolume: 90,
           ),
@@ -193,6 +198,7 @@ void main() {
         final originalUser = const User(
           userId: 'roundtrip-test-123',
           username: 'RoundTripUser',
+          ltToken: 'testToken',
           language: Languages.portuguese,
           ttsVolume: 65,
         );
@@ -211,18 +217,21 @@ void main() {
           const User(
             userId: 'user1',
             username: 'First',
+            ltToken: 'testToken',
             language: Languages.english,
             ttsVolume: 50,
           ),
           const User(
             userId: 'user2',
             username: 'Second',
+            ltToken: 'testToken',
             language: Languages.french,
             ttsVolume: 75,
           ),
           const User(
             userId: 'user3',
             username: 'Third',
+            ltToken: 'testToken',
             language: Languages.chinese,
             ttsVolume: 100,
           ),
@@ -297,12 +306,14 @@ void main() {
           const User(
             userId: 'min',
             username: 'Min',
+            ltToken: 'testToken',
             language: Languages.english,
             ttsVolume: 0,
           ),
           const User(
             userId: 'max',
             username: 'Max',
+            ltToken: 'testToken',
             language: Languages.english,
             ttsVolume: 100,
           ),
@@ -320,6 +331,7 @@ void main() {
 
         final user = User(
           userId: 'long-name-test',
+          ltToken: 'testToken',
           username: longUsername,
           language: Languages.english,
           ttsVolume: 50,
@@ -337,6 +349,7 @@ void main() {
 
         final user = User(
           userId: 'special-chars-test',
+          ltToken: 'testToken',
           username: specialUsername,
           language: Languages.english,
           ttsVolume: 50,

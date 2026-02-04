@@ -1,24 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
-import 'package:record/record.dart';
-
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/model/voice_commands.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
-import 'package:open_wearable/apps/bablefish/services/foreground/foreground_task_service.dart';
+import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
+import 'package:record/record.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// VoiceCommandService kapselt Sprachkommando-Erkennung über KIT Lecture Translator ASR.
 /// Nutzt LT-ASR Engine statt flutter_voice_commands Library.
 class VoiceCommandService {
-
   late final AudioRecorder _recorder;
   final AudioService _audioService;
-  final ForegroundTaskService _foregroundTaskManager;
   bool _isInitialized = false;
 
   // LT-Connection
@@ -51,13 +49,13 @@ class VoiceCommandService {
   // ============= CONSTRUCTOR =============
   VoiceCommandService({
     required AudioService audioService,
-  }) : _audioService = audioService,
-       _foregroundTaskManager = ForegroundTaskService() {
+  }) : _audioService = audioService {
     _recorder = AudioRecorder();
     _voiceCommandKeywords = _buildVoiceCommandKeywords();
     _roomCodeKeywords = _buildRoomCodeKeywords();
 
-    debugPrint('📋 Loaded ${_voiceCommandKeywords.length} voice commands from enum');
+    debugPrint(
+        '📋 Loaded ${_voiceCommandKeywords.length} voice commands from enum');
     debugPrint('📋 Loaded ${_roomCodeKeywords.length} room codes from enum');
 
     // Initialize automatically in background without blocking constructor
@@ -68,12 +66,12 @@ class VoiceCommandService {
   void _initInBackground() async {
     try {
       await init();
-      debugPrint("✅ VoiceCommandService auto-initialized with microphone permissions");
+      debugPrint(
+          "✅ VoiceCommandService auto-initialized with microphone permissions");
     } catch (e) {
       debugPrint("❌ VoiceCommandService auto-initialization failed: $e");
     }
   }
-
 
   /// Initialisiert die ASR-Engine und prüft Berechtigungen
   Future<void> init() async {
@@ -163,7 +161,7 @@ class VoiceCommandService {
       debugPrint("🔋 WakeLock disabled after keyword detection");
 
       // Foreground Service stoppen
-      await _stopForegroundService();
+      //await _stopForegroundService();
       debugPrint("🔕 Foreground Service gestoppt");
     }
   }
@@ -182,20 +180,24 @@ class VoiceCommandService {
       await _audioService.init();
     }
 
+    UserSettingsStorageService userService = UserSettingsStorageService();
+    User user = await userService.loadSettings();
+
     // Read credentials from .env file
     final String? ltUrl = dotenv.env['LT_URL'];
-    final String? ltToken = dotenv.env['LT_TOKEN'];
+    final String? ltToken = user.ltToken;
 
     if (ltUrl == null || ltUrl.isEmpty) {
       throw Exception("LT_URL not configured in .env file");
     }
 
     if (ltToken == null || ltToken.isEmpty) {
-      throw Exception("LT_TOKEN not configured in .env file");
+      throw Exception("LT_TOKEN not configured in user Settings");
     }
 
     _isListeningForRoomCode = false;
-    debugPrint('🎤 Listening for voice commands: ${_voiceCommandKeywords.join(", ")}');
+    debugPrint(
+        '🎤 Listening for voice commands: ${_voiceCommandKeywords.join(", ")}');
 
     // Get the selected microphone device from AudioService
     final selectedDevice = _audioService.getCurrentMicrophone();
@@ -238,7 +240,8 @@ class VoiceCommandService {
     }
 
     _isListeningForRoomCode = true;
-    debugPrint('🏢 Listening for room codes: ${_roomCodeKeywords.take(5).join(", ")}...');
+    debugPrint(
+        '🏢 Listening for room codes: ${_roomCodeKeywords.take(5).join(", ")}...');
 
     // Get the selected microphone device from AudioService
     final selectedDevice = _audioService.getCurrentMicrophone();
@@ -260,7 +263,6 @@ class VoiceCommandService {
     await _stopListening(); // Ohne detectedKeyword → null
   }
 
-
   /// Gibt Engine-Ressourcen frei
   void dispose() {
     _maxTimeoutTimer?.cancel();
@@ -276,11 +278,14 @@ class VoiceCommandService {
   Future<void> _startAsrSession() async {
     final setupData = {
       'language': 'en', // Input: English
-      'mt': jsonEncode(['en']), // KEINE Übersetzung! Nur ASR - use List instead of Set
+      'mt': jsonEncode(
+          ['en']), // KEINE Übersetzung! Nur ASR - use List instead of Set
       'log': 'True',
       'error_correction': 'None', // Match working implementation key name
       'tts': '', // KEIN TTS!
-      'asr_prop': {'mode': 'SendUnstable'}, // Match working implementation key name
+      'asr_prop': {
+        'mode': 'SendUnstable'
+      }, // Match working implementation key name
       'mt_prop': {},
       'prep_prop': {},
       'textseg_prop': {},
@@ -310,12 +315,14 @@ class VoiceCommandService {
     _streamId = ids[1];
     debugPrint("✅ ASR Session: $_sessionId, Stream: $_streamId");
 
-    await _sendControl('START', extra: {'type': 'keyword_detection', 'name': 'FlutterASR'});
+    await _sendControl('START',
+        extra: {'type': 'keyword_detection', 'name': 'FlutterASR'});
     await _sendControl('INFORMATION');
   }
 
   /// Sendet Control Command an LT
-  Future<void> _sendControl(String command, {Map<String, dynamic>? extra}) async {
+  Future<void> _sendControl(String command,
+      {Map<String, dynamic>? extra}) async {
     final data = {'controll': command, ...?extra};
     await http.post(
       Uri.parse('$_baseUrl/webapi/$_sessionId/$_streamId/append'),
@@ -347,7 +354,7 @@ class VoiceCommandService {
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen(
-            (line) {
+        (line) {
           if (line.trim().isEmpty) return;
           _handleSseLine(line);
         },
@@ -405,13 +412,16 @@ class VoiceCommandService {
     debugPrint('Context buffer: $contextText');
 
     // Choose appropriate keyword list based on listening mode
-    final keywordsToCheck = _isListeningForRoomCode ? _roomCodeKeywords : _voiceCommandKeywords;
-    final modeDescription = _isListeningForRoomCode ? 'room codes' : 'voice commands';
+    final keywordsToCheck =
+        _isListeningForRoomCode ? _roomCodeKeywords : _voiceCommandKeywords;
+    final modeDescription =
+        _isListeningForRoomCode ? 'room codes' : 'voice commands';
 
     // check keywords
     for (final keyword in keywordsToCheck) {
       if (contextText.contains(keyword)) {
-        debugPrint('Keyword detected in context: $keyword (type: $modeDescription)');
+        debugPrint(
+            'Keyword detected in context: $keyword (type: $modeDescription)');
         debugPrint('Full context: $contextText');
 
         //stop on first detected keyword
@@ -439,7 +449,8 @@ class VoiceCommandService {
         if (!_active) return;
 
         if (data.isNotEmpty && _buffer.isEmpty) {
-          debugPrint('🎵 First audio data received: ${data.length} bytes - microphone working!');
+          debugPrint(
+              '🎵 First audio data received: ${data.length} bytes - microphone working!');
         }
 
         _buffer.addAll(data);
@@ -522,13 +533,16 @@ class VoiceCommandService {
     }
 
     // Choose appropriate keyword list based on listening mode
-    final keywordsToCheck = _isListeningForRoomCode ? _roomCodeKeywords : _voiceCommandKeywords;
-    final modeDescription = _isListeningForRoomCode ? 'room codes' : 'voice commands';
+    final keywordsToCheck =
+        _isListeningForRoomCode ? _roomCodeKeywords : _voiceCommandKeywords;
+    final modeDescription =
+        _isListeningForRoomCode ? 'room codes' : 'voice commands';
 
     // Prüfe Keywords
     for (final keyword in keywordsToCheck) {
       if (lowerText.contains(keyword)) {
-        debugPrint('✅ Found $modeDescription keyword in accumulated text: $keyword');
+        debugPrint(
+            '✅ Found $modeDescription keyword in accumulated text: $keyword');
         return keyword;
       }
     }
@@ -539,7 +553,9 @@ class VoiceCommandService {
 
   /// Generiert Keywords aus VoiceCommands Enum
   List<String> _buildVoiceCommandKeywords() {
-    return VoiceCommands.values.map((command) => _voiceCommandToKeyword(command)).toList();
+    return VoiceCommands.values
+        .map((command) => _voiceCommandToKeyword(command))
+        .toList();
   }
 
   /// Generiert Keywords aus RoomCodes Enum
@@ -562,10 +578,12 @@ class VoiceCommandService {
     final name = value.name;
 
     // Füge Spaces vor Großbuchstaben ein (camelCase → words)
-    final withSpaces = name.replaceAllMapped(
-      RegExp(r'([A-Z])'),
+    final withSpaces = name
+        .replaceAllMapped(
+          RegExp(r'([A-Z])'),
           (match) => ' ${match.group(1)!.toLowerCase()}',
-    ).trim();
+        )
+        .trim();
 
     return withSpaces.toLowerCase();
   }
@@ -595,28 +613,4 @@ class VoiceCommandService {
 
     return null;
   }
-
-  Future<void> _startForegroundService() async {
-    final success = await _foregroundTaskManager.startService(
-      title: 'Voice commands active',
-      description: 'Detecting voice command...',
-    );
-
-    if (success) {
-      debugPrint("✅ Foreground Service started");
-    } else {
-      debugPrint("❌ Foreground Service start failed");
-    }
-  }
-
-  Future<void> _stopForegroundService() async {
-    final success = await _foregroundTaskManager.stopService();
-
-    if (success) {
-      debugPrint("🛑 Foreground Service stopped");
-    } else {
-      debugPrint("⚠️ Foreground Service could not be stopped");
-    }
-  }
 }
-

@@ -26,6 +26,7 @@ void main() {
       testHost = const User(
         userId: 'host-123',
         username: 'HostUser',
+        ltToken: 'testToken',
         language: Languages.english,
         ttsVolume: 80,
       );
@@ -33,6 +34,7 @@ void main() {
       testGuest = const User(
         userId: 'guest-456',
         username: 'GuestUser',
+        ltToken: 'testToken',
         language: Languages.german,
         ttsVolume: 70,
       );

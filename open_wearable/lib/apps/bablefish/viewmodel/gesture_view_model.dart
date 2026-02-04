@@ -1,9 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart';
-
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
 import 'package:open_wearable/apps/bablefish/model/button_gestures.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
 import 'package:open_wearable/view_models/wearables_provider.dart';
 
 /// Callback type for voice command trigger
@@ -47,8 +47,8 @@ class GestureViewModel extends ChangeNotifier {
   GestureViewModel({
     required EarableService earableService,
     WearablesProvider? wearablesProvider,
-  }) : _earableService = earableService,
-       _wearablesProvider = wearablesProvider {
+  })  : _earableService = earableService,
+        _wearablesProvider = wearablesProvider {
     _setupGestureListener();
     _setupConnectionListener();
     // Try to connect to existing wearables from main app
@@ -88,7 +88,8 @@ class GestureViewModel extends ChangeNotifier {
     try {
       // Check if EarableService already has a connected wearable
       if (_earableService.isConnected) {
-        debugPrint('🎧 GestureViewModel: EarableService already has a connected wearable');
+        debugPrint(
+            '🎧 GestureViewModel: EarableService already has a connected wearable');
         await _setupWearableFeatures();
         return;
       }
@@ -99,24 +100,27 @@ class GestureViewModel extends ChangeNotifier {
         return;
       }
 
-      if (_wearablesProvider!.wearables.isEmpty) {
+      if (_wearablesProvider.wearables.isEmpty) {
         debugPrint('ℹ️ GestureViewModel: No wearables connected in main app');
         return;
       }
 
       // Find first earable from connected wearables
-      final wearable = _findEarableFromWearables(_wearablesProvider!.wearables);
+      final wearable = _findEarableFromWearables(_wearablesProvider.wearables);
       if (wearable == null) {
-        debugPrint('ℹ️ GestureViewModel: No earable found in connected wearables');
+        debugPrint(
+            'ℹ️ GestureViewModel: No earable found in connected wearables');
         return;
       }
 
-      debugPrint('🔗 GestureViewModel: Found connected wearable: ${wearable.name}');
+      debugPrint(
+          '🔗 GestureViewModel: Found connected wearable: ${wearable.name}');
 
       // Connect the EarableService to this wearable
       final success = await _earableService.connectToWearable(wearable);
       if (success) {
-        debugPrint('✅ GestureViewModel: Connected EarableService to ${wearable.name}');
+        debugPrint(
+            '✅ GestureViewModel: Connected EarableService to ${wearable.name}');
         await _setupWearableFeatures();
       }
     } catch (e) {
@@ -158,7 +162,8 @@ class GestureViewModel extends ChangeNotifier {
 
   /// Setup listener for earable connection to auto-start button listening and microphone
   void _setupConnectionListener() {
-    _connectionSubscription = _earableService.connectionStateStream.listen((wearable) async {
+    _connectionSubscription =
+        _earableService.connectionStateStream.listen((wearable) async {
       if (wearable != null) {
         debugPrint('GestureViewModel: Earable connected, setting up features');
         await _setupWearableFeatures();
@@ -229,7 +234,6 @@ class GestureViewModel extends ChangeNotifier {
     _lastGestureTime = DateTime.now();
     notifyListeners();
   }
-
 
   void resetGesture() {
     _lastGesture = ButtonGestures.none;

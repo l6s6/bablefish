@@ -78,47 +78,64 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isLandscape = screenWidth > screenHeight;
+
+    // Responsive sizing
+    final qrSize =
+        isLandscape ? (screenHeight * 0.4).clamp(150.0, 250.0) : _kQrCodeSize;
+
+    final topSpacing = isLandscape ? 20.0 : _kTopSpacing;
+    final qrToLabelSpacing = isLandscape ? 20.0 : _kQrToLabelSpacing;
+    final codeFontSize = isLandscape ? 40.0 : _kCodeFontSize;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Share Room'),
       ),
-      body: SizedBox(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(height: _kTopSpacing),
-            const Text(
-              'Waiting for partner...',
-              style: TextStyle(
-                fontSize: _kHeaderFontSize,
-                fontWeight: _kHeaderFontWeight,
-              ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(height: topSpacing),
+                const Text(
+                  'Waiting for partner...',
+                  style: TextStyle(
+                    fontSize: _kHeaderFontSize,
+                    fontWeight: _kHeaderFontWeight,
+                  ),
+                ),
+                const SizedBox(height: _kHeaderBottomSpacing),
+                QrImageView(
+                  data: widget._roomCode.name,
+                  version: QrVersions.auto,
+                  size: qrSize,
+                ),
+                SizedBox(height: qrToLabelSpacing),
+                const Text(
+                  'Room Code',
+                  style: TextStyle(
+                    fontSize: _kLabelFontSize,
+                    fontWeight: _kLabelFontWeight,
+                  ),
+                ),
+                const SizedBox(height: _kLabelToCodeSpacing),
+                Text(
+                  widget._roomCode.name.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: codeFontSize,
+                    fontWeight: _kCodeFontWeight,
+                  ),
+                ),
+                const SizedBox(height: _kBottomSpacing),
+              ],
             ),
-            const SizedBox(height: _kHeaderBottomSpacing),
-            QrImageView(
-              data: widget._roomCode.name,
-              version: QrVersions.auto,
-              size: _kQrCodeSize,
-            ),
-            const SizedBox(height: _kQrToLabelSpacing),
-            const Text(
-              'Room Code',
-              style: TextStyle(
-                fontSize: _kLabelFontSize,
-                fontWeight: _kLabelFontWeight,
-              ),
-            ),
-            const SizedBox(height: _kLabelToCodeSpacing),
-            Text(
-              widget._roomCode.name.toUpperCase(),
-              style: const TextStyle(
-                fontSize: _kCodeFontSize,
-                fontWeight: _kCodeFontWeight,
-              ),
-            ),
-            const SizedBox(height: _kBottomSpacing),
-          ],
+          ),
         ),
       ),
     );

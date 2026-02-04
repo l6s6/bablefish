@@ -21,6 +21,7 @@ void main() {
       testUser = const User(
         userId: 'user-123',
         username: 'TestUser',
+        ltToken: 'testToken',
         language: Languages.english,
         ttsVolume: 80,
       );
@@ -42,6 +43,7 @@ void main() {
         const germanUser = User(
           userId: 'user-456',
           username: 'GermanUser',
+          ltToken: 'testToken',
           language: Languages.german,
           ttsVolume: 70,
         );
@@ -54,6 +56,7 @@ void main() {
         const quietUser = User(
           userId: 'user-quiet',
           username: 'QuietUser',
+          ltToken: 'testToken',
           language: Languages.french,
           ttsVolume: 0,
         );
@@ -67,6 +70,7 @@ void main() {
           userId: 'user-loud',
           username: 'LoudUser',
           language: Languages.spanish,
+          ltToken: 'testToken',
           ttsVolume: 100,
         );
 
@@ -119,6 +123,7 @@ void main() {
         const germanUser = User(
           userId: 'german-user',
           username: 'Hans',
+          ltToken: 'testToken',
           language: Languages.german,
           ttsVolume: 75,
         );
@@ -194,6 +199,7 @@ void main() {
         const emptyNameUser = User(
           userId: 'empty-name',
           username: '',
+          ltToken: 'testToken',
           language: Languages.english,
           ttsVolume: 80,
         );
@@ -206,6 +212,7 @@ void main() {
         const specialUser = User(
           userId: 'special-id',
           username: 'User@123!#\$%',
+          ltToken: 'testToken',
           language: Languages.english,
           ttsVolume: 80,
         );
@@ -218,6 +225,7 @@ void main() {
         const unicodeUser = User(
           userId: 'unicode-id',
           username: '日本語ユーザー',
+          ltToken: 'testToken',
           language: Languages.japanese,
           ttsVolume: 80,
         );
