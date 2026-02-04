@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
+import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
@@ -83,7 +84,8 @@ class _SessionsPageState extends State<SessionsPage> {
     if (!mounted) return;
 
     if (success) {
-      debugPrint('SessionsPage: Room created successfully, navigating to conversation');
+      debugPrint(
+          'SessionsPage: Room created successfully, navigating to conversation');
       // Clear navigation stack to prevent accidental room exit
       Navigator.pushAndRemoveUntil(
         context,
@@ -92,6 +94,15 @@ class _SessionsPageState extends State<SessionsPage> {
         ),
         (Route<dynamic> route) => false,
       );
+      final room = context.read<RoomViewModel>().currentRoom;
+      if (room != null) {
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (context) => ShareRoomPage(roomCode: room.roomCode),
+          ),
+        );
+      }
     } else {
       debugPrint('SessionsPage: Failed to create room');
       // Show error message
@@ -118,7 +129,8 @@ class _SessionsPageState extends State<SessionsPage> {
     if (!mounted) return;
 
     if (success) {
-      debugPrint('SessionsPage: Room joined successfully, navigating to conversation');
+      debugPrint(
+          'SessionsPage: Room joined successfully, navigating to conversation');
       // Clear navigation stack and navigate to conversation
       Navigator.pushAndRemoveUntil(
         context,
