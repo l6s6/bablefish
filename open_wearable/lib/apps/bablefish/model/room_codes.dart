@@ -1,4 +1,4 @@
-/// City names as RoomCodes, grouped by continent to ensure a 
+/// City names as RoomCodes, grouped by continent to ensure a
 /// diverse and phonetically distinct set of identifiers.
 enum RoomCodes {
   // --- Europe ---
@@ -17,10 +17,8 @@ enum RoomCodes {
   munich,
   oslo,
   paris,
-  rome,
   stockholm,
   vienna,
-  warsaw,
   zurich,
   heidelberg,
 
@@ -38,19 +36,15 @@ enum RoomCodes {
 
   // --- Asia ---
   bangkok,
-  beijing,
   dubai,
   istanbul,
   jakarta,
   mumbai,
-  shanghai,
   singapore,
   tokyo,
 
   // --- Africa ---
   cairo,
-  casaBlanca,
-  capeTown,
   lagos,
   nairobi,
 
