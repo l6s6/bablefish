@@ -47,6 +47,12 @@ class AudioService {
   bool _isProcessingTtsQueue = false;
   double _ttsVolume = 0.8;
 
+  // Microphone Device Selection
+  List<InputDevice> _availableDevices = [];
+  InputDevice? _selectedDevice;
+  bool _devicesLoaded = false;
+  Timer? _deviceScanTimer;
+
   // Callbacks
   Function(String)? onTtsPlaybackStarted;
   Function()? onTtsPlaybackCompleted;
@@ -58,7 +64,25 @@ class AudioService {
   bool get isConversationRecording => _isConversationRecording;
   String? get conversationRecordingPath => _conversationRecordingPath;
 
-  AudioService();
+  // Microphone device getters
+  List<InputDevice> get availableDevices => _availableDevices;
+  InputDevice? get selectedDevice => _selectedDevice;
+  bool get devicesLoaded => _devicesLoaded;
+
+  AudioService() {
+    // Initialize automatically in background without blocking constructor
+    _initInBackground();
+  }
+
+  /// Initialize AudioService in background without blocking constructor
+  void _initInBackground() async {
+    try {
+      await init();
+      debugPrint("✅ AudioService auto-initialized with microphone detection");
+    } catch (e) {
+      debugPrint("❌ AudioService auto-initialization failed: $e");
+    }
+  }
 
   //Methods
 
@@ -78,6 +102,9 @@ class AudioService {
 
       _isInitialized = true;
       debugPrint('AudioService initialized with TTS+Recording support');
+
+      // Start automatic microphone device scanning
+      _startDeviceScanning();
     } catch (e) {
       debugPrint('AudioService init error: $e');
       rethrow;
@@ -438,7 +465,6 @@ class AudioService {
 
   /// Play a UI sound from assets
   /// [assetPath] - Path to the sound asset (e.g., 'lib/apps/bablefish/assets/sounds/voice_command_sound.wav')
-  /// [soundName] - Optional name for debugging purposes
   Future<void> playUiSound(String assetPath) async {
     stopUiSound(forceStop: true);
 
@@ -454,30 +480,6 @@ class AudioService {
       _resetAudioAfterPlayback(_uiSoundPlayer);
     } catch (e) {
       debugPrint('AudioService: Failed to play UI sound: $e');
-    }
-  }
-
-  /// Play a UI sound in reverse from assets
-  /// [assetPath] - Path to the sound asset
-  /// [soundName] - Optional name for debugging purposes
-  /// [fallbackToNormal] - Whether to play normally if reverse fails
-  Future<void> playUiSoundReverse(String assetPath) async {
-    stopUiSound();
-
-    try {
-      await _uiSoundPlayer.setAsset(assetPath);
-      await _uiSoundPlayer.seek(Duration.zero);
-      await _uiSoundPlayer.setSpeed(-1.0); // Play in reverse
-      await _uiSoundPlayer.play();
-
-      debugPrint('AudioService: UI sound played in reverse from asset: $assetPath');
-
-      // Reset AudioPlayer after playback
-      _resetAudioAfterPlayback(_uiSoundPlayer);
-    } catch (e) {
-      debugPrint('AudioService: Failed to play UI sound in reverse: $e');
-      debugPrint('AudioService: Falling back to normal playback for $assetPath');
-        await playUiSound(assetPath);
     }
   }
 
@@ -521,6 +523,9 @@ class AudioService {
     // Clean up conversation recording
     _conversationSink?.close();
     _conversationAudioBuffer.clear();
+
+    // Clean up device scanning timer
+    _deviceScanTimer?.cancel();
 
     debugPrint('AudioService disposed');
   }
@@ -762,5 +767,99 @@ class AudioService {
     wav.setRange(44, 44 + dataSize, pcmData);
 
     return wav;
+  }
+
+  // ============ MICROPHONE DEVICE SELECTION METHODS ============
+
+  /// Start automatic scanning for microphone devices
+  void _startDeviceScanning() {
+    // Initial load
+    _loadInputDevices();
+
+    // Periodic scanning every 3 seconds (only when not recording)
+    _deviceScanTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (!_isRecording && !_isConversationRecording) {
+        _loadInputDevices();
+      }
+    });
+
+    debugPrint('AudioService: Started automatic microphone device scanning');
+  }
+
+  /// Load available input devices and automatically select earable/headset microphone
+  Future<void> _loadInputDevices() async {
+    try {
+      final devices = await _recorder.listInputDevices();
+
+      if (devices.isEmpty) {
+        _availableDevices = [];
+        _selectedDevice = null;
+        _devicesLoaded = true;
+        return;
+      }
+
+      InputDevice? headsetDevice = _findHeadsetMicrophone(devices);
+
+      _availableDevices = devices;
+      _selectedDevice = headsetDevice ?? devices.first;
+      _devicesLoaded = true;
+
+    } catch (e) {
+      debugPrint("❌ AudioService: Error loading microphone devices: $e");
+      _devicesLoaded = true;
+    }
+  }
+
+  /// Find the first external (non-internal) microphone device
+  /// This typically identifies the earable/headset microphone
+  InputDevice? _findHeadsetMicrophone(List<InputDevice> devices) {
+    // Keywords that indicate internal/built-in microphones
+    final internalKeywords = ['built-in', 'internal', 'back', 'bottom', 'top', 'phone'];
+
+    // First try to find a device that doesn't contain internal keywords
+    try {
+      return devices.firstWhere(
+        (device) {
+          final label = device.label.toLowerCase();
+          return !internalKeywords.any((keyword) => label.contains(keyword));
+        },
+      );
+    } catch (e) {
+      // No external device found, return null (will use first device as fallback)
+      return null;
+    }
+  }
+
+  /// Manually set a specific microphone device
+  void setSelectedDevice(InputDevice? device) {
+    _selectedDevice = device;
+    if (device != null) {
+      debugPrint("🎤 AudioService: Manually selected microphone: ${device.label}");
+    } else {
+      debugPrint("🎤 AudioService: Cleared microphone selection");
+    }
+  }
+
+  /// Get the currently selected microphone device (for use by other services)
+  InputDevice? getCurrentMicrophone() {
+    // If initialization is still in progress, wait briefly or return null
+    if (!_isInitialized) {
+      debugPrint('AudioService: Still initializing, returning null microphone device');
+      return null;
+    }
+
+    // Ensure device scanning is active if initialization is complete but scanning never started
+    if (_devicesLoaded == false && _deviceScanTimer == null) {
+      debugPrint('AudioService: Device scanning not active, starting now...');
+      _startDeviceScanning();
+    }
+
+    return _selectedDevice;
+  }
+
+  /// Force refresh of available microphone devices
+  Future<void> refreshDevices() async {
+    debugPrint("🔄 AudioService: Manually refreshing microphone devices");
+    await _loadInputDevices();
   }
 }

@@ -16,14 +16,14 @@ class RoomService {
     String? databaseUrl;
     try {
       if (dotenv.isInitialized) {
-        databaseUrl = dotenv.env['FIREBASE_DATABASE_URL'];
+        databaseUrl = dotenv.env['FIREBASE_URL'];
       }
     } catch (e) {
       print('Error initializing dotenv: $e');
     }
 
     if (databaseUrl == null) {
-      throw Exception('FIREBASE_DATABASE_URL not loaded from env');
+      throw Exception('FIREBASE_URL not loaded from env');
     }
     _database = FirebaseDatabase.instanceFor(
       app: Firebase.app(),

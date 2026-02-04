@@ -67,6 +67,8 @@ dependencies:
   qr_flutter: ^4.1.0
   flutter_dotenv: ^6.0.0
   permission_handler: ^12.0.1
+  wakelock_plus: ^1.4.0
+  flutter_foreground_task: ^9.2.0
 
 dev_dependencies:
   flutter_test:
@@ -99,7 +101,8 @@ flutter:
     - lib/apps/posture_tracker/assets/
     - lib/apps/heart_tracker/assets/
     - lib/apps/bablefish/assets/
-    - lib/apps/bablefish/assets/sounds/voice_command_sound.mp3
+    - lib/apps/bablefish/assets/sounds/voice_command_start_sound.mp3
+    - lib/apps/bablefish/assets/sounds/voice_command_end_sound.mp3
 
 
   config:

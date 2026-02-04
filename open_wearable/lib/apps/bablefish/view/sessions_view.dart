@@ -47,6 +47,12 @@ class _SessionsPageState extends State<SessionsPage> {
       final gestureViewModel = context.read<GestureViewModel>();
       final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
 
+      // Setup voice command callbacks for room operations
+      voiceCommandViewModel.setRoomOperationCallbacks(
+        createRoom: () => _createRoom(),
+        joinRoom: (roomCode) => _joinRoomWithCode(roomCode),
+      );
+
       gestureViewModel.setupGestureCallbacks(
         onVoiceCommandTrigger: () async {
           debugPrint('🎤 SessionsPage: Starting voice command via gesture');
@@ -71,11 +77,13 @@ class _SessionsPageState extends State<SessionsPage> {
     final settingsViewModel = context.read<SettingsViewModel>();
     final user = settingsViewModel.user;
 
+    debugPrint('SessionsPage: Creating room via voice command');
     final success = await roomViewModel.createRoom(user);
 
     if (!mounted) return;
 
     if (success) {
+      debugPrint('SessionsPage: Room created successfully, navigating to conversation');
       // Clear navigation stack to prevent accidental room exit
       Navigator.pushAndRemoveUntil(
         context,
@@ -85,7 +93,51 @@ class _SessionsPageState extends State<SessionsPage> {
         (Route<dynamic> route) => false,
       );
     } else {
-      // TODO: Handle case where room code is already in use
+      debugPrint('SessionsPage: Failed to create room');
+      // Show error message
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to create room. Please try again.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Joins a room with the specified room code from voice command
+  void _joinRoomWithCode(String roomCode) async {
+    final roomViewModel = context.read<RoomViewModel>();
+    final settingsViewModel = context.read<SettingsViewModel>();
+    final user = settingsViewModel.user;
+
+    debugPrint('SessionsPage: Joining room via voice command: $roomCode');
+    final success = await roomViewModel.joinRoom(roomCode, user);
+
+    if (!mounted) return;
+
+    if (success) {
+      debugPrint('SessionsPage: Room joined successfully, navigating to conversation');
+      // Clear navigation stack and navigate to conversation
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute<void>(
+          builder: (context) => const ConversationPage(),
+        ),
+        (Route<dynamic> route) => false,
+      );
+    } else {
+      debugPrint('SessionsPage: Failed to join room: $roomCode');
+      // Show error message
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Room "$roomCode" does not exist or is full.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
