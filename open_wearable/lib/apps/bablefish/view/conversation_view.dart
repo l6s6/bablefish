@@ -417,12 +417,17 @@ class _ConversationPageState extends State<ConversationPage>
                             Color cardColor;
                             IconData iconData;
                             Color iconColor;
+                            String displayMessage = message;
 
                             if (isOwnASR) {
                               cardColor = Colors.blue.shade50;
                               iconData = Icons.mic;
                               iconColor = Colors.blue;
                             } else if (isPartnerMT) {
+                              displayMessage = message.replaceFirst(
+                                'Partner:',
+                                '$partnerUsername:',
+                              );
                               cardColor = Colors.purple.shade50;
                               iconData = Icons.translate;
                               iconColor = Colors.purple;
@@ -444,7 +449,7 @@ class _ConversationPageState extends State<ConversationPage>
                                   color: iconColor,
                                 ),
                                 title: Text(
-                                  message,
+                                  displayMessage,
                                   style:
                                       const TextStyle(fontSize: _kFontSizeBody),
                                 ),
