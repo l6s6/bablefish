@@ -94,6 +94,7 @@ class _SessionsPageState extends State<SessionsPage> {
         ),
         (Route<dynamic> route) => false,
       );
+      // Push to ShareRoomPage after room creation
       final room = context.read<RoomViewModel>().currentRoom;
       if (room != null) {
         Navigator.push(
