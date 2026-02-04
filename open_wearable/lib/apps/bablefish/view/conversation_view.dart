@@ -38,6 +38,8 @@ class _ConversationPageState extends State<ConversationPage>
   static const double _kSpacingLarge = 24.0;
   static const double _kSpacingHuge = 100.0;
 
+  static const double _kSpeakingIndicatorHeight = 30.0;
+
   static const double _kIconSizeSmall = 16.0;
   static const double _kIconSizeLarge = 64.0;
 
@@ -67,6 +69,7 @@ class _ConversationPageState extends State<ConversationPage>
 
   // Track local volume state
   double? _currentVolume;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -159,8 +162,21 @@ class _ConversationPageState extends State<ConversationPage>
     }
   }
 
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    int previousTranscriptLength = 0;
     final settingsViewModel = context.read<SettingsViewModel>();
     final roomViewModel = context.watch<RoomViewModel>();
     final user = settingsViewModel.user;
@@ -168,6 +184,11 @@ class _ConversationPageState extends State<ConversationPage>
 
     // Initialize volume from user settings if not set
     _currentVolume ??= user.ttsVolume.toDouble();
+
+    if (roomViewModel.transcript.length > previousTranscriptLength) {
+      _scrollToBottom();
+    }
+    previousTranscriptLength = roomViewModel.transcript.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -333,44 +354,45 @@ class _ConversationPageState extends State<ConversationPage>
                   ),
 
                 // Partner speaking indicator
-                if (roomViewModel.isPartnerSpeaking)
-                  Container(
-                    margin: EdgeInsets.only(top: _kSpacingSmall),
-                    padding: EdgeInsets.symmetric(
-                        horizontal: _kBadgeHorizontal,
-                        vertical: _kBadgeVertical),
-                    decoration: BoxDecoration(
-                      color: Colors.orange
-                          .withValues(alpha: _kColorTransparencyAlpha),
-                      borderRadius: BorderRadius.circular(_kSpeakingRadius),
-                      border: Border.all(
-                        color: Colors.orange
-                            .withValues(alpha: _kColorTransparencyAlpha),
-                        width: _kBorderWidth,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: _kIconSizeSmall,
-                          height: _kIconSizeSmall,
-                          child: CircularProgressIndicator(
-                            strokeWidth: _kLoadingIndicatorWidth,
-                            color: Colors.orange,
+                Container(
+                  height: _kSpeakingIndicatorHeight,
+                  margin: EdgeInsets.only(top: _kSpacingSmall),
+                  child: roomViewModel.isPartnerSpeaking
+                      ? Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: _kBadgeHorizontal,
+                            vertical: _kBadgeVertical,
                           ),
-                        ),
-                        SizedBox(width: _kSpacingSmall),
-                        Text(
-                          '$partnerUsername is speaking...',
-                          style: const TextStyle(
-                            color: Colors.orange,
-                            fontWeight: FontWeight.w500,
+                          decoration: BoxDecoration(
+                            color: Colors.orange
+                                .withValues(alpha: _kColorTransparencyAlpha),
+                            borderRadius:
+                                BorderRadius.circular(_kSpeakingRadius),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: _kIconSizeSmall,
+                                height: _kIconSizeSmall,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: _kLoadingIndicatorWidth,
+                                  color: Colors.orange,
+                                ),
+                              ),
+                              SizedBox(width: _kSpacingSmall),
+                              Text(
+                                '$partnerUsername is speaking...',
+                                style: const TextStyle(
+                                  color: Colors.orange,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : null,
+                ),
 
                 const Divider(),
                 // Transcript display
@@ -406,6 +428,7 @@ class _ConversationPageState extends State<ConversationPage>
                         )
                       : ListView.builder(
                           reverse: false,
+                          controller: _scrollController,
                           padding: EdgeInsets.all(_kPadding),
                           itemCount: roomViewModel.transcript.length,
                           itemBuilder: (context, index) {
