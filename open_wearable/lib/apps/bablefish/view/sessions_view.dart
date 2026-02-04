@@ -164,10 +164,16 @@ class _SessionsPageState extends State<SessionsPage> {
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
+              // Get the current providers to pass them to the settings page
+              final settingsViewModel = context.read<SettingsViewModel>();
+
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (context) => const SettingsPage(),
+                  builder: (context) => ChangeNotifierProvider<SettingsViewModel>.value(
+                    value: settingsViewModel,
+                    child: const SettingsPage(),
+                  ),
                 ),
               );
             },
