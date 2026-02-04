@@ -33,7 +33,7 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
   static const FontWeight _kHeaderFontWeight = FontWeight.w500;
   static const double _kLabelFontSize = 20.0;
   static const FontWeight _kLabelFontWeight = FontWeight.w500;
-  static const double _kCodeFontSize = 60.0;
+  static const double _kCodeFontSize = 40.0;
   static const FontWeight _kCodeFontWeight = FontWeight.bold;
 
   @override
@@ -82,14 +82,6 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isLandscape = screenWidth > screenHeight;
 
-    // Responsive sizing
-    final qrSize =
-        isLandscape ? (screenHeight * 0.4).clamp(150.0, 250.0) : _kQrCodeSize;
-
-    final topSpacing = isLandscape ? 20.0 : _kTopSpacing;
-    final qrToLabelSpacing = isLandscape ? 20.0 : _kQrToLabelSpacing;
-    final codeFontSize = isLandscape ? 40.0 : _kCodeFontSize;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Share Room'),
@@ -102,7 +94,7 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                SizedBox(height: topSpacing),
+                SizedBox(height: _kTopSpacing),
                 const Text(
                   'Waiting for partner...',
                   style: TextStyle(
@@ -114,9 +106,9 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
                 QrImageView(
                   data: widget._roomCode.name,
                   version: QrVersions.auto,
-                  size: qrSize,
+                  size: _kQrCodeSize,
                 ),
-                SizedBox(height: qrToLabelSpacing),
+                SizedBox(height: _kQrToLabelSpacing),
                 const Text(
                   'Room Code',
                   style: TextStyle(
@@ -128,7 +120,7 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
                 Text(
                   widget._roomCode.name.toUpperCase(),
                   style: TextStyle(
-                    fontSize: codeFontSize,
+                    fontSize: _kCodeFontSize,
                     fontWeight: _kCodeFontWeight,
                   ),
                 ),

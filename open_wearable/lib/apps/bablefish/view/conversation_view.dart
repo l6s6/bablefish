@@ -65,6 +65,7 @@ class _ConversationPageState extends State<ConversationPage>
   static const double _kLoadingIndicatorWidth = 2;
 
   static const double _defaultVolume = 80;
+  static const int _kScrollDuration = 300;
 
   // Track local volume state
   double? _currentVolume;
@@ -166,7 +167,7 @@ class _ConversationPageState extends State<ConversationPage>
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: Duration(milliseconds: 300),
+          duration: Duration(milliseconds: _kScrollDuration),
           curve: Curves.easeOut,
         );
       }

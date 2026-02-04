@@ -33,6 +33,8 @@ class _SettingsPageState extends State<SettingsPage> {
   static const double _kMediumGap = 24.0;
   static const double _kLargeGap = 40.0;
   static const double _kBottomGap = 100.0;
+  static const double _kInfoTabTitleFontSize = 18.0;
+  static const double _kInfoTabBodyFontSize = 14.0;
 
   // Volume slider constants
   static const double _kVolumeMin = 0.0;
@@ -201,29 +203,25 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         Row(
           children: [
-            Icon(icon, size: 20),
-            const SizedBox(width: 8),
+            Icon(icon, size: _kInfoTabTitleFontSize),
             Text(
               title,
               style: const TextStyle(
-                fontSize: 16,
+                fontSize: _kInfoTabTitleFontSize,
                 fontWeight: FontWeight.bold,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        ...content
-            .map(
-              (item) => Padding(
-                padding: const EdgeInsets.only(left: 28, bottom: 4),
-                child: Text(
-                  item,
-                  style: const TextStyle(fontSize: 14),
-                ),
-              ),
-            )
-            .toList(),
+        ...content.map(
+          (item) => Padding(
+            padding: const EdgeInsets.only(left: _kMediumGap),
+            child: Text(
+              item,
+              style: const TextStyle(fontSize: _kInfoTabBodyFontSize),
+            ),
+          ),
+        ),
       ],
     );
   }
