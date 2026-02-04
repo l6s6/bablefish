@@ -78,10 +78,6 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isLandscape = screenWidth > screenHeight;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Share Room'),
