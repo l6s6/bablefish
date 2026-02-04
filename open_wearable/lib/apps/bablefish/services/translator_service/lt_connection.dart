@@ -199,15 +199,16 @@ class LTConnection implements SSEHandler {
   }
 
   /// Start recording and sending audio.
-  Future<void> startRecording() async {
+  Future<void> startRecording(InputDevice? microphone) async {
     if (!_active) return;
 
     try {
       final stream = await _audioRecorder.startStream(
-        const RecordConfig(
+        RecordConfig(
           encoder: AudioEncoder.pcm16bits,
           sampleRate: 16000,
           numChannels: 1,
+          device: microphone,
         ),
       );
 

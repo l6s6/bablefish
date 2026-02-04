@@ -252,9 +252,8 @@ class TranslatorService extends ChangeNotifier {
       "📡 TranslatorService: Listening to partner session: $partnerSessionId",
     );
     _ltConnection!.startListening(partnerSessionId);
-
     // Start recording and sending audio
-    await _ltConnection!.startRecording();
+    await _ltConnection!.startRecording(_audioService.getCurrentMicrophone());
 
     _isTranslating = true;
     _updateStatus(TranslatorStatus.translating);

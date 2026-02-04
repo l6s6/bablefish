@@ -5,7 +5,6 @@ import 'dart:typed_data';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -153,12 +152,14 @@ class AudioService {
     if (!_isInitialized) await init();
 
     try {
+      // use the headset microphone
+      _loadInputDevices();
       await _recorder.start(
         RecordConfig(
           encoder: AudioEncoder.pcm16bits,
           sampleRate: 16000,
           numChannels: 1,
-          device: selectedDevice,
+          device: selectedDevice ?? _selectedDevice,
         ),
         path: path,
       );
@@ -293,8 +294,7 @@ class AudioService {
       // Activate the session to ensure proper routing to headphones
       await audioSession.setActive(true);
 
-      debugPrint(
-          "AudioService: Audio session activated for headphone routing");
+      debugPrint("AudioService: Audio session activated for headphone routing");
     } catch (e) {
       debugPrint('AudioService: Failed to configure headphone routing: $e');
     }
@@ -509,7 +509,6 @@ class AudioService {
       debugPrint('AudioService: Error resetting audio player: $e');
     }
   }
-
 
   /// Releases audio resources.
   void dispose() {
@@ -803,7 +802,6 @@ class AudioService {
       _availableDevices = devices;
       _selectedDevice = headsetDevice ?? devices.first;
       _devicesLoaded = true;
-
     } catch (e) {
       debugPrint("❌ AudioService: Error loading microphone devices: $e");
       _devicesLoaded = true;
@@ -814,7 +812,14 @@ class AudioService {
   /// This typically identifies the earable/headset microphone
   InputDevice? _findHeadsetMicrophone(List<InputDevice> devices) {
     // Keywords that indicate internal/built-in microphones
-    final internalKeywords = ['built-in', 'internal', 'back', 'bottom', 'top', 'phone'];
+    final internalKeywords = [
+      'built-in',
+      'internal',
+      'back',
+      'bottom',
+      'top',
+      'phone'
+    ];
 
     // First try to find a device that doesn't contain internal keywords
     try {
@@ -834,7 +839,8 @@ class AudioService {
   void setSelectedDevice(InputDevice? device) {
     _selectedDevice = device;
     if (device != null) {
-      debugPrint("🎤 AudioService: Manually selected microphone: ${device.label}");
+      debugPrint(
+          "🎤 AudioService: Manually selected microphone: ${device.label}");
     } else {
       debugPrint("🎤 AudioService: Cleared microphone selection");
     }
@@ -844,7 +850,8 @@ class AudioService {
   InputDevice? getCurrentMicrophone() {
     // If initialization is still in progress, wait briefly or return null
     if (!_isInitialized) {
-      debugPrint('AudioService: Still initializing, returning null microphone device');
+      debugPrint(
+          'AudioService: Still initializing, returning null microphone device');
       return null;
     }
 

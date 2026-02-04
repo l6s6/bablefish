@@ -50,7 +50,6 @@ class _ConversationPageState extends State<ConversationPage>
   static const double _kBadgeVertical = 4.0;
   static const double _kBadgeRadius = 12.0;
   static const double _kSpeakingRadius = 16.0;
-  static const double _kBorderWidth = 1.0;
 
   static const double _kCardMarginVertical = 4.0;
   static const double _kCardMarginHorizontal = 8.0;
