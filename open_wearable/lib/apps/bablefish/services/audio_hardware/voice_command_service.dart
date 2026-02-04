@@ -448,9 +448,9 @@ class VoiceCommandService {
       _recordingSubscription = stream.listen((data) async {
         if (!_active) return;
 
-        if (data.isNotEmpty && _buffer.isEmpty) {
-          debugPrint(
-              '🎵 First audio data received: ${data.length} bytes - microphone working!');
+        // Log first audio data to confirm microphone is working
+        if (_buffer.isEmpty && data.isNotEmpty) {
+          debugPrint('🎵 First audio data received: ${data.length} bytes - microphone is working!');
         }
 
         _buffer.addAll(data);
@@ -458,7 +458,6 @@ class VoiceCommandService {
         if (_buffer.length >= 16384) {
           final chunk = Uint8List.fromList(_buffer);
           _buffer.clear();
-          debugPrint('📤 Sending audio chunk: ${chunk.length} bytes');
           await _sendAudioChunk(chunk);
         }
       });

@@ -3,21 +3,9 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart' hide logger;
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_command_service.dart';
-import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
-import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
-import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/voice_command_view_model.dart';
 import 'package:open_wearable/models/log_file_manager.dart';
 import 'package:open_wearable/models/wearable_connector.dart';
 import 'package:open_wearable/router.dart';
@@ -35,40 +23,11 @@ import 'view_models/wearables_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load environment variables FIRST before any services need them
-  try {
-    await dotenv.load(fileName: "lib/apps/bablefish/assets/.env");
-    debugPrint("✅ .env loaded successfully");
-  } catch (e) {
-    debugPrint("⚠️ Failed to load .env file: $e");
-    // Continue anyway, services should handle missing env vars
-  }
-
   LogFileManager logFileManager = await LogFileManager.create();
   initOpenWearableLogger(logFileManager.libLogger);
   initLogger(logFileManager.logger);
 
-  final userSettingsStorageService = UserSettingsStorageService();
-  final user = await userSettingsStorageService.loadSettings();
-  final RecordingStorageService recordingStorageService =
-      RecordingStorageService();
-  final EarableService earableService = EarableService();
-  final AudioService audioService = AudioService();
-  final VoiceCommandService voiceCommandService = VoiceCommandService(
-    audioService: audioService,
-  );
-  final RecordingViewModel recordingViewModel = RecordingViewModel(
-    storageService: recordingStorageService,
-    earableService: earableService,
-    audioService: audioService,
-  );
-
-  // Load saved recordings from storage
-  await recordingViewModel.fetchRecordings();
-  debugPrint(
-      "✅ Loaded ${recordingViewModel.recordings.length} recordings from storage");
-
-  // Initialize Firebase AFTER .env is loaded
+  // Initialize Firebase
   try {
     await Firebase.initializeApp();
     debugPrint("✅ Firebase initialized successfully");
@@ -76,32 +35,10 @@ void main() async {
     debugPrint("❌ Firebase initialization failed: $e");
   }
 
-  final RoomService roomService = RoomService();
-
-  // Create WearablesProvider first so it can be passed to GestureViewModel
-  final wearablesProvider = WearablesProvider();
-
-  // Create ViewModels that need to be shared
-  final voiceCommandViewModel = VoiceCommandViewModel(
-    voiceCommandService: voiceCommandService,
-    earableService: earableService,
-    audioService: audioService,
-  );
-
-  final gestureViewModel = GestureViewModel(
-    earableService: earableService,
-    wearablesProvider: wearablesProvider,
-  );
-
-  final roomViewModel = RoomViewModel(
-    roomService: roomService,
-    recordingViewModel: recordingViewModel,
-  );
-
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider.value(value: wearablesProvider),
+        ChangeNotifierProvider(create: (context) => WearablesProvider()),
         ChangeNotifierProvider(
           create: (context) => FirmwareUpdateRequestProvider(),
         ),
@@ -113,23 +50,6 @@ void main() async {
           create: (context) => AppBannerController(),
         ),
         ChangeNotifierProvider.value(value: logFileManager),
-        // Added Bablefish ViewModels
-        ChangeNotifierProvider(
-          create: (context) => SettingsViewModel(
-            storageService: userSettingsStorageService,
-            user: user,
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => recordingViewModel,
-        ),
-        ChangeNotifierProvider.value(value: roomViewModel),
-        ChangeNotifierProvider.value(value: voiceCommandViewModel),
-        ChangeNotifierProvider.value(value: gestureViewModel),
-        // Provide services for direct access
-        Provider.value(value: earableService),
-        Provider.value(value: voiceCommandService),
-        Provider.value(value: audioService),
       ],
       child: const MyApp(),
     ),
