@@ -145,7 +145,8 @@ class _RecordingPageState extends State<RecordingPage> {
   }
 
   /// Builds the formatted transcript content with proper styling for different message types.
-  Widget _buildTranscriptContent(String transcript) {
+  Widget _buildTranscriptContent(Recording recording) {
+    final transcript = recording.transcript;
     // Split transcript into individual messages
     final lines = transcript.split('\n');
 
@@ -165,12 +166,13 @@ class _RecordingPageState extends State<RecordingPage> {
           bgColor = Colors.blue[_kTranscriptBgShade]!;
           textColor = Colors.blue[_kTranscriptTextShade]!;
           icon = Icons.mic;
-          displayLine = line.replaceFirst('You:', '🎤 You:');
+          displayLine = line.replaceFirst('You:', 'You:');
         } else if (line.contains('Partner:')) {
           bgColor = Colors.purple[_kTranscriptBgShade]!;
           textColor = Colors.purple[_kTranscriptTextShade]!;
           icon = Icons.translate;
-          displayLine = line.replaceFirst('Partner:', '🌐 Partner:');
+          displayLine =
+              line.replaceFirst('Partner:', '${recording.partnerName}:');
         } else {
           bgColor = Colors.grey[_kTranscriptBgShade]!;
           textColor = Colors.grey[_kTranscriptTextShade]!;
@@ -218,7 +220,7 @@ class _RecordingPageState extends State<RecordingPage> {
         .watch<RecordingViewModel>()
         .recordings
         .firstWhere((r) => r.id == widget._recording.id,
-        orElse: () => widget._recording);
+            orElse: () => widget._recording);
 
     // Format durations for display (HH:MM:SS)
     String currentTimeFormatted = _currentPosition
@@ -293,35 +295,34 @@ class _RecordingPageState extends State<RecordingPage> {
                     Expanded(
                       child: currentRecording.transcript.isEmpty
                           ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(_kSmallGap),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.speaker_notes_off,
-                                size: _kTranscriptEmptyIconSize,
-                                color: Colors.grey[_kEmptyIconShade],
-                              ),
-                              const SizedBox(
-                                  height: _kTranscriptEmptyGap),
-                              Text(
-                                'No transcript available',
-                                style: TextStyle(
-                                  color: Colors.grey[_kEmptyTextShade],
-                                  fontSize: _kTranscriptFontSize,
+                              child: Padding(
+                                padding: const EdgeInsets.all(_kSmallGap),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.speaker_notes_off,
+                                      size: _kTranscriptEmptyIconSize,
+                                      color: Colors.grey[_kEmptyIconShade],
+                                    ),
+                                    const SizedBox(
+                                        height: _kTranscriptEmptyGap),
+                                    Text(
+                                      'No transcript available',
+                                      style: TextStyle(
+                                        color: Colors.grey[_kEmptyTextShade],
+                                        fontSize: _kTranscriptFontSize,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      )
+                            )
                           : SingleChildScrollView(
-                        padding:
-                        const EdgeInsets.all(_kTranscriptPadding),
-                        child: _buildTranscriptContent(
-                            currentRecording.transcript),
-                      ),
+                              padding:
+                                  const EdgeInsets.all(_kTranscriptPadding),
+                              child: _buildTranscriptContent(currentRecording),
+                            ),
                     ),
                   ],
                 ),
@@ -399,7 +400,7 @@ class _RecordingPageState extends State<RecordingPage> {
                             _audioPlayer.play(),
                         },
                         child:
-                        Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
+                            Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
                       ),
                     ),
                   ),

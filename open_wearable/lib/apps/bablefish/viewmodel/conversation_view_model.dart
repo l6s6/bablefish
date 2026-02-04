@@ -24,12 +24,10 @@ class ConversationViewModel extends ChangeNotifier {
 
     // Deduplication
     if (_transcript.isNotEmpty && _transcript.last == displayText) {
-      debugPrint("⏭️ ConversationViewModel: Skipping duplicate user message");
       return;
     }
 
     _transcript.add(displayText);
-    debugPrint("📝 ConversationViewModel: User message added: '$text'");
     notifyListeners();
   }
 
