@@ -17,7 +17,12 @@ import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_comma
 /// [onJoinRoom].
 class VoiceCommandViewModel extends ChangeNotifier {
   // Used for both initial command and follow-up (room code) capture.
-  static const Duration _voiceInputWindow = Duration(seconds: 15);
+  static const Duration _kVoiceInputWindow = Duration(seconds: 15);
+
+  static const String _kVoiceCommandStartSoundPath =
+      "lib/apps/bablefish/assets/sounds/voice_command_start_sound.mp3";
+  static const String _kVoiceCommandEndSoundPath =
+      "lib/apps/bablefish/assets/sounds/voice_command_end_sound.mp3";
 
   final VoiceCommandService _voiceCommandService;
   final EarableService _earableService;
@@ -74,7 +79,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
       // Listen for voice commands (create room, join room)
       final keyword = await _voiceCommandService.listenForVoiceCommand(
-        maxTimeout: _voiceInputWindow,
+        maxTimeout: _kVoiceInputWindow,
       );
 
       _isListening = false;
@@ -143,7 +148,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
       // Listen specifically for room codes
       final roomCodeKeyword = await _voiceCommandService.listenForRoomCode(
-        maxTimeout: _voiceInputWindow,
+        maxTimeout: _kVoiceInputWindow,
       );
 
       _isWaitingForRoomCode = false;
@@ -216,9 +221,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
   Future<void> _playVoiceCommandStartSound() async {
     try {
-      await _audioService.playUiSound(
-        "lib/apps/bablefish/assets/sounds/voice_command_start_sound.mp3",
-      );
+      await _audioService.playUiSound(_kVoiceCommandStartSoundPath);
       debugPrint('VoiceCommandViewModel: Played voice command start sound');
     } catch (e) {
       debugPrint('VoiceCommandViewModel: Error playing start sound: $e');
@@ -227,9 +230,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
   Future<void> _playVoiceCommandEndSound() async {
     try {
-      await _audioService.playUiSound(
-        "lib/apps/bablefish/assets/sounds/voice_command_end_sound.mp3",
-      );
+      await _audioService.playUiSound(_kVoiceCommandEndSoundPath);
       debugPrint('VoiceCommandViewModel: Played voice command end sound');
     } catch (e) {
       debugPrint('VoiceCommandViewModel: Error playing end sound: $e');

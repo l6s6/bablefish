@@ -61,6 +61,7 @@ class AudioService {
 
   // Device scanning
   static const Duration _kDeviceScanInterval = Duration(seconds: 3);
+  static const int _kPermissionCheckIntervalMs = 500;
 
   // Internal keywords for microphone identification
   static const List<String> _kInternalMicrophoneKeywords = [
@@ -693,7 +694,7 @@ class AudioService {
       debugPrint('AudioService: Waiting for microphone permission...');
 
       // Wait a bit before checking again
-      await Future.delayed(const Duration(milliseconds: 500));
+      await Future.delayed(const Duration(milliseconds: _kPermissionCheckIntervalMs));
 
       // Check current status
       status = await Permission.microphone.status;
