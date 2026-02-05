@@ -1,4 +1,4 @@
-/// The available earable button gestures.
+/// Represents the types of button gestures detected from the Earable device.
 enum ButtonGestures {
   none,
   singleClick,
