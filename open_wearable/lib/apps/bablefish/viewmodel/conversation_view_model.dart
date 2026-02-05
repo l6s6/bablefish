@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 /// - Deduplication of messages
 /// - Partner speaking status
 class ConversationViewModel extends ChangeNotifier {
+  static const String _userPrefix = "You:";
+  static const String _guestPrefix = "Partner:";
   final List<String> _transcript = [];
   bool _isConnected = false;
   bool _isPartnerSpeaking = false;
@@ -20,7 +22,7 @@ class ConversationViewModel extends ChangeNotifier {
   void addUserMessage(String text) {
     if (text.trim().isEmpty) return;
 
-    final displayText = "You: $text";
+    final displayText = "$_userPrefix $text";
 
     // Deduplication
     if (_transcript.isNotEmpty && _transcript.last == displayText) {
@@ -35,7 +37,8 @@ class ConversationViewModel extends ChangeNotifier {
   void addPartnerMessage(String text) {
     if (text.trim().isEmpty) return;
 
-    final displayText = "Partner: $text";
+    //final displayText = "Partner: $text";
+    final displayText = "$_guestPrefix $text";
 
     // Deduplication
     if (_transcript.isNotEmpty && _transcript.last == displayText) {
