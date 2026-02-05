@@ -44,7 +44,6 @@ class SSEClient {
   }
 
   void _connect() async {
-    // Check active flag at the very start
     if (!_active) {
       debugPrint("SSE: _connect called but not active, skipping");
       return;
@@ -56,7 +55,6 @@ class SSEClient {
       _subscription = null;
       _eventSourceSse?.close();
 
-      // Check again after async operations
       if (!_active) {
         debugPrint("SSE: Became inactive during cleanup, stopping");
         return;
@@ -76,7 +74,6 @@ class SSEClient {
 
       final response = await _eventSourceSse!.send(request);
 
-      // Check active again after connection
       if (!_active) {
         debugPrint("SSE: Became inactive after connection, closing");
         _eventSourceSse?.close();
@@ -105,9 +102,7 @@ class SSEClient {
           .listen(
         _handleLine,
         onDone: () {
-          debugPrint("SSE: Stream closed");
           _eventHandler.onSSEConnectionClosed();
-          // Auto-reconnect if still active
           if (_active) {
             debugPrint("SSE: Reconnecting in 1s...");
             Future.delayed(const Duration(seconds: 1), () {
@@ -117,7 +112,6 @@ class SSEClient {
         },
         onError: (error) {
           _eventHandler.onSSEError(error);
-          // Auto-reconnect on error if still active
           if (_active) {
             debugPrint("SSE: Reconnecting in 2s after error...");
             Future.delayed(const Duration(seconds: 2), () {
@@ -130,9 +124,7 @@ class SSEClient {
     } catch (e) {
       debugPrint("SSE: Connection error: $e");
       _eventHandler.onSSEError(e);
-      // Retry connection
       if (_active) {
-        debugPrint("SSE: Retrying in 2s...");
         Future.delayed(const Duration(seconds: 2), () {
           if (_active) _connect();
         });
@@ -143,17 +135,14 @@ class SSEClient {
   void _handleLine(String line) {
     if (line.trim().isEmpty) return;
 
-    // SSE comment (heartbeat) - skip logging
     if (line.startsWith(":")) {
       return;
     }
 
-    // SSE data line
     if (line.startsWith("data:")) {
       final String data = line.substring(5).trim();
 
       if (data.isEmpty) {
-        // Heartbeat - skip logging
         return;
       }
 
@@ -166,22 +155,15 @@ class SSEClient {
     }
   }
 
-  /// Disconnect from the SSE stream.
   void disconnect() {
-    debugPrint("SSE: Disconnecting...");
-
-    // Set active to false FIRST to stop any reconnect attempts
     _active = false;
 
-    // Cancel subscription
     _subscription?.cancel();
     _subscription = null;
 
-    // Close HTTP client
     _eventSourceSse?.close();
     _eventSourceSse = null;
 
-    // Clear session info
     _sessionId = null;
     _token = null;
 
@@ -190,6 +172,4 @@ class SSEClient {
     debugPrint("SSE: Disconnected successfully");
   }
 
-  /// Returns true if the client is currently active.
-  bool get isActive => _active;
 }
