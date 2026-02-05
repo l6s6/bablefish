@@ -67,6 +67,8 @@ class VoiceCommandService {
   // SSE parsing
   static const String _kSseDataPrefix = 'data:';
 
+  static const int _kPermissionCheckIntervalMs = 500;
+
   late final AudioRecorder _recorder;
   final AudioService _audioService;
   bool _isInitialized = false;
@@ -666,7 +668,7 @@ class VoiceCommandService {
       debugPrint('VoiceCommandService: Waiting for microphone permission...');
 
       // Wait a bit before checking again
-      await Future.delayed(const Duration(milliseconds: 500));
+      await Future.delayed(const Duration(milliseconds: _kPermissionCheckIntervalMs));
 
       // Check current status
       status = await Permission.microphone.status;
