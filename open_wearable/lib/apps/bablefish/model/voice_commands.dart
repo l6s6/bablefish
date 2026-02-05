@@ -32,6 +32,7 @@ enum VoiceCommands {
     'rum',
     'wroom',
     'boom',
+    'voom',
   ];
 
   /// Get all keywords including aliases for this command

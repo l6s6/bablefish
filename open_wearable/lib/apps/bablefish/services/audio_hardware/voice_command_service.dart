@@ -400,7 +400,7 @@ class VoiceCommandService {
 
   /// Prüft Text auf Keywords (mit Context Buffer)
   void _checkForKeywords(String text) {
-    final lowerText = text.toLowerCase().trim().replaceAll('.', '');
+    final lowerText = text.toLowerCase().trim().replaceAll('.', '').replaceAll('?', '').replaceAll('!', '');
     final newWords = lowerText.split(RegExp(r'\s+')); // Split by whitespace
 
     _recentWords.addAll(newWords);
@@ -571,8 +571,44 @@ class VoiceCommandService {
     return withSpaces.toLowerCase();
   }
 
-  /// Findet RoomCode aus keyword string (falls benötigt)
+  /// Finds RoomCode from keyword string
+  RoomCodes? roomCodeFromKeyword(String keyword) {
+    final normalized = keyword.toLowerCase().trim();
+
+    for (final code in RoomCodes.values) {
+      if (_enumToKeyword(code) == normalized) {
+        return code;
+      }
+    }
+
+    return null;
+  }
+
+  /// Finds VoiceCommand from keyword string, handling aliases
+  VoiceCommands? voiceCommandFromKeyword(String keyword) {
+    final normalized = keyword.toLowerCase().trim();
+
+    // Check each voice command's aliases
+    for (final command in VoiceCommands.values) {
+      if (command.allKeywords.contains(normalized)) {
+        debugPrint('Command detected: "$normalized" → ${command.name}');
+        return command;
+      }
+    }
+
+    debugPrint('❌ No voice command found for: "$normalized"');
+    return null;
+  }
+
+  /// Generic method for backward compatibility - delegates to specific methods
   T? keywordToEnum<T extends Enum>(String keyword, List<T> enumValues) {
+    if (enumValues.isNotEmpty && enumValues.first is VoiceCommands) {
+      return voiceCommandFromKeyword(keyword) as T?;
+    } else if (enumValues.isNotEmpty && enumValues.first is RoomCodes) {
+      return roomCodeFromKeyword(keyword) as T?;
+    }
+
+    // Fallback for other enum types
     final normalized = keyword.toLowerCase().trim();
 
     for (final code in enumValues) {

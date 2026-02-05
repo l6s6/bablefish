@@ -88,7 +88,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
   /// Handle recognized voice command
   Future<void> _handleVoiceCommand(String keyword) async {
-    final voiceCommand = _voiceCommandService.keywordToEnum(keyword, VoiceCommands.values);
+    final voiceCommand = _voiceCommandService.voiceCommandFromKeyword(keyword);
 
     if (voiceCommand == null) {
       debugPrint('VoiceCommandViewModel: Unknown voice command: $keyword');
@@ -138,7 +138,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
       _isWaitingForRoomCode = false;
 
       if (roomCodeKeyword != null) {
-        final roomCode = _voiceCommandService.keywordToEnum(roomCodeKeyword, RoomCodes.values);
+        final roomCode = _voiceCommandService.roomCodeFromKeyword(roomCodeKeyword);
 
         if (roomCode != null) {
           debugPrint(
