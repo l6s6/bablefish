@@ -78,51 +78,46 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Share Room'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(height: _kTopSpacing),
-                const Text(
-                  'Waiting for partner...',
-                  style: TextStyle(
-                    fontSize: _kHeaderFontSize,
-                    fontWeight: _kHeaderFontWeight,
-                  ),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(height: _kTopSpacing),
+              const Text(
+                'Waiting for partner...',
+                style: TextStyle(
+                  fontSize: _kHeaderFontSize,
+                  fontWeight: _kHeaderFontWeight,
                 ),
-                const SizedBox(height: _kHeaderBottomSpacing),
-                QrImageView(
-                  data: widget._roomCode.name,
-                  version: QrVersions.auto,
-                  size: _kQrCodeSize,
+              ),
+              const SizedBox(height: _kHeaderBottomSpacing),
+              QrImageView(
+                data: widget._roomCode.name,
+                version: QrVersions.auto,
+                size: _kQrCodeSize,
+              ),
+              SizedBox(height: _kQrToLabelSpacing),
+              const Text(
+                'Room Code',
+                style: TextStyle(
+                  fontSize: _kLabelFontSize,
+                  fontWeight: _kLabelFontWeight,
                 ),
-                SizedBox(height: _kQrToLabelSpacing),
-                const Text(
-                  'Room Code',
-                  style: TextStyle(
-                    fontSize: _kLabelFontSize,
-                    fontWeight: _kLabelFontWeight,
-                  ),
+              ),
+              const SizedBox(height: _kLabelToCodeSpacing),
+              Text(
+                widget._roomCode.name.toUpperCase(),
+                style: TextStyle(
+                  fontSize: _kCodeFontSize,
+                  fontWeight: _kCodeFontWeight,
                 ),
-                const SizedBox(height: _kLabelToCodeSpacing),
-                Text(
-                  widget._roomCode.name.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: _kCodeFontSize,
-                    fontWeight: _kCodeFontWeight,
-                  ),
-                ),
-                const SizedBox(height: _kBottomSpacing),
-              ],
-            ),
+              ),
+              const SizedBox(height: _kBottomSpacing),
+            ],
           ),
         ),
       ),

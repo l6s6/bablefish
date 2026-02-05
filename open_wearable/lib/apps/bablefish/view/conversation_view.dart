@@ -4,7 +4,6 @@ import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
-import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
@@ -231,40 +230,7 @@ class _ConversationPageState extends State<ConversationPage>
 
             // State 2: Waiting - Partner has left, waiting for someone to join
             if (room.status == RoomStatus.waiting) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Spacer(),
-                    const Text(
-                      'Waiting for a partner to join...',
-                      style: TextStyle(fontSize: _kFontSizeTitle),
-                    ),
-                    const SizedBox(height: _kSpacingLarge),
-                    const CircularProgressIndicator(),
-                    const Spacer(),
-                    CustomButton(
-                      isPrimary: false,
-                      onPressed: () {
-                        // Get the current RoomViewModel to pass it to the share page
-                        final roomViewModel = context.read<RoomViewModel>();
-
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (context) => ChangeNotifierProvider<RoomViewModel>.value(
-                              value: roomViewModel,
-                              child: ShareRoomPage(roomCode: room.roomCode),
-                            ),
-                          ),
-                        );
-                      },
-                      text: 'Share',
-                    ),
-                    const SizedBox(height: _kSpacingHuge),
-                  ],
-                ),
-              );
+              return ShareRoomPage(roomCode: room.roomCode);
             }
 
             // State 3: Active - Connected with partner, conversation is active
