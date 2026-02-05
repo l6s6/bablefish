@@ -92,24 +92,28 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
 
     if (success) {
       // Get all required ViewModels to pass to ConversationPage
+      final settingsViewModel = context.read<SettingsViewModel>();
       final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
       final gestureViewModel = context.read<GestureViewModel>();
-
-      // Clear navigation stack and navigate to conversation
-      Navigator.pushAndRemoveUntil(
+      Navigator.pushReplacement(
         context,
         MaterialPageRoute<void>(
           builder: (context) => MultiProvider(
             providers: [
               ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
-              ChangeNotifierProvider<SettingsViewModel>.value(value: settingsViewModel),
-              ChangeNotifierProvider<VoiceCommandViewModel>.value(value: voiceCommandViewModel),
-              ChangeNotifierProvider<GestureViewModel>.value(value: gestureViewModel),
+              ChangeNotifierProvider<SettingsViewModel>.value(
+                value: settingsViewModel,
+              ),
+              ChangeNotifierProvider<VoiceCommandViewModel>.value(
+                value: voiceCommandViewModel,
+              ),
+              ChangeNotifierProvider<GestureViewModel>.value(
+                value: gestureViewModel,
+              ),
             ],
             child: const ConversationPage(),
           ),
         ),
-        (Route<dynamic> route) => false,
       );
     } else {
       // Show error message and allow re-scanning

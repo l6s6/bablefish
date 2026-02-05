@@ -7,6 +7,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
 /// Service for audio recording, TTS playback, and noise reduction (via noise gate).
@@ -60,6 +61,7 @@ class AudioService {
 
   // Device scanning
   static const Duration _kDeviceScanInterval = Duration(seconds: 3);
+  static const int _kPermissionCheckIntervalMs = 500;
 
   // Internal keywords for microphone identification
   static const List<String> _kInternalMicrophoneKeywords = [
@@ -122,23 +124,22 @@ class AudioService {
 
   //Public methods
 
-  /// Initializes audio resources and checks for microphone permissions.
+  /// Initializes audio resources and ensures microphone permissions are granted.
   ///
   /// Must be called before using any audio functionality.
   /// Automatically called during construction in the background.
   ///
-  /// Throws an Exception if microphone permissions are denied.
+  /// If microphone permissions are not granted, this method will request them
+  /// and wait until they are accepted. The method will complete successfully
+  /// once permissions are granted.
   Future<void> init() async {
     if (_isInitialized) return;
 
     try {
       await _configureTtsAudioContext();
 
-      final hasPermission = await _recorder.hasPermission();
-      if (!hasPermission) {
-        debugPrint('AudioService: No microphone permission');
-        throw Exception('Microphone permission denied');
-      }
+      // Wait for microphone permissions to be granted
+      await _waitForMicrophonePermission();
 
       _isInitialized = true;
       debugPrint('AudioService initialized with TTS+Recording support');
@@ -665,5 +666,49 @@ class AudioService {
     } catch (e) {
       return null;
     }
+  }
+
+  /// Waits for microphone permission to be granted.
+  ///
+  /// If permission is already granted, returns immediately.
+  /// If permission is not granted, requests it and waits until it's granted.
+  /// This method will continuously poll until permission is granted.
+  Future<void> _waitForMicrophonePermission() async {
+    // First check current permission status
+    var status = await Permission.microphone.status;
+
+    if (status.isGranted) {
+      debugPrint('AudioService: Microphone permission already granted');
+      return;
+    }
+
+    debugPrint('AudioService: Microphone permission not granted, requesting...');
+
+    // Request permission if not granted
+    if (status.isDenied) {
+      status = await Permission.microphone.request();
+    }
+
+    // If still not granted, wait for user to grant it
+    while (!status.isGranted) {
+      debugPrint('AudioService: Waiting for microphone permission...');
+
+      // Wait a bit before checking again
+      await Future.delayed(const Duration(milliseconds: _kPermissionCheckIntervalMs));
+
+      // Check current status
+      status = await Permission.microphone.status;
+
+      // If denied or permanently denied, request again
+      if (status.isDenied) {
+        status = await Permission.microphone.request();
+      } else if (status.isPermanentlyDenied) {
+        debugPrint('AudioService: Permission permanently denied, directing user to settings');
+        await openAppSettings();
+        // Continue waiting even if we can't open settings
+      }
+    }
+
+    debugPrint('AudioService: Microphone permission granted');
   }
 }
