@@ -30,9 +30,9 @@ void main() async {
   // Initialize Firebase
   try {
     await Firebase.initializeApp();
-    debugPrint("✅ Firebase initialized successfully");
+    debugPrint("Firebase initialized successfully");
   } catch (e) {
-    debugPrint("❌ Firebase initialization failed: $e");
+    debugPrint("Firebase initialization failed: $e");
   }
 
   runApp(
