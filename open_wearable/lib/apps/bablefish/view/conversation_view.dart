@@ -176,347 +176,358 @@ class _ConversationPageState extends State<ConversationPage>
     }
     previousTranscriptLength = roomViewModel.transcript.length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Conversation'),
-        actions: [
-          // Leave room button (styled as call end)
-          IconButton(
-            onPressed: () async {
-              _leaveRoom(true);
-            },
-            icon: const Icon(Icons.call_end),
-          ),
-        ],
-      ),
-      body: Container(
-        padding: EdgeInsets.all(_kPadding),
-        width: double.infinity,
-        child: Builder(
-          builder: (context) {
-            // State 1: Loading - Room data is being synced or room was closed by host
-            if (room == null) {
-              // Schedule navigation after build is complete
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) {
-                  _leaveRoom(false);
-                }
-              });
-              return const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: _kSpacingMedium),
-                    Text('Syncing room status...'),
-                  ],
-                ),
-              );
-            }
+    return PopScope(
+      canPop: false, // Block all back navigation
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
 
-            // State 2: Waiting - Partner has left, waiting for someone to join
-            if (room.status == RoomStatus.waiting) {
-              return ShareRoomPage(roomCode: room.roomCode);
-            }
+        // Show confirmation when back is attempted
+        _leaveRoom(true);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Conversation'),
+          automaticallyImplyLeading: false, // Remove back button
+          actions: [
+            // Leave room button (styled as call end)
+            IconButton(
+              onPressed: () async {
+                _leaveRoom(true);
+              },
+              icon: const Icon(Icons.call_end),
+            ),
+          ],
+        ),
+        body: Container(
+          padding: EdgeInsets.all(_kPadding),
+          width: double.infinity,
+          child: Builder(
+            builder: (context) {
+              // State 1: Loading - Room data is being synced or room was closed by host
+              if (room == null) {
+                // Schedule navigation after build is complete
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    _leaveRoom(false);
+                  }
+                });
+                return const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: _kSpacingMedium),
+                      Text('Syncing room status...'),
+                    ],
+                  ),
+                );
+              }
 
-            // State 3: Active - Connected with partner, conversation is active
-            // Determine if current user is the host or guest
-            final bool isHost = room.host.userId == user.userId;
-            // Get partner's username (guest if user is host, host if user is guest)
-            final String partnerUsername =
-                (isHost ? room.guest?.username : room.host.username) ??
-                    'Partner';
-            // Get partner's language preference
-            final Languages? partnerLanguage =
-                isHost ? room.guest?.language : room.host.language;
+              // State 2: Waiting - Partner has left, waiting for someone to join
+              if (room.status == RoomStatus.waiting) {
+                return ShareRoomPage(roomCode: room.roomCode);
+              }
 
-            return Column(
-              children: [
-                SizedBox(height: _kSpacingMedium),
-                // Display connection information
-                Row(
-                  mainAxisSize: MainAxisSize.max,
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    Column(
-                      children: [
-                        Text(
-                          'Partner:',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        SizedBox(height: _kSpacingXSmall),
-                        Text(
-                          partnerUsername,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        // Show partner's language if available
-                        if (partnerLanguage != null)
+              // State 3: Active - Connected with partner, conversation is active
+              // Determine if current user is the host or guest
+              final bool isHost = room.host.userId == user.userId;
+              // Get partner's username (guest if user is host, host if user is guest)
+              final String partnerUsername =
+                  (isHost ? room.guest?.username : room.host.username) ??
+                      'Partner';
+              // Get partner's language preference
+              final Languages? partnerLanguage =
+                  isHost ? room.guest?.language : room.host.language;
+
+              return Column(
+                children: [
+                  SizedBox(height: _kSpacingMedium),
+                  // Display connection information
+                  Row(
+                    mainAxisSize: MainAxisSize.max,
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Column(
+                        children: [
                           Text(
-                            '(${partnerLanguage.name})',
+                            'Partner:',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          SizedBox(height: _kSpacingXSmall),
+                          Text(
+                            partnerUsername,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          // Show partner's language if available
+                          if (partnerLanguage != null)
+                            Text(
+                              '(${partnerLanguage.name})',
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                          SizedBox(height: _kSpacingSmall),
+                        ],
+                      ),
+                      Column(
+                        children: [
+                          Text(
+                            'You:',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          SizedBox(height: _kSpacingXSmall),
+                          Text(
+                            user.username,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          // Show own language
+                          Text(
+                            '(${user.language.name})',
                             style: Theme.of(context).textTheme.bodyLarge,
                           ),
-                        SizedBox(height: _kSpacingSmall),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        Text(
-                          'You:',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        SizedBox(height: _kSpacingXSmall),
-                        Text(
-                          user.username,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        // Show own language
-                        Text(
-                          '(${user.language.name})',
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        SizedBox(height: _kSpacingSmall),
-                      ],
-                    ),
-                  ],
-                ),
-                // Translation status
-                if (roomViewModel.isTranslationActive)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: _kBadgeHorizontal,
-                      vertical: _kBadgeVertical,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green
-                          .withValues(alpha: _kColorTransparencyAlpha),
-                      borderRadius: BorderRadius.circular(_kBadgeRadius),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.mic,
-                            size: _kIconSizeSmall, color: Colors.green),
-                        SizedBox(width: _kSpacingXSmall),
-                        Text(
-                          roomViewModel.translationStatus.displayName,
-                          style: const TextStyle(color: Colors.green),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                // Partner speaking indicator
-                Container(
-                  height: _kSpeakingIndicatorHeight,
-                  margin: EdgeInsets.only(top: _kSpacingSmall),
-                  child: roomViewModel.isPartnerSpeaking
-                      ? Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: _kBadgeHorizontal,
-                            vertical: _kBadgeVertical,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.orange
-                                .withValues(alpha: _kColorTransparencyAlpha),
-                            borderRadius:
-                                BorderRadius.circular(_kSpeakingRadius),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: _kIconSizeSmall,
-                                height: _kIconSizeSmall,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: _kLoadingIndicatorWidth,
-                                  color: Colors.orange,
-                                ),
-                              ),
-                              SizedBox(width: _kSpacingSmall),
-                              Text(
-                                '$partnerUsername is speaking...',
-                                style: const TextStyle(
-                                  color: Colors.orange,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : null,
-                ),
-
-                const Divider(),
-                // Transcript display
-                Expanded(
-                  child: roomViewModel.transcript.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.mic_none,
-                                size: _kIconSizeLarge,
-                                color: Colors.grey,
-                              ),
-                              SizedBox(height: _kSpacingMedium),
-                              Text(
-                                'Start speaking...',
-                                style: TextStyle(
-                                  fontSize: _kFontSizeTitle,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                              SizedBox(height: _kSpacingSmall),
-                              Text(
-                                'Your conversation will appear here',
-                                style: TextStyle(
-                                  fontSize: _kFontSizeBody,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : ListView.builder(
-                          reverse: false,
-                          controller: _scrollController,
-                          padding: EdgeInsets.all(_kPadding),
-                          itemCount: roomViewModel.transcript.length,
-                          itemBuilder: (context, index) {
-                            final message = roomViewModel.transcript[index];
-                            final isOwnASR = message.contains('You:');
-                            final isPartnerMT = message.contains('Partner:');
-
-                            // Determine color and icon
-                            Color cardColor;
-                            IconData iconData;
-                            Color iconColor;
-                            String displayMessage = message;
-
-                            if (isOwnASR) {
-                              cardColor = Colors.blue.shade50;
-                              iconData = Icons.mic;
-                              iconColor = Colors.blue;
-                            } else if (isPartnerMT) {
-                              displayMessage = message.replaceFirst(
-                                'Partner:',
-                                '$partnerUsername:',
-                              );
-                              cardColor = Colors.purple.shade50;
-                              iconData = Icons.translate;
-                              iconColor = Colors.purple;
-                            } else {
-                              cardColor = Colors.grey.shade50;
-                              iconData = Icons.text_fields;
-                              iconColor = Colors.grey;
-                            }
-
-                            return Card(
-                              margin: EdgeInsets.symmetric(
-                                vertical: _kCardMarginVertical,
-                                horizontal: _kCardMarginHorizontal,
-                              ),
-                              color: cardColor,
-                              child: ListTile(
-                                leading: Icon(
-                                  iconData,
-                                  color: iconColor,
-                                ),
-                                title: Text(
-                                  displayMessage,
-                                  style:
-                                      const TextStyle(fontSize: _kFontSizeBody),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                const Text(
-                  'TTS Volume',
-                  style: TextStyle(
-                      fontSize: _kFontSizeTitle, fontWeight: FontWeight.w700),
-                ),
-                Row(
-                  children: <Widget>[
-                    IconButton(
-                      icon: Icon(
-                        _currentVolume! > 0
-                            ? Icons.volume_up
-                            : Icons.volume_off,
-                        color: _currentVolume! > 0 ? Colors.blue : Colors.grey,
+                          SizedBox(height: _kSpacingSmall),
+                        ],
                       ),
-                      onPressed: () {
-                        setState(() {
-                          if (_currentVolume! > 0) {
-                            // Mute: save current volume and set to 0
-                            _currentVolume = 0;
-                          } else {
-                            // Unmute: restore to saved volume or default 80
-                            _currentVolume = user.ttsVolume.toDouble();
-                            if (_currentVolume == 0) {
-                              _currentVolume = _defaultVolume;
-                            }
-                          }
-                        });
-                        // Update translator service immediately
-                        roomViewModel.translatorService
-                            .setTTSVolume(_currentVolume!.round());
-                      },
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    ],
+                  ),
+                  // Translation status
+                  if (roomViewModel.isTranslationActive)
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: _kBadgeHorizontal,
+                        vertical: _kBadgeVertical,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green
+                            .withValues(alpha: _kColorTransparencyAlpha),
+                        borderRadius: BorderRadius.circular(_kBadgeRadius),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Slider(
-                            value: _currentVolume!,
-                            min: _kVolumeMin,
-                            max: _kVolumeMax,
-                            divisions: _kVolumeDivisions,
-                            label: _currentVolume!.round().toString(),
-                            onChanged: (double value) {
-                              setState(() {
-                                _currentVolume = value;
-                              });
-                              // Update the volume in the translator service immediately
-                              roomViewModel.translatorService
-                                  .setTTSVolume(value.round());
-                            },
-                            onChangeEnd: (double value) async {
-                              // Save to user settings when the user finishes dragging
-                              final newUser = User(
-                                userId: user.userId,
-                                username: user.username,
-                                language: user.language,
-                                ltToken: user.ltToken,
-                                ttsVolume: value.round(),
-                              );
-                              await settingsViewModel.updateSettings(newUser);
-                            },
+                          Icon(Icons.mic,
+                              size: _kIconSizeSmall, color: Colors.green),
+                          SizedBox(width: _kSpacingXSmall),
+                          Text(
+                            roomViewModel.translationStatus.displayName,
+                            style: const TextStyle(color: Colors.green),
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(
-                      width: _kVolumePercentWidth,
-                      child: Text(
-                        '${_currentVolume!.round()}%',
-                        style: const TextStyle(fontSize: _kFontSizeBody),
+
+                  // Partner speaking indicator
+                  Container(
+                    height: _kSpeakingIndicatorHeight,
+                    margin: EdgeInsets.only(top: _kSpacingSmall),
+                    child: roomViewModel.isPartnerSpeaking
+                        ? Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: _kBadgeHorizontal,
+                              vertical: _kBadgeVertical,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.orange
+                                  .withValues(alpha: _kColorTransparencyAlpha),
+                              borderRadius:
+                                  BorderRadius.circular(_kSpeakingRadius),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: _kIconSizeSmall,
+                                  height: _kIconSizeSmall,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: _kLoadingIndicatorWidth,
+                                    color: Colors.orange,
+                                  ),
+                                ),
+                                SizedBox(width: _kSpacingSmall),
+                                Text(
+                                  '$partnerUsername is speaking...',
+                                  style: const TextStyle(
+                                    color: Colors.orange,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : null,
+                  ),
+
+                  const Divider(),
+                  // Transcript display
+                  Expanded(
+                    child: roomViewModel.transcript.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.mic_none,
+                                  size: _kIconSizeLarge,
+                                  color: Colors.grey,
+                                ),
+                                SizedBox(height: _kSpacingMedium),
+                                Text(
+                                  'Start speaking...',
+                                  style: TextStyle(
+                                    fontSize: _kFontSizeTitle,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                SizedBox(height: _kSpacingSmall),
+                                Text(
+                                  'Your conversation will appear here',
+                                  style: TextStyle(
+                                    fontSize: _kFontSizeBody,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView.builder(
+                            reverse: false,
+                            controller: _scrollController,
+                            padding: EdgeInsets.all(_kPadding),
+                            itemCount: roomViewModel.transcript.length,
+                            itemBuilder: (context, index) {
+                              final message = roomViewModel.transcript[index];
+                              final isOwnASR = message.contains('You:');
+                              final isPartnerMT = message.contains('Partner:');
+
+                              // Determine color and icon
+                              Color cardColor;
+                              IconData iconData;
+                              Color iconColor;
+                              String displayMessage = message;
+
+                              if (isOwnASR) {
+                                cardColor = Colors.blue.shade50;
+                                iconData = Icons.mic;
+                                iconColor = Colors.blue;
+                              } else if (isPartnerMT) {
+                                displayMessage = message.replaceFirst(
+                                  'Partner:',
+                                  '$partnerUsername:',
+                                );
+                                cardColor = Colors.purple.shade50;
+                                iconData = Icons.translate;
+                                iconColor = Colors.purple;
+                              } else {
+                                cardColor = Colors.grey.shade50;
+                                iconData = Icons.text_fields;
+                                iconColor = Colors.grey;
+                              }
+
+                              return Card(
+                                margin: EdgeInsets.symmetric(
+                                  vertical: _kCardMarginVertical,
+                                  horizontal: _kCardMarginHorizontal,
+                                ),
+                                color: cardColor,
+                                child: ListTile(
+                                  leading: Icon(
+                                    iconData,
+                                    color: iconColor,
+                                  ),
+                                  title: Text(
+                                    displayMessage,
+                                    style: const TextStyle(
+                                        fontSize: _kFontSizeBody),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                  const Text(
+                    'TTS Volume',
+                    style: TextStyle(
+                        fontSize: _kFontSizeTitle, fontWeight: FontWeight.w700),
+                  ),
+                  Row(
+                    children: <Widget>[
+                      IconButton(
+                        icon: Icon(
+                          _currentVolume! > 0
+                              ? Icons.volume_up
+                              : Icons.volume_off,
+                          color:
+                              _currentVolume! > 0 ? Colors.blue : Colors.grey,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            if (_currentVolume! > 0) {
+                              // Mute: save current volume and set to 0
+                              _currentVolume = 0;
+                            } else {
+                              // Unmute: restore to saved volume or default 80
+                              _currentVolume = user.ttsVolume.toDouble();
+                              if (_currentVolume == 0) {
+                                _currentVolume = _defaultVolume;
+                              }
+                            }
+                          });
+                          // Update translator service immediately
+                          roomViewModel.translatorService
+                              .setTTSVolume(_currentVolume!.round());
+                        },
                       ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: _kBottomSpacing),
-              ],
-            );
-          },
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Slider(
+                              value: _currentVolume!,
+                              min: _kVolumeMin,
+                              max: _kVolumeMax,
+                              divisions: _kVolumeDivisions,
+                              label: _currentVolume!.round().toString(),
+                              onChanged: (double value) {
+                                setState(() {
+                                  _currentVolume = value;
+                                });
+                                // Update the volume in the translator service immediately
+                                roomViewModel.translatorService
+                                    .setTTSVolume(value.round());
+                              },
+                              onChangeEnd: (double value) async {
+                                // Save to user settings when the user finishes dragging
+                                final newUser = User(
+                                  userId: user.userId,
+                                  username: user.username,
+                                  language: user.language,
+                                  ltToken: user.ltToken,
+                                  ttsVolume: value.round(),
+                                );
+                                await settingsViewModel.updateSettings(newUser);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: _kVolumePercentWidth,
+                        child: Text(
+                          '${_currentVolume!.round()}%',
+                          style: const TextStyle(fontSize: _kFontSizeBody),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: _kBottomSpacing),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
