@@ -15,6 +15,9 @@ import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.d
 /// - AudioService for TTS playback
 /// - ConversationViewModel for transcript
 class TranslatorViewModel extends ChangeNotifier {
+
+  static const int _kPartnerSpeakingTimeoutMs = 1500;
+
   final TranslatorService _translatorService;
   final AudioService _audioService;
   final ConversationViewModel _conversationViewModel;
@@ -47,24 +50,16 @@ class TranslatorViewModel extends ChangeNotifier {
   /// Setup callbacks to connect services.
   void _setupCallbacks() {
     // Callback for user's ASR output
-    _translatorService.onOwnAsrReceived = (text) {
-      _conversationViewModel.addUserMessage(text);
-    };
+    _translatorService.onOwnAsrReceived = _conversationViewModel.addUserMessage;
 
     // Callback for partner's translated output
-    _translatorService.onPartnerMtReceived = (text) {
-      _conversationViewModel.addPartnerMessage(text);
-    };
+    _translatorService.onPartnerMtReceived = _conversationViewModel.addPartnerMessage;
 
     // Callback for TTS audio
-    _translatorService.onTtsAudioReceived = (audioData) {
-      _audioService.playTtsAudio(audioData);
-    };
+    _translatorService.onTtsAudioReceived = _audioService.playTtsAudio;
 
     // Callback for partner speaking activity
-    _translatorService.onPartnerSpeakingChanged = (isSpeaking) {
-      _handlePartnerSpeaking(isSpeaking);
-    };
+    _translatorService.onPartnerSpeakingChanged = _handlePartnerSpeaking;
 
     // Callback for status changes
     _translatorService.onStatusChanged = (status) {
@@ -81,8 +76,8 @@ class TranslatorViewModel extends ChangeNotifier {
     if (isSpeaking) {
       _conversationViewModel.setPartnerSpeaking(true);
 
-      // Auto-reset after 1.5 seconds of no activity
-      _partnerSpeakingTimer = Timer(const Duration(milliseconds: 1500), () {
+      // Auto-reset after specified amount of time of no activity
+      _partnerSpeakingTimer = Timer(const Duration(milliseconds: _kPartnerSpeakingTimeoutMs), () {
         _conversationViewModel.setPartnerSpeaking(false);
       });
     } else {

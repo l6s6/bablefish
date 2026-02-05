@@ -27,6 +27,9 @@ typedef IsInRoomCallback = bool Function();
 /// - Single Click (while NOT in room): Triggers voice command listening
 /// - Double Click (while IN room): Leaves the current room
 class GestureViewModel extends ChangeNotifier {
+
+  static const String _kEarableNameKeyword = 'earable';
+
   final EarableService _earableService;
   final WearablesProvider? _wearablesProvider;
 
@@ -135,7 +138,7 @@ class GestureViewModel extends ChangeNotifier {
 
     // First try to find one with "earable" in the name
     for (final wearable in wearables) {
-      if (wearable.name.toLowerCase().contains('earable')) {
+      if (wearable.name.toLowerCase().contains(_kEarableNameKeyword)) {
         return wearable;
       }
     }
@@ -168,9 +171,7 @@ class GestureViewModel extends ChangeNotifier {
 
   /// Setup listener for earable button gestures
   void _setupGestureListener() {
-    _gestureSubscription = _earableService.gestureStream.listen((gesture) {
-      _handleEarableGesture(gesture);
-    });
+    _gestureSubscription = _earableService.gestureStream.listen(_handleEarableGesture);
     debugPrint('GestureViewModel: Listening to earable gestures');
   }
 
