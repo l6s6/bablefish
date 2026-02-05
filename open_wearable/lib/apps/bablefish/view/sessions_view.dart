@@ -88,29 +88,9 @@ class _SessionsPageState extends State<SessionsPage> {
 
       // Get all the required ViewModels to pass them to ConversationPage
       final roomViewModel = context.read<RoomViewModel>();
-      final settingsViewModel = context.read<SettingsViewModel>();
-      final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
-      final gestureViewModel = context.read<GestureViewModel>();
 
       // Clear navigation stack to prevent accidental room exit and navigate to ConversationPage
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute<void>(
-          builder: (context) => MultiProvider(
-            providers: [
-              ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
-              ChangeNotifierProvider<SettingsViewModel>.value(
-                  value: settingsViewModel),
-              ChangeNotifierProvider<VoiceCommandViewModel>.value(
-                  value: voiceCommandViewModel),
-              ChangeNotifierProvider<GestureViewModel>.value(
-                  value: gestureViewModel),
-            ],
-            child: const ConversationPage(),
-          ),
-        ),
-        (Route<dynamic> route) => false,
-      );
+      _navigateToConversationPage(roomViewModel);
 
       // Push to ShareRoomPage after room creation
       final room = roomViewModel.currentRoom;
@@ -129,6 +109,32 @@ class _SessionsPageState extends State<SessionsPage> {
     }
   }
 
+  void _navigateToConversationPage(RoomViewModel roomViewModel) {
+    final settingsViewModel = context.read<SettingsViewModel>();
+    final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
+    final gestureViewModel = context.read<GestureViewModel>();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
+            ChangeNotifierProvider<SettingsViewModel>.value(
+              value: settingsViewModel,
+            ),
+            ChangeNotifierProvider<VoiceCommandViewModel>.value(
+              value: voiceCommandViewModel,
+            ),
+            ChangeNotifierProvider<GestureViewModel>.value(
+              value: gestureViewModel,
+            ),
+          ],
+          child: const ConversationPage(),
+        ),
+      ),
+    );
+  }
+
   /// Joins a room with the specified room code from voice command
   void _joinRoomWithCode(String roomCode) async {
     final roomViewModel = context.read<RoomViewModel>();
@@ -143,31 +149,7 @@ class _SessionsPageState extends State<SessionsPage> {
     if (success) {
       debugPrint(
           'SessionsPage: Room joined successfully, navigating to conversation');
-
-      // Get all the required ViewModels to pass them to ConversationPage
-      final settingsViewModel = context.read<SettingsViewModel>();
-      final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
-      final gestureViewModel = context.read<GestureViewModel>();
-
-      // Clear navigation stack and navigate to conversation
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute<void>(
-          builder: (context) => MultiProvider(
-            providers: [
-              ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
-              ChangeNotifierProvider<SettingsViewModel>.value(
-                  value: settingsViewModel),
-              ChangeNotifierProvider<VoiceCommandViewModel>.value(
-                  value: voiceCommandViewModel),
-              ChangeNotifierProvider<GestureViewModel>.value(
-                  value: gestureViewModel),
-            ],
-            child: const ConversationPage(),
-          ),
-        ),
-        (Route<dynamic> route) => false,
-      );
+      _navigateToConversationPage(context.read<RoomViewModel>());
     } else {
       debugPrint('SessionsPage: Failed to join room: $roomCode');
       // Show error message
