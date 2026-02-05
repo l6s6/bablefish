@@ -86,21 +86,40 @@ class _SessionsPageState extends State<SessionsPage> {
     if (success) {
       debugPrint(
           'SessionsPage: Room created successfully, navigating to conversation');
-      // Clear navigation stack to prevent accidental room exit
+
+      // Get all the required ViewModels to pass them to ConversationPage
+      final roomViewModel = context.read<RoomViewModel>();
+      final settingsViewModel = context.read<SettingsViewModel>();
+      final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
+      final gestureViewModel = context.read<GestureViewModel>();
+
+      // Clear navigation stack to prevent accidental room exit and navigate to ConversationPage
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
-          builder: (context) => ConversationPage(),
+          builder: (context) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
+              ChangeNotifierProvider<SettingsViewModel>.value(value: settingsViewModel),
+              ChangeNotifierProvider<VoiceCommandViewModel>.value(value: voiceCommandViewModel),
+              ChangeNotifierProvider<GestureViewModel>.value(value: gestureViewModel),
+            ],
+            child: const ConversationPage(),
+          ),
         ),
         (Route<dynamic> route) => false,
       );
+
       // Push to ShareRoomPage after room creation
-      final room = context.read<RoomViewModel>().currentRoom;
+      final room = roomViewModel.currentRoom;
       if (room != null) {
         Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (context) => ShareRoomPage(roomCode: room.roomCode),
+            builder: (context) => ChangeNotifierProvider<RoomViewModel>.value(
+              value: roomViewModel,
+              child: ShareRoomPage(roomCode: room.roomCode),
+            ),
           ),
         );
       }
@@ -132,11 +151,25 @@ class _SessionsPageState extends State<SessionsPage> {
     if (success) {
       debugPrint(
           'SessionsPage: Room joined successfully, navigating to conversation');
+
+      // Get all the required ViewModels to pass them to ConversationPage
+      final settingsViewModel = context.read<SettingsViewModel>();
+      final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
+      final gestureViewModel = context.read<GestureViewModel>();
+
       // Clear navigation stack and navigate to conversation
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
-          builder: (context) => const ConversationPage(),
+          builder: (context) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
+              ChangeNotifierProvider<SettingsViewModel>.value(value: settingsViewModel),
+              ChangeNotifierProvider<VoiceCommandViewModel>.value(value: voiceCommandViewModel),
+              ChangeNotifierProvider<GestureViewModel>.value(value: gestureViewModel),
+            ],
+            child: const ConversationPage(),
+          ),
         ),
         (Route<dynamic> route) => false,
       );
@@ -218,10 +251,24 @@ class _SessionsPageState extends State<SessionsPage> {
                       CustomButton(
                         isPrimary: false,
                         onPressed: () {
+                          // Get all required ViewModels to pass to JoinRoomPage
+                          final roomViewModel = context.read<RoomViewModel>();
+                          final settingsViewModel = context.read<SettingsViewModel>();
+                          final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
+                          final gestureViewModel = context.read<GestureViewModel>();
+
                           Navigator.push(
                             context,
                             MaterialPageRoute<void>(
-                              builder: (context) => JoinRoomPage(),
+                              builder: (context) => MultiProvider(
+                                providers: [
+                                  ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
+                                  ChangeNotifierProvider<SettingsViewModel>.value(value: settingsViewModel),
+                                  ChangeNotifierProvider<VoiceCommandViewModel>.value(value: voiceCommandViewModel),
+                                  ChangeNotifierProvider<GestureViewModel>.value(value: gestureViewModel),
+                                ],
+                                child: const JoinRoomPage(),
+                              ),
                             ),
                           );
                         },

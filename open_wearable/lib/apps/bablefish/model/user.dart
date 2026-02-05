@@ -30,11 +30,11 @@ class User {
   /// Creates a [User] from a JSON map.
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
-      userId: json['userId'] as String,
-      username: json['username'] as String,
-      ltToken: json['ltToken'] as String,
-      ttsVolume: json['ttsVolume'] as int,
-      language: Languages.values.byName(json['language'] as String),
+      userId: json['userId'] as String? ?? '',
+      username: json['username'] as String? ?? 'User',
+      ltToken: json['ltToken'] as String?, // This is nullable, so no cast needed
+      ttsVolume: json['ttsVolume'] as int? ?? 80,
+      language: Languages.values.byName(json['language'] as String? ?? 'english'),
     );
   }
 

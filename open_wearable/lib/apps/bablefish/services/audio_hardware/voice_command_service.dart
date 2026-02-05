@@ -55,8 +55,8 @@ class VoiceCommandService {
     _roomCodeKeywords = _buildRoomCodeKeywords();
 
     debugPrint(
-        '📋 Loaded ${_voiceCommandKeywords.length} voice commands from enum');
-    debugPrint('📋 Loaded ${_roomCodeKeywords.length} room codes from enum');
+        '📋 Loaded ${VoiceCommands.values.length} voice commands from enum');
+    debugPrint('📋 Loaded ${RoomCodes.values.length} room codes from enum');
 
     // Initialize automatically in background without blocking constructor
     _initInBackground();
@@ -400,7 +400,7 @@ class VoiceCommandService {
 
   /// Prüft Text auf Keywords (mit Context Buffer)
   void _checkForKeywords(String text) {
-    final lowerText = text.toLowerCase().trim();
+    final lowerText = text.toLowerCase().trim().replaceAll('.', '');
     final newWords = lowerText.split(RegExp(r'\s+')); // Split by whitespace
 
     _recentWords.addAll(newWords);
@@ -448,11 +448,6 @@ class VoiceCommandService {
       _recordingSubscription = stream.listen((data) async {
         if (!_active) return;
 
-        // Log first audio data to confirm microphone is working
-        if (_buffer.isEmpty && data.isNotEmpty) {
-          debugPrint('🎵 First audio data received: ${data.length} bytes - microphone is working!');
-        }
-
         _buffer.addAll(data);
 
         if (_buffer.length >= 16384) {
@@ -488,7 +483,6 @@ class VoiceCommandService {
         },
         body: jsonEncode(jsonEncode(data)),
       );
-      debugPrint('✅ Audio chunk uploaded: ${chunk.length} bytes');
     } catch (e) {
       debugPrint('❌ Audio Upload Error: $e');
     }
@@ -552,24 +546,14 @@ class VoiceCommandService {
 
   /// Generiert Keywords aus VoiceCommands Enum
   List<String> _buildVoiceCommandKeywords() {
-    return VoiceCommands.values
-        .map((command) => _voiceCommandToKeyword(command))
-        .toList();
+    final keywords = VoiceCommands.getAllKeywords();
+    debugPrint('📋 Voice command keywords with aliases: $keywords');
+    return keywords;
   }
 
   /// Generiert Keywords aus RoomCodes Enum
   List<String> _buildRoomCodeKeywords() {
     return RoomCodes.values.map((code) => _enumToKeyword(code)).toList();
-  }
-
-  /// Konvertiert VoiceCommands Enum zu keyword string
-  String _voiceCommandToKeyword(VoiceCommands command) {
-    switch (command) {
-      case VoiceCommands.createRoom:
-        return 'create room';
-      case VoiceCommands.joinRoom:
-        return 'join room';
-    }
   }
 
   /// Konvertiert RoomCode Enum zu keyword string (z.B. RoomCodes.newYork → "new york")
@@ -588,25 +572,12 @@ class VoiceCommandService {
   }
 
   /// Findet RoomCode aus keyword string (falls benötigt)
-  RoomCodes? keywordToEnum(String keyword) {
+  T? keywordToEnum<T extends Enum>(String keyword, List<T> enumValues) {
     final normalized = keyword.toLowerCase().trim();
 
-    for (final code in RoomCodes.values) {
+    for (final code in enumValues) {
       if (_enumToKeyword(code) == normalized) {
         return code;
-      }
-    }
-
-    return null;
-  }
-
-  /// Findet VoiceCommand aus keyword string
-  VoiceCommands? keywordToVoiceCommand(String keyword) {
-    final normalized = keyword.toLowerCase().trim();
-
-    for (final command in VoiceCommands.values) {
-      if (_enumToKeyword(command) == normalized) {
-        return command;
       }
     }
 

@@ -6,6 +6,7 @@ import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/recording_edit_dialog.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// List view displaying all saved conversation recordings.
@@ -60,10 +61,16 @@ class RecordingsListPage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
+              // Get the current providers to pass them to the settings page
+              final settingsViewModel = context.read<SettingsViewModel>();
+
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (context) => const SettingsPage(),
+                  builder: (context) => ChangeNotifierProvider<SettingsViewModel>.value(
+                    value: settingsViewModel,
+                    child: const SettingsPage(),
+                  ),
                 ),
               );
             },
@@ -135,10 +142,16 @@ class _RecordingTile extends StatelessWidget {
         ],
       ),
       onTap: () {
+        // Get the RecordingViewModel to pass it to the RecordingPage
+        final recordingViewModel = context.read<RecordingViewModel>();
+
         Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (context) => RecordingPage(recording: _recording),
+            builder: (context) => ChangeNotifierProvider<RecordingViewModel>.value(
+              value: recordingViewModel,
+              child: RecordingPage(recording: _recording),
+            ),
           ),
         );
       },

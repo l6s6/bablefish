@@ -5,6 +5,7 @@ import 'package:open_wearable/apps/bablefish/model/voice_commands.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_command_service.dart';
+import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 
 class VoiceCommandViewModel extends ChangeNotifier {
   final VoiceCommandService _voiceCommandService;
@@ -87,7 +88,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
   /// Handle recognized voice command
   Future<void> _handleVoiceCommand(String keyword) async {
-    final voiceCommand = _voiceCommandService.keywordToVoiceCommand(keyword);
+    final voiceCommand = _voiceCommandService.keywordToEnum(keyword, VoiceCommands.values);
 
     if (voiceCommand == null) {
       debugPrint('VoiceCommandViewModel: Unknown voice command: $keyword');
@@ -137,7 +138,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
       _isWaitingForRoomCode = false;
 
       if (roomCodeKeyword != null) {
-        final roomCode = _voiceCommandService.keywordToEnum(roomCodeKeyword);
+        final roomCode = _voiceCommandService.keywordToEnum(roomCodeKeyword, RoomCodes.values);
 
         if (roomCode != null) {
           debugPrint(

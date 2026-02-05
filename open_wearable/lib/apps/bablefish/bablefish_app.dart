@@ -119,14 +119,14 @@ class BablefishApp extends StatelessWidget {
   Future<List<SingleChildWidget>> _initializeDependencies(
       BuildContext context,
       ) async {
-    debugPrint('🚀 Initializing Bablefish (MVVM Architecture)...');
+    debugPrint('Initializing Bablefish...');
 
     // Load environment configuration for external service credentials
     try {
       await dotenv.load(fileName: _kEnvFilePath);
-      debugPrint('✅ Environment loaded');
+      debugPrint('Environment loaded');
     } catch (e) {
-      debugPrint('⚠️ .env load failed: $e');
+      debugPrint('.env load failed: $e');
     }
 
     // Retrieve parent context dependencies
@@ -163,7 +163,7 @@ class BablefishApp extends StatelessWidget {
     // Prefetch existing recordings
     await recordingViewModel.fetchRecordings();
     debugPrint(
-      '✅ Loaded ${recordingViewModel.recordings.length} recordings',
+      'Loaded ${recordingViewModel.recordings.length} recordings',
     );
 
     final roomViewModel = RoomViewModel(
@@ -182,7 +182,7 @@ class BablefishApp extends StatelessWidget {
       wearablesProvider: wearablesProvider,
     );
 
-    debugPrint('✅ Bablefish dependencies initialized (MVVM)');
+    debugPrint('Bablefish dependencies initialized');
 
     return [
       // ViewModels (ChangeNotifier-based state management)

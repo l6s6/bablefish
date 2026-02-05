@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/voice_command_view_model.dart';
 import 'package:provider/provider.dart';
 
 /// View for joining an existing conversation room.
@@ -89,11 +91,23 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     });
 
     if (success) {
+      // Get all required ViewModels to pass to ConversationPage
+      final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
+      final gestureViewModel = context.read<GestureViewModel>();
+
       // Clear navigation stack and navigate to conversation
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute<void>(
-          builder: (context) => const ConversationPage(),
+          builder: (context) => MultiProvider(
+            providers: [
+              ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
+              ChangeNotifierProvider<SettingsViewModel>.value(value: settingsViewModel),
+              ChangeNotifierProvider<VoiceCommandViewModel>.value(value: voiceCommandViewModel),
+              ChangeNotifierProvider<GestureViewModel>.value(value: gestureViewModel),
+            ],
+            child: const ConversationPage(),
+          ),
         ),
         (Route<dynamic> route) => false,
       );

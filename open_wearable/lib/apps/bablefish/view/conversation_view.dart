@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:open_wearable/apps/bablefish/bablefish_app.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
-import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
 import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
@@ -150,12 +150,13 @@ class _ConversationPageState extends State<ConversationPage>
         ),
         (route) => false, // Remove all previous routes
       );
-      // Then navigate to BablefishView after a brief delay
+      // Then navigate to BablefishApp (not BablefishView directly)
+      // to ensure proper provider setup
       if (mounted) {
         Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (context) => const BablefishView(),
+            builder: (context) => const BablefishApp(),
           ),
         );
       }
@@ -245,11 +246,16 @@ class _ConversationPageState extends State<ConversationPage>
                     CustomButton(
                       isPrimary: false,
                       onPressed: () {
+                        // Get the current RoomViewModel to pass it to the share page
+                        final roomViewModel = context.read<RoomViewModel>();
+
                         Navigator.push(
                           context,
                           MaterialPageRoute<void>(
-                            builder: (context) =>
-                                ShareRoomPage(roomCode: room.roomCode),
+                            builder: (context) => ChangeNotifierProvider<RoomViewModel>.value(
+                              value: roomViewModel,
+                              child: ShareRoomPage(roomCode: room.roomCode),
+                            ),
                           ),
                         );
                       },
