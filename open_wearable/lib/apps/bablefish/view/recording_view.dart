@@ -216,11 +216,11 @@ class _RecordingPageState extends State<RecordingPage> {
   @override
   Widget build(BuildContext context) {
     // Watch for updates to the recording (e.g., title changes, favorite status)
-    final Recording currentRecording = context
-        .watch<RecordingViewModel>()
-        .recordings
-        .firstWhere((r) => r.id == widget._recording.id,
-            orElse: () => widget._recording);
+    final Recording currentRecording =
+        context.watch<RecordingViewModel>().recordings.firstWhere(
+              (r) => r.id == widget._recording.id,
+              orElse: () => widget._recording,
+            );
 
     // Format durations for display (HH:MM:SS)
     String currentTimeFormatted = _currentPosition
@@ -306,7 +306,8 @@ class _RecordingPageState extends State<RecordingPage> {
                                       color: Colors.grey[_kEmptyIconShade],
                                     ),
                                     const SizedBox(
-                                        height: _kTranscriptEmptyGap),
+                                      height: _kTranscriptEmptyGap,
+                                    ),
                                     Text(
                                       'No transcript available',
                                       style: TextStyle(
@@ -348,7 +349,8 @@ class _RecordingPageState extends State<RecordingPage> {
               // Display current position and total duration
               Padding(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: _kSliderHorizontalPadding),
+                  horizontal: _kSliderHorizontalPadding,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [

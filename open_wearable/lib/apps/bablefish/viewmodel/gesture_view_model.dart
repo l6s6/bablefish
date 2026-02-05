@@ -27,7 +27,6 @@ typedef IsInRoomCallback = bool Function();
 /// - Single Click (while NOT in room): Triggers voice command listening
 /// - Double Click (while IN room): Leaves the current room
 class GestureViewModel extends ChangeNotifier {
-
   static const String _kEarableNameKeyword = 'earable';
 
   final EarableService _earableService;
@@ -92,7 +91,8 @@ class GestureViewModel extends ChangeNotifier {
       // Check if EarableService already has a connected wearable
       if (_earableService.isConnected) {
         debugPrint(
-            'GestureViewModel: EarableService already has a connected wearable');
+          'GestureViewModel: EarableService already has a connected wearable',
+        );
         await _setupWearableFeatures();
         return;
       }
@@ -116,13 +116,15 @@ class GestureViewModel extends ChangeNotifier {
       }
 
       debugPrint(
-          'GestureViewModel: Found connected wearable: ${wearable.name}');
+        'GestureViewModel: Found connected wearable: ${wearable.name}',
+      );
 
       // Connect the EarableService to this wearable
       final success = await _earableService.connectToWearable(wearable);
       if (success) {
         debugPrint(
-            'GestureViewModel: Connected EarableService to ${wearable.name}');
+          'GestureViewModel: Connected EarableService to ${wearable.name}',
+        );
         await _setupWearableFeatures();
       }
     } catch (e) {
@@ -171,7 +173,8 @@ class GestureViewModel extends ChangeNotifier {
 
   /// Setup listener for earable button gestures
   void _setupGestureListener() {
-    _gestureSubscription = _earableService.gestureStream.listen(_handleEarableGesture);
+    _gestureSubscription =
+        _earableService.gestureStream.listen(_handleEarableGesture);
     debugPrint('GestureViewModel: Listening to earable gestures');
   }
 

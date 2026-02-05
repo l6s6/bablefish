@@ -172,7 +172,8 @@ class RoomViewModel extends ChangeNotifier {
           newStatus == RoomStatus.connected &&
           isHost) {
         print(
-            "As HOST, detected that partner has joined. Starting my streams...");
+          "As HOST, detected that partner has joined. Starting my streams...",
+        );
         // TODO: COnnect to LT
         await _startRecording();
         _startTime = DateTime.now();
@@ -181,7 +182,8 @@ class RoomViewModel extends ChangeNotifier {
       else if (oldStatus == RoomStatus.connected &&
           (newStatus == RoomStatus.waiting || newStatus == null)) {
         print(
-            "Listener detected that the other user has left. Stopping my streams...");
+          "Listener detected that the other user has left. Stopping my streams...",
+        );
         _currentRoom = previousRoom;
         await _stopAndSaveRecording();
         _currentRoom = updatedRoomData;

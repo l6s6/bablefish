@@ -62,7 +62,8 @@ class _SessionsPageState extends State<SessionsPage> {
         onLeaveRoom: () async {
           // Not applicable in SessionsPage since user is not in a room
           debugPrint(
-              '🚪 SessionsPage: Leave room gesture ignored (not in room)');
+            '🚪 SessionsPage: Leave room gesture ignored (not in room)',
+          );
         },
         isInRoom: () => false, // Always false when in SessionsPage
       );
@@ -85,7 +86,8 @@ class _SessionsPageState extends State<SessionsPage> {
 
     if (success) {
       debugPrint(
-          'SessionsPage: Room created successfully, navigating to conversation');
+        'SessionsPage: Room created successfully, navigating to conversation',
+      );
 
       // Get all the required ViewModels to pass them to ConversationPage
       final roomViewModel = context.read<RoomViewModel>();
@@ -153,7 +155,8 @@ class _SessionsPageState extends State<SessionsPage> {
 
     if (success) {
       debugPrint(
-          'SessionsPage: Room joined successfully, navigating to conversation');
+        'SessionsPage: Room joined successfully, navigating to conversation',
+      );
       _navigateToConversationPage(context.read<RoomViewModel>());
     } else {
       debugPrint('SessionsPage: Failed to join room: $roomCode');
@@ -201,8 +204,9 @@ class _SessionsPageState extends State<SessionsPage> {
           return SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight,
-                  minWidth: constraints.maxWidth),
+                minHeight: constraints.maxHeight,
+                minWidth: constraints.maxWidth,
+              ),
               child: IntrinsicHeight(
                 child: Padding(
                   padding: const EdgeInsets.all(_kPagePadding),
@@ -251,19 +255,24 @@ class _SessionsPageState extends State<SessionsPage> {
                               builder: (context) => MultiProvider(
                                 providers: [
                                   ChangeNotifierProvider<RoomViewModel>.value(
-                                      value: roomViewModel),
+                                    value: roomViewModel,
+                                  ),
                                   ChangeNotifierProvider<
-                                          SettingsViewModel>.value(
-                                      value: settingsViewModel),
+                                      SettingsViewModel>.value(
+                                    value: settingsViewModel,
+                                  ),
                                   ChangeNotifierProvider<
-                                          VoiceCommandViewModel>.value(
-                                      value: voiceCommandViewModel),
+                                      VoiceCommandViewModel>.value(
+                                    value: voiceCommandViewModel,
+                                  ),
                                   ChangeNotifierProvider<
-                                          GestureViewModel>.value(
-                                      value: gestureViewModel),
+                                      GestureViewModel>.value(
+                                    value: gestureViewModel,
+                                  ),
                                   ChangeNotifierProvider<
-                                          ConversationViewModel>.value(
-                                      value: conversationViewModel),
+                                      ConversationViewModel>.value(
+                                    value: conversationViewModel,
+                                  ),
                                 ],
                                 child: const JoinRoomPage(),
                               ),

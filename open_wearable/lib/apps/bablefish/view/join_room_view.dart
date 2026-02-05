@@ -178,11 +178,14 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
                 const Expanded(child: Divider()),
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: _kOrPaddingHorizontal),
+                    horizontal: _kOrPaddingHorizontal,
+                  ),
                   child: Text(
                     'OR',
                     style: TextStyle(
-                        fontSize: _kOrFontSize, fontWeight: FontWeight.bold),
+                      fontSize: _kOrFontSize,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 const Expanded(child: Divider()),

@@ -68,7 +68,10 @@ void showRecordingOptions(BuildContext context, Recording recording) {
 /// Displays a text field pre-filled with the current recording title.
 /// On save, updates the recording title via the view model.
 void _showRenameDialog(
-    BuildContext context, Recording recording, RecordingViewModel viewModel) {
+  BuildContext context,
+  Recording recording,
+  RecordingViewModel viewModel,
+) {
   final TextEditingController textController =
       TextEditingController(text: recording.title);
 
@@ -107,14 +110,18 @@ void _showRenameDialog(
 /// - Closes the RecordingPage if currently open
 /// - Deletes the recording via the view model
 void _showDeleteConfirmationDialog(
-    BuildContext context, Recording recording, RecordingViewModel viewModel) {
+  BuildContext context,
+  Recording recording,
+  RecordingViewModel viewModel,
+) {
   showDialog(
     context: context,
     builder: (BuildContext dialogContext) {
       return AlertDialog(
         title: const Text('Confirm Deletion'),
         content: Text(
-            'Are you sure you want to delete "${recording.title}"? This action cannot be undone.'),
+          'Are you sure you want to delete "${recording.title}"? This action cannot be undone.',
+        ),
         actions: <Widget>[
           TextButton(
             child: const Text('Cancel'),

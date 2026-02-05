@@ -76,11 +76,11 @@ class _RecordingPageState extends State<RecordingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final Recording currentRecording = context
-        .watch<RecordingViewModel>()
-        .recordings
-        .firstWhere((r) => r.id == widget.recording.id,
-            orElse: () => widget.recording);
+    final Recording currentRecording =
+        context.watch<RecordingViewModel>().recordings.firstWhere(
+              (r) => r.id == widget.recording.id,
+              orElse: () => widget.recording,
+            );
 
     String currentTimeFormatted =
         _currentPosition.toString().split('.').first.padLeft(8, '0');

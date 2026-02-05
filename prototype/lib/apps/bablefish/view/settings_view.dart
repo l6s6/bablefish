@@ -179,9 +179,10 @@ class _SettingsPageState extends State<SettingsPage> {
             // This part stays at the bottom and is not scrollable
             const SizedBox(height: 100),
             CustomButton(
-                isPrimary: true,
-                onPressed: _saveSettings,
-                text: 'Save Changes'),
+              isPrimary: true,
+              onPressed: _saveSettings,
+              text: 'Save Changes',
+            ),
             const SizedBox(height: 24), // Padding at the very bottom
           ],
         ),
