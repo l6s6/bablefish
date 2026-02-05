@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
 
+/// ViewModel that manages the list of saved recordings for the UI.
+///
+/// It loads and persists recordings via [RecordingStorageService], exposes a read-only
+/// list, and provides simple actions like add, rename, toggle favourite, delete, and export.
 class RecordingViewModel extends ChangeNotifier {
   final RecordingStorageService _storageService;
 
