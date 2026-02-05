@@ -12,6 +12,9 @@ class LTMessageList {
 
   LTMessageList({this.maxSize = 100});
 
+  /// Adds a new message to the list.
+  ///
+  /// If the list exceeds [maxSize], the oldest message is removed.
   void add(Map<String, dynamic> messageJson) {
     final message = LTMessage(messageJson);
     _msgList.add(message);
@@ -30,6 +33,7 @@ class LTMessageList {
 
   int get length => _msgList.length;
 
+  /// Clears the message list.
   void clear() {
     _msgList.clear();
   }

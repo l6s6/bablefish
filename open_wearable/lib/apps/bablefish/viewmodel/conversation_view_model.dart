@@ -3,8 +3,8 @@ import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
-import 'package:open_wearable/apps/bablefish/services/translator_service/translator_service.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/translator_view_model.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 /// ViewModel for managing conversation/translation state.
@@ -15,7 +15,7 @@ import 'package:permission_handler/permission_handler.dart';
 /// - Partner speaking status
 /// - Recording of conversations
 class ConversationViewModel extends ChangeNotifier {
-  final TranslatorService _translatorService;
+  final TranslatorViewModel _translatorViewModel;
   final RecordingViewModel _recordingViewModel;
 
   final List<String> _transcript = [];
@@ -32,9 +32,9 @@ class ConversationViewModel extends ChangeNotifier {
   Function(String sessionId)? onSessionIdCreated;
 
   ConversationViewModel({
-    TranslatorService? translatorService,
+    TranslatorViewModel? translatorViewModel,
     required RecordingViewModel recordingViewModel,
-  })  : _translatorService = translatorService ?? TranslatorService(),
+  })  : _translatorViewModel = translatorViewModel ?? TranslatorViewModel(),
         _recordingViewModel = recordingViewModel {
     _setupTranslatorCallbacks();
   }
@@ -42,26 +42,26 @@ class ConversationViewModel extends ChangeNotifier {
   // Getters for View
   List<String> get transcript => List.unmodifiable(_transcript);
   bool get isConnected => _isConnected;
-  bool get isPartnerSpeaking => _translatorService.isPartnerSpeaking;
+  bool get isPartnerSpeaking => _translatorViewModel.isPartnerSpeaking;
   bool get isTranslationActive => _isTranslationActive;
-  TranslatorStatus get translationStatus => _translatorService.status;
+  TranslatorStatus get translationStatus => _translatorViewModel.status;
   String? get mySessionId => _mySessionId;
-  TranslatorService get translatorService => _translatorService;
+  TranslatorViewModel get translatorService => _translatorViewModel;
 
-  /// Setup callbacks for the TranslatorService
+  /// Setup callbacks for the TranslatorViewModel
   void _setupTranslatorCallbacks() {
-    _translatorService.onTranscriptUpdated = (text) {
+    _translatorViewModel.onTranscriptUpdated = (text) {
       _transcript.add(text);
       debugPrint("ConversationViewModel: Transcript updated: $text");
       notifyListeners();
     };
 
-    _translatorService.onStatusChanged = (status) {
+    _translatorViewModel.onStatusChanged = (status) {
       debugPrint("ConversationViewModel: Status changed: $status");
       notifyListeners();
     };
 
-    _translatorService.onPartnerSpeakingChanged = (isSpeaking) {
+    _translatorViewModel.onPartnerSpeakingChanged = (isSpeaking) {
       debugPrint("ConversationViewModel: Partner speaking: $isSpeaking");
       notifyListeners();
     };
@@ -97,7 +97,7 @@ class ConversationViewModel extends ChangeNotifier {
       }
 
       // Initialize LT Session
-      _mySessionId = await _translatorService.initializeTranslation(
+      _mySessionId = await _translatorViewModel.initializeTranslation(
         currentUser: currentUser,
         roomData: roomData,
         isHost: isHost,
@@ -140,13 +140,13 @@ class ConversationViewModel extends ChangeNotifier {
     }
 
     // Prevent duplicate calls
-    if (_isTranslationActive && _translatorService.isTranslating) {
+    if (_isTranslationActive && _translatorViewModel.isTranslating) {
       debugPrint("ConversationViewModel: Already translating");
       return;
     }
 
     try {
-      await _translatorService.startTranslation(partnerSessionId, ltToken);
+      await _translatorViewModel.startTranslation(partnerSessionId, ltToken);
       await _startRecording();
       _isTranslationActive = true;
       notifyListeners();
@@ -158,7 +158,7 @@ class ConversationViewModel extends ChangeNotifier {
   /// Stop conversation and save recording.
   Future<void> stopConversation() async {
     try {
-      await _translatorService.stopTranslation();
+      await _translatorViewModel.stopTranslation();
       await _stopAndSaveRecording();
       _isTranslationActive = false;
       _mySessionId = null;
@@ -190,7 +190,7 @@ class ConversationViewModel extends ChangeNotifier {
   /// Start conversation recording.
   Future<void> _startRecording() async {
     if (_cachedPartnerName == null) return;
-    await _translatorService.startConversationRecording();
+    await _translatorViewModel.startConversationRecording();
   }
 
   /// Stop recording and save to storage.
@@ -201,7 +201,7 @@ class ConversationViewModel extends ChangeNotifier {
 
     try {
       final endTime = DateTime.now();
-      final audioPath = await _translatorService.stopConversationRecording();
+      final audioPath = await _translatorViewModel.stopConversationRecording();
       final String transcriptText = _transcript.join('\n');
 
       final recording = Recording(
@@ -231,7 +231,7 @@ class ConversationViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    _translatorService.dispose();
+    _translatorViewModel.dispose();
     super.dispose();
   }
 }

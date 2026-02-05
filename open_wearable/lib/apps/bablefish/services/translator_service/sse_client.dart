@@ -28,7 +28,6 @@ class SSEClient {
     required SSEHandler eventHandler,
   }) : _eventHandler = eventHandler;
 
-
   /// Initialize and start the SSE connection.
   ///
   /// [token] - Authentication token for the LT server.
@@ -82,7 +81,8 @@ class SSEClient {
 
       if (response.statusCode != 200) {
         debugPrint(
-            "SSE: Connection failed with status ${response.statusCode}",);
+          "SSE: Connection failed with status ${response.statusCode}",
+        );
         if (_active) {
           debugPrint("SSE: Retrying in 2s...");
           Future.delayed(const Duration(seconds: 2), () {
@@ -155,6 +155,7 @@ class SSEClient {
     }
   }
 
+  /// Disconnects the current SSE connection.
   void disconnect() {
     _active = false;
 
@@ -171,5 +172,4 @@ class SSEClient {
 
     debugPrint("SSE: Disconnected successfully");
   }
-
 }
