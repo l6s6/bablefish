@@ -142,10 +142,27 @@ class RoomViewModel extends ChangeNotifier {
     _roomSubscription?.cancel();
     _roomSubscription =
         _roomService.listenToRoom(roomCode).listen((updatedRoomData) async {
+      if (updatedRoomData == null) {
+        await _roomService.cancelRoomDisconnect(roomCode);
+
+        await _stopTranslation();
+        _currentRoom = null;
+        _conversationTranscript.clear();
+
+        notifyListeners();
+        return;
+      }
       final oldStatus = _currentRoom?.status;
       final newStatus = updatedRoomData?.status;
       final previousRoom = _currentRoom;
       final isHost = _currentUser?.userId == updatedRoomData?.host.userId;
+      final isNowHost = _currentUser?.userId == updatedRoomData.host.userId;
+      final wasGuest = _currentRoom?.host.userId != _currentUser?.userId;
+
+      if (isNowHost && wasGuest && _currentRoom != null) {
+        // Updated Host has now rights to delete the room.
+        await _roomService.upgradeToHostDisconnect(roomCode);
+      }
 
       _currentRoom = updatedRoomData;
 

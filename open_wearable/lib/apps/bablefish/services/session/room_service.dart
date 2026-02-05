@@ -116,6 +116,7 @@ class RoomService {
   Future<void> leaveRoom(RoomCodes roomCode, User user) async {
     try {
       final roomRef = _database.ref('rooms/${roomCode.name}');
+      await roomRef.onDisconnect().cancel();
       final snapshot = await roomRef.get();
 
       if (snapshot.exists) {
@@ -185,6 +186,28 @@ class RoomService {
       await _database.ref('rooms/${roomCode.name}').remove();
     } catch (e) {
       print('Error deleting room: $e');
+    }
+  }
+
+  /// Cancels any pending onDisconnect operations for the specified room.
+  Future<void> cancelRoomDisconnect(RoomCodes roomCode) async {
+    try {
+      await _database.ref('rooms/${roomCode.name}').onDisconnect().cancel();
+    } catch (e) {
+      print('Error canceling disconnect: $e');
+    }
+  }
+
+  /// Upgrades the Guest disconnect behavior to be the host disconnect behavior.
+  Future<void> upgradeToHostDisconnect(RoomCodes roomCode) async {
+    try {
+      final roomRef = _database.ref('rooms/${roomCode.name}');
+      // Delete old Guest Disconnect
+      await roomRef.onDisconnect().cancel();
+      // Set new Host Disconnect
+      await roomRef.onDisconnect().remove();
+    } catch (e) {
+      print('Error upgrading disconnect: $e');
     }
   }
 
