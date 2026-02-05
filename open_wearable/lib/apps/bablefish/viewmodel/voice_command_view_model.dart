@@ -19,7 +19,7 @@ import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 class VoiceCommandViewModel extends ChangeNotifier {
 
   // Used for both initial command and follow-up (room code) capture.
-  static const Duration _voiceInputWindow = Duration(seconds: 15);
+  static const Duration _kVoiceInputWindow = Duration(seconds: 15);
 
   final VoiceCommandService _voiceCommandService;
   final EarableService _earableService;
@@ -76,7 +76,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
       // Listen for voice commands (create room, join room)
       final keyword = await _voiceCommandService.listenForVoiceCommand(
-        maxTimeout: _voiceInputWindow,
+        maxTimeout: _kVoiceInputWindow,
       );
 
       _isListening = false;
@@ -145,7 +145,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
       // Listen specifically for room codes
       final roomCodeKeyword = await _voiceCommandService.listenForRoomCode(
-        maxTimeout: _voiceInputWindow,
+        maxTimeout: _kVoiceInputWindow,
       );
 
       _isWaitingForRoomCode = false;
