@@ -15,10 +15,6 @@ class EarableService {
 
   // Timing
   static const Duration _kDoubleClickWindow = Duration(milliseconds: 300);
-  static const Duration _kScanTimeout = Duration(seconds: 10);
-
-  // Device identification
-  static const String _kEarableDeviceNameFilter = 'earable';
 
   // Button state values
   static const int _kButtonStateSingleClick = 1;
@@ -31,12 +27,7 @@ class EarableService {
 
   late final WearableManager _wearableManager;
 
-  // Stream for button states
-  Stream<int>? get buttonStateStream => _buttonStateStream?.stream;
   StreamController<int>? _buttonStateStream;
-
-  // Sensor stream
-  Stream<dynamic>? get sensorStream => _sensorStream?.stream;
   StreamController<dynamic>? _sensorStream;
 
   // Connection management
@@ -49,12 +40,12 @@ class EarableService {
 
   StreamSubscription<DiscoveredDevice>? _scanSubscription;
   StreamSubscription<Wearable>? _connectSubscription;
-  bool _isConnecting = false;
 
   // Button event management
   StreamSubscription<ButtonEvent>? _buttonEventSubscription;
   final StreamController<ButtonGestures> _gestureController =
   StreamController<ButtonGestures>.broadcast();
+
   Stream<ButtonGestures> get gestureStream => _gestureController.stream;
 
   // Double-click detection
@@ -89,21 +80,6 @@ class EarableService {
     });
   }
 
-  /// Connects to devices already paired with the system.
-  ///
-  /// Returns a list of successfully connected wearables.
-  Future<List<Wearable>> connectToSystemDevices() async {
-    debugPrint('Checking for system-connected devices...');
-    try {
-      final wearables = await _wearableManager.connectToSystemDevices();
-      debugPrint('Found ${wearables.length} system-connected devices');
-      return wearables;
-    } catch (e) {
-      debugPrint('Error connecting to system devices: $e');
-      return [];
-    }
-  }
-
   /// Connects the EarableService to an already-connected Wearable object.
   ///
   /// This is useful when the wearable was connected through the main app's
@@ -133,105 +109,6 @@ class EarableService {
 
   /// Checks if there is currently a connected wearable
   bool get isConnected => _connectedWearable != null;
-
-  /// Starts BLE scan and connects to the first found OpenEarable device.
-  ///
-  /// Requires Bluetooth permissions to be granted.
-  /// The scan will timeout after a configured duration if no device is found.
-  ///
-  /// Throws an Exception if Bluetooth permissions are not granted.
-  Future<void> scanAndConnect() async {
-    if (_isConnecting) {
-      debugPrint('Already scanning/connecting');
-      return;
-    }
-
-    // Check permissions
-    final hasPermissions = await _wearableManager.hasPermissions();
-    if (!hasPermissions) {
-      debugPrint('No Bluetooth permissions');
-      throw Exception('Bluetooth permissions not granted');
-    }
-
-    debugPrint('Starting BLE scan...');
-    _isConnecting = true;
-
-    // Cancel previous subscription
-    await _scanSubscription?.cancel();
-
-    // Start scan
-    await _wearableManager.startScan();
-
-    // Listen for discovered devices
-    _scanSubscription = _wearableManager.scanStream.listen((device) async {
-      debugPrint('Found device: ${device.name} (${device.id})');
-
-      // Connect to first found OpenEarable device
-      if (device.name.toLowerCase().contains(_kEarableDeviceNameFilter)) {
-        await connectToDevice(device);
-      }
-    });
-
-    // Timeout after configured duration
-    Future.delayed(_kScanTimeout, () {
-      if (_isConnecting && _connectedWearable == null) {
-        debugPrint('Scan timeout');
-        stopScan();
-      }
-    });
-  }
-
-  /// Connects to a specific discovered device.
-  ///
-  /// Stops the ongoing scan and attempts to establish a connection
-  /// to the provided device.
-  Future<void> connectToDevice(DiscoveredDevice device) async {
-    // Stop scan
-    await stopScan();
-
-    debugPrint('Connecting to ${device.name}...');
-    try {
-      final wearable = await _wearableManager.connectToDevice(device);
-      debugPrint('Successfully connected to ${wearable.name}');
-    } catch (e) {
-      debugPrint('Connection failed: $e');
-      _isConnecting = false;
-      rethrow;
-    }
-  }
-
-
-  /// Stops the ongoing BLE scan.
-  Future<void> stopScan() async {
-    debugPrint('Stopping scan');
-    await _scanSubscription?.cancel();
-    _scanSubscription = null;
-    _wearableManager.setAutoConnect([]);
-    _isConnecting = false;
-  }
-
-  /// Disconnects from the currently connected wearable.
-  Future<void> disconnect() async {
-    if (_connectedWearable == null) return;
-
-    debugPrint('Disconnecting from ${_connectedWearable!.name}');
-    await _connectedWearable!.disconnect();
-    _connectedWearable = null;
-    _connectionStateController.add(null);
-  }
-
-
-
-  /// Returns the button state stream.
-  Stream<int> listenToButtonStates() {
-    return buttonStateStream ?? const Stream.empty();
-  }
-
-  /// Returns sensor data from the sensor manager.
-  Stream<dynamic> listenToSensors() {
-    return sensorStream ?? const Stream.empty();
-  }
-
 
   /// Starts listening to button events from the connected wearable.
   ///
@@ -292,15 +169,6 @@ class EarableService {
       _buttonStateStream?.add(_kButtonStateDoubleClick);
       _clickCount = 0;
     }
-  }
-
-
-  /// Stops listening to button events.
-  Future<void> stopButtonListener() async {
-    await _buttonEventSubscription?.cancel();
-    _buttonEventSubscription = null;
-    _doubleClickTimer?.cancel();
-    _clickCount = 0;
   }
 
   /// Cleans up all resources and closes streams.

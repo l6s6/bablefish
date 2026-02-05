@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
+import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/message_event.dart';
 import 'package:record/record.dart';
 
@@ -38,6 +39,7 @@ class LTConnection implements SSEHandler {
   // Audio recording
   final int bufferSize;
   final AudioRecorder _audioRecorder;
+  final AudioService? _audioService;
   StreamSubscription? _recordingSubscription;
   double _lastEndTime = 0.0;
 
@@ -91,9 +93,11 @@ class LTConnection implements SSEHandler {
     this.bufferSize = 16384,
     int maxMessages = 100,
     AudioRecorder? audioRecorder,
+    AudioService? audioService,
   })  : httpClient = httpClient ?? http.Client(),
         msgList = LTMessageList(maxSize: maxMessages),
-        _audioRecorder = audioRecorder ?? AudioRecorder() {
+        _audioRecorder = audioRecorder ?? AudioRecorder(),
+        _audioService = audioService {
     _sseClient = SSEClient(
       url: url,
       localhost: localhost,
@@ -200,6 +204,12 @@ class LTConnection implements SSEHandler {
 
   /// Start recording and sending audio.
   Future<void> startRecording(InputDevice? microphone) async {
+    if(microphone == null) {
+      print("LTConnection: No microphone available, cannot start recording");
+      return;
+    } else {
+      print("LTConnection: Starting recording with microphone: $microphone");
+    }
     if (!_active) return;
 
     try {
@@ -221,7 +231,10 @@ class LTConnection implements SSEHandler {
         if (buffer.length >= bufferSize) {
           final chunk = Uint8List.fromList(buffer);
           buffer.clear();
-          await _sendAudioChunk(chunk);
+
+          // Apply noise reduction if AudioService is available
+          final processedChunk = _audioService?.noiseReduce(chunk) ?? chunk;
+          await _sendAudioChunk(processedChunk);
         }
       });
     } catch (e) {

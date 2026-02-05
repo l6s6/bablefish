@@ -531,7 +531,10 @@ class VoiceCommandService {
         if (_buffer.length >= _kBufferSize) {
           final chunk = Uint8List.fromList(_buffer);
           _buffer.clear();
-          await _sendAudioChunk(chunk);
+
+          // Apply noise reduction before sending to ASR
+          final processedChunk = _audioService.noiseReduce(chunk);
+          await _sendAudioChunk(processedChunk);
         }
       });
     } catch (e) {

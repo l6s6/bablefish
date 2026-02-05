@@ -128,6 +128,7 @@ class TranslatorService extends ChangeNotifier {
     _ltConnection = LTConnection(
       url: ltUrl,
       token: ltToken,
+      audioService: _audioService,
     );
 
     // Forward mic audio chunks for conversation recording
@@ -220,6 +221,7 @@ class TranslatorService extends ChangeNotifier {
     _ownSessionListener = LTConnection(
       url: ltUrl,
       token: ltToken,
+      audioService: _audioService,
     );
 
     _ownSessionListener!.onTextReceived = (text) {

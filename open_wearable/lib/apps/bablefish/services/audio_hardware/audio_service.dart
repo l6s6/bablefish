@@ -41,7 +41,6 @@ class AudioService {
   static const int _kWavFileSizeOffset = 36;
   static const int _kWavFmtChunkSize = 16;
   static const int _kWavPcmFormat = 1;
-  static const int _kWavBlockAlign = 2;
 
   // WAV header magic bytes
   static const int _kRiffR = 0x52;
@@ -80,16 +79,10 @@ class AudioService {
   final ja.AudioPlayer _uiSoundPlayer = ja.AudioPlayer();
 
   bool _isInitialized = false;
-  bool _noiseSuppressionEnabled = false;
+  bool _noiseSuppressionEnabled = true;
 
   // Hysteresis gate state
   bool _wasVoice = false;
-
-  // File Recording
-  File? _pcmFile;
-  IOSink? _pcmSink;
-  String? _currentRecordingPath;
-  bool _isRecording = false;
 
   // Conversation recording (Mic + TTS merged)
   bool _isConversationRecording = false;
@@ -157,59 +150,17 @@ class AudioService {
     }
   }
 
-  /// Starts recording audio to a local file.
-  ///
-  /// [path]: File path where the recording will be saved
-  /// [selectedDevice]: Optional specific microphone device to use
-  Future<void> startRecording({
-    required String path,
-    InputDevice? selectedDevice,
-  }) async {
-    if (!_isInitialized) await init();
-
-    try {
-      _loadInputDevices();
-      await _recorder.start(
-        RecordConfig(
-          encoder: AudioEncoder.pcm16bits,
-          sampleRate: _kSampleRate,
-          numChannels: _kNumChannels,
-          device: selectedDevice ?? _selectedDevice,
-        ),
-        path: path,
-      );
-      debugPrint('Recording started: $path');
-    } catch (e) {
-      debugPrint('Start recording error: $e');
-      rethrow;
-    }
-  }
-
-  /// Stops the current recording.
-  ///
-  /// Returns the path to the recorded file, or null if recording failed.
-  Future<String?> stopRecording() async {
-    try {
-      final path = await _recorder.stop();
-      debugPrint('Recording stopped: $path');
-      return path;
-    } catch (e) {
-      debugPrint('Stop recording error: $e');
-      return null;
-    }
-  }
-
   /// Enables or disables noise suppression using a hysteresis gate.
   ///
   /// When enabled, applies attack/release/hold logic to reduce background noise.
   Future<void> setNoiseSuppression({required bool enabled}) async {
     _noiseSuppressionEnabled = enabled;
     _resetHysteresisGate();
-    debugPrint('Noise suppression (Hysteresis): ${enabled ? "ON" : "OFF"}');
+    debugPrint('Noise suppression: ${enabled ? "ON" : "OFF"}');
   }
 
   /// Set TTS playback volume (0.0 - 1.0).
-  void setTtsVolume(double volume) {
+  void _setTtsVolume(double volume) {
     _ttsVolume = volume.clamp(_kMinVolume, _kMaxVolume);
     _ttsPlayer.setVolume(_ttsVolume);
     debugPrint('AudioService: TTS volume set to $_ttsVolume');
@@ -217,7 +168,7 @@ class AudioService {
 
   /// Sets TTS playback volume (0-100 percentage scale).
   void setTtsVolumePercent(int volumePercent) {
-    setTtsVolume(volumePercent / _kVolumePercentDivisor);
+    _setTtsVolume(volumePercent / _kVolumePercentDivisor);
   }
 
   /// Queues TTS audio data for playback.
@@ -228,7 +179,7 @@ class AudioService {
     _ttsQueue.add(audioData);
     debugPrint('AudioService: Queued TTS audio (${audioData.length} bytes)');
 
-    addTtsAudioToConversation(audioData);
+    _addTtsAudioToConversation(audioData);
 
     if (!_isProcessingTtsQueue) {
       _processTtsQueue();
@@ -330,25 +281,11 @@ class AudioService {
     if (!_isConversationRecording || _conversationSink == null) return;
 
     try {
-      _conversationSink!.add(audioData);
+      // Apply noise reduction before adding to conversation recording
+      final processedAudio = noiseReduce(audioData);
+      _conversationSink!.add(processedAudio);
     } catch (e) {
       debugPrint('AudioService: Failed to add mic audio to recording: $e');
-    }
-  }
-
-  /// Adds TTS audio data to the conversation recording.
-  void addTtsAudioToConversation(Uint8List audioData) {
-    if (!_isConversationRecording || _conversationSink == null) return;
-
-    try {
-      // TTS audio may include a WAV header, strip it if present
-      Uint8List rawPcm = audioData;
-      if (audioData.length > _kWavHeaderSize && _hasWavHeader(audioData)) {
-        rawPcm = audioData.sublist(_kWavHeaderSize);
-      }
-      _conversationSink!.add(rawPcm);
-    } catch (e) {
-      debugPrint('AudioService: Failed to add TTS audio to recording: $e');
     }
   }
 
@@ -356,7 +293,7 @@ class AudioService {
   ///
   /// [assetPath] - Path to the sound asset (e.g., 'lib/apps/bablefish/assets/sounds/voice_command_sound.mp3')
   Future<void> playUiSound(String assetPath) async {
-    stopUiSound(forceStop: true);
+    _stopUiSound(forceStop: true);
 
     try {
       await _uiSoundPlayer.setAsset(assetPath);
@@ -375,7 +312,7 @@ class AudioService {
   /// Stops UI sound playback.
   ///
   /// [forceStop]: If false, only stops if not currently playing
-  Future<void> stopUiSound({bool forceStop = true}) async {
+  Future<void> _stopUiSound({bool forceStop = true}) async {
     if (!forceStop && _uiSoundPlayer.playing) {
       return;
     }
@@ -398,132 +335,6 @@ class AudioService {
     }
 
     return _hysteresisGate(audioChunk);
-  }
-
-  /// Starts file recording (PCM) for parallel capture during LT session.
-  Future<void> startFileRecording() async {
-    if (_isRecording) {
-      debugPrint('Recording already active');
-      return;
-    }
-
-    final timestamp = DateTime.now()
-        .toIso8601String()
-        .replaceAll(':', '-')
-        .replaceAll('.', '-')
-        .substring(0, 19);
-
-    final directory = await getApplicationDocumentsDirectory();
-    _currentRecordingPath =
-      '${directory.path}/recording_${timestamp}_clean.pcm';
-
-    try {
-      _pcmFile = File(_currentRecordingPath!);
-      _pcmSink = _pcmFile!.openWrite();
-      _isRecording = true;
-      debugPrint('Recording to: $_currentRecordingPath');
-    } catch (e) {
-      debugPrint('File Recording Error: $e');
-      _currentRecordingPath = null;
-    }
-  }
-
-  /// Writes a noise-reduced audio chunk to the active file recording.
-  void writeChunk(Uint8List cleanChunk) {
-    if (_isRecording && _pcmSink != null) {
-      _pcmSink!.add(cleanChunk);
-    }
-  }
-
-  /// Stops file recording and converts PCM to WAV format.
-  ///
-  /// Returns the path to the WAV file, or null on error.
-  Future<String?> stopFileRecording() async {
-    if (!_isRecording || _pcmSink == null || _currentRecordingPath == null) {
-      return null;
-    }
-
-    _isRecording = false;
-
-    // Close PCM file
-    await _pcmSink!.flush();
-    await _pcmSink!.close();
-    _pcmSink = null;
-
-    debugPrint('PCM saved: ${_currentRecordingPath!.split('/').last}');
-
-    // Convert PCM to WAV
-    try {
-      final pcmData = await _pcmFile!.readAsBytes();
-      final wavData = _addWavHeader(pcmData, _kSampleRate);
-
-      final wavPath = _currentRecordingPath!.replaceAll('.pcm', '.wav');
-      await File(wavPath).writeAsBytes(wavData);
-
-      await _pcmFile?.delete();
-
-      debugPrint('WAV saved: ${wavPath.split('/').last}');
-      _currentRecordingPath = wavPath;
-      return wavPath;
-    } catch (e) {
-      debugPrint('WAV Conversion Error: $e');
-      return null;
-    }
-  }
-
-  /// Lists all stored recordings in the app's documents directory.
-  ///
-  /// Returns a list of file paths sorted by date (newest first).
-  Future<List<String>> listRecordings() async {
-    try {
-      final directory = await getApplicationDocumentsDirectory();
-      final files = directory
-          .listSync()
-          .whereType<File>()
-          .where((f) =>
-      f.path.contains('recording') &&
-          (f.path.endsWith('.wav') || f.path.endsWith('.mp3')),)
-          .map((f) => f.path)
-          .toList();
-
-      files.sort((a, b) => b.compareTo(a));
-      return files;
-    } catch (e) {
-      debugPrint('List recordings error: $e');
-      return [];
-    }
-  }
-
-  /// Deletes old recordings, keeping only the most recent ones.
-  ///
-  /// [keepLastN]: Number of recent recordings to keep (default: 10)
-  Future<void> cleanOldRecordings({int keepLastN = 10}) async {
-    try {
-      final directory = await getApplicationDocumentsDirectory();
-      final files = directory
-          .listSync()
-          .whereType<File>()
-          .where((f) =>
-      f.path.contains('recording') &&
-          (f.path.endsWith('.wav') || f.path.endsWith('.mp3')),)
-          .toList();
-
-      if (files.length > keepLastN) {
-        files.sort(
-              (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()),
-        );
-
-        for (var i = keepLastN; i < files.length; i++) {
-          final filename = files[i].path.split('/').last;
-          await files[i].delete();
-          debugPrint('Deleted: $filename');
-        }
-
-        debugPrint('Cleaned ${files.length - keepLastN} old recordings');
-      }
-    } catch (e) {
-      debugPrint('Cleanup error: $e');
-    }
   }
 
   /// Manually sets a specific microphone device.
@@ -568,7 +379,6 @@ class AudioService {
     _uiSoundPlayer.dispose();
 
     _recorder.dispose();
-    _pcmSink?.close();
 
     _conversationSink?.close();
     _conversationAudioBuffer.clear();
@@ -586,6 +396,21 @@ class AudioService {
       debugPrint("AudioService auto-initialized with microphone detection");
     } catch (e) {
       debugPrint("AudioService auto-initialization failed: $e");
+    }
+  }
+
+  void _addTtsAudioToConversation(Uint8List audioData) {
+    if (!_isConversationRecording || _conversationSink == null) return;
+
+    try {
+      // TTS audio may include a WAV header, strip it if present
+      Uint8List rawPcm = audioData;
+      if (audioData.length > _kWavHeaderSize && _hasWavHeader(audioData)) {
+        rawPcm = audioData.sublist(_kWavHeaderSize);
+      }
+      _conversationSink!.add(rawPcm);
+    } catch (e) {
+      debugPrint('AudioService: Failed to add TTS audio to recording: $e');
     }
   }
 
@@ -804,53 +629,11 @@ class AudioService {
     return audioChunk;
   }
 
-  Uint8List _addWavHeader(Uint8List pcmData, int sampleRate) {
-    final int dataSize = pcmData.length;
-    final int fileSize = dataSize + _kWavFileSizeOffset;
-
-    final header = ByteData(_kWavHeaderSize);
-
-    header.setUint8(0, _kRiffR);
-    header.setUint8(1, _kRiffI);
-    header.setUint8(2, _kRiffF);
-    header.setUint8(3, _kRiffF);
-    header.setUint32(4, fileSize, Endian.little);
-
-    header.setUint8(8, _kWaveW);
-    header.setUint8(9, _kWaveA);
-    header.setUint8(10, _kWaveV);
-    header.setUint8(11, _kWaveE);
-
-    header.setUint8(12, _kFmtF);
-    header.setUint8(13, _kFmtM);
-    header.setUint8(14, _kFmtT);
-    header.setUint8(15, _kFmtSpace);
-    header.setUint32(16, _kWavFmtChunkSize, Endian.little);
-    header.setUint16(20, _kWavPcmFormat, Endian.little);
-    header.setUint16(22, _kNumChannels, Endian.little);
-    header.setUint32(24, sampleRate, Endian.little);
-    header.setUint32(28, sampleRate * _kWavBlockAlign, Endian.little);
-    header.setUint16(32, _kWavBlockAlign, Endian.little);
-    header.setUint16(34, _kBitsPerSample, Endian.little);
-
-    header.setUint8(36, _kDataD);
-    header.setUint8(37, _kDataA);
-    header.setUint8(38, _kDataT);
-    header.setUint8(39, _kDataA);
-    header.setUint32(40, dataSize, Endian.little);
-
-    final wav = Uint8List(_kWavHeaderSize + dataSize);
-    wav.setRange(0, _kWavHeaderSize, header.buffer.asUint8List());
-    wav.setRange(_kWavHeaderSize, _kWavHeaderSize + dataSize, pcmData);
-
-    return wav;
-  }
-
   void _startDeviceScanning() {
     _loadInputDevices();
 
     _deviceScanTimer = Timer.periodic(_kDeviceScanInterval, (timer) {
-      if (!_isRecording && !_isConversationRecording) {
+      if (!_isConversationRecording) {
         _loadInputDevices();
       }
     });
