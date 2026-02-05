@@ -3,6 +3,7 @@ import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
@@ -49,8 +50,8 @@ class _SessionsPageState extends State<SessionsPage> {
 
       // Setup voice command callbacks for room operations
       voiceCommandViewModel.setRoomOperationCallbacks(
-        createRoom: () => _createRoom(),
-        joinRoom: (roomCode) => _joinRoomWithCode(roomCode),
+        createRoom: _createRoom,
+        joinRoom: _joinRoomWithCode,
       );
 
       gestureViewModel.setupGestureCallbacks(
@@ -113,6 +114,7 @@ class _SessionsPageState extends State<SessionsPage> {
     final settingsViewModel = context.read<SettingsViewModel>();
     final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
     final gestureViewModel = context.read<GestureViewModel>();
+    final conversationViewModel = context.read<ConversationViewModel>();
     Navigator.pushReplacement(
       context,
       MaterialPageRoute<void>(
@@ -127,6 +129,9 @@ class _SessionsPageState extends State<SessionsPage> {
             ),
             ChangeNotifierProvider<GestureViewModel>.value(
               value: gestureViewModel,
+            ),
+            ChangeNotifierProvider<ConversationViewModel>.value(
+              value: conversationViewModel,
             ),
           ],
           child: const ConversationPage(),
@@ -237,6 +242,8 @@ class _SessionsPageState extends State<SessionsPage> {
                               context.read<VoiceCommandViewModel>();
                           final gestureViewModel =
                               context.read<GestureViewModel>();
+                          final conversationViewModel =
+                              context.read<ConversationViewModel>();
 
                           Navigator.push(
                             context,
@@ -254,6 +261,9 @@ class _SessionsPageState extends State<SessionsPage> {
                                   ChangeNotifierProvider<
                                           GestureViewModel>.value(
                                       value: gestureViewModel),
+                                  ChangeNotifierProvider<
+                                          ConversationViewModel>.value(
+                                      value: conversationViewModel),
                                 ],
                                 child: const JoinRoomPage(),
                               ),

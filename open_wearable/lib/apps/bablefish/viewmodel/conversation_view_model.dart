@@ -1,64 +1,70 @@
 import 'package:flutter/foundation.dart';
+import 'package:open_wearable/apps/bablefish/model/recording.dart';
+import 'package:open_wearable/apps/bablefish/model/room_data.dart';
+import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
+import 'package:open_wearable/apps/bablefish/services/translator_service/translator_service.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
+import 'package:permission_handler/permission_handler.dart';
 
-/// ViewModel for managing the conversation transcript.
+/// ViewModel for managing conversation/translation state.
 ///
 /// Handles:
+/// - LT Connection initialization and management
 /// - Storing and managing transcript messages
-/// - Deduplication of messages
 /// - Partner speaking status
+/// - Recording of conversations
 class ConversationViewModel extends ChangeNotifier {
-  static const String _kUserPrefix = "You:";
-  static const String _kGuestPrefix = "Partner:";
+  final TranslatorService _translatorService;
+  final RecordingViewModel _recordingViewModel;
 
   final List<String> _transcript = [];
   bool _isConnected = false;
-  bool _isPartnerSpeaking = false;
+
+  String? _mySessionId;
+  bool _isTranslationActive = false;
+
+  DateTime? _startTime;
+  String? _cachedPartnerName;
+  bool _isRecordingSaved = false;
+
+  // Callback to notify RoomViewModel when session ID is created
+  Function(String sessionId)? onSessionIdCreated;
+
+  ConversationViewModel({
+    TranslatorService? translatorService,
+    required RecordingViewModel recordingViewModel,
+  })  : _translatorService = translatorService ?? TranslatorService(),
+        _recordingViewModel = recordingViewModel {
+    _setupTranslatorCallbacks();
+  }
 
   // Getters for View
   List<String> get transcript => List.unmodifiable(_transcript);
   bool get isConnected => _isConnected;
-  bool get isPartnerSpeaking => _isPartnerSpeaking;
+  bool get isPartnerSpeaking => _translatorService.isPartnerSpeaking;
+  bool get isTranslationActive => _isTranslationActive;
+  TranslatorStatus get translationStatus => _translatorService.status;
+  String? get mySessionId => _mySessionId;
+  TranslatorService get translatorService => _translatorService;
 
-  /// Add a message from the user (ASR).
-  void addUserMessage(String text) {
-    if (text.trim().isEmpty) return;
+  /// Setup callbacks for the TranslatorService
+  void _setupTranslatorCallbacks() {
+    _translatorService.onTranscriptUpdated = (text) {
+      _transcript.add(text);
+      debugPrint("ConversationViewModel: Transcript updated: $text");
+      notifyListeners();
+    };
 
-    final displayText = "$_kUserPrefix $text";
+    _translatorService.onStatusChanged = (status) {
+      debugPrint("ConversationViewModel: Status changed: $status");
+      notifyListeners();
+    };
 
-    // Deduplication
-    if (_transcript.isNotEmpty && _transcript.last == displayText) {
-      return;
-    }
-
-    _transcript.add(displayText);
-    notifyListeners();
-  }
-
-  /// Add a message from the partner (MT).
-  void addPartnerMessage(String text) {
-    if (text.trim().isEmpty) return;
-
-    //final displayText = "Partner: $text";
-    final displayText = "$_kGuestPrefix $text";
-
-    // Deduplication
-    if (_transcript.isNotEmpty && _transcript.last == displayText) {
-      debugPrint("ConversationViewModel: Skipping duplicate partner message");
-      return;
-    }
-
-    _transcript.add(displayText);
-    debugPrint("ConversationViewModel: Partner message added: '$text'");
-    notifyListeners();
-  }
-
-  /// Set partner speaking status.
-  void setPartnerSpeaking(bool isSpeaking) {
-    if (_isPartnerSpeaking != isSpeaking) {
-      _isPartnerSpeaking = isSpeaking;
+    _translatorService.onPartnerSpeakingChanged = (isSpeaking) {
       debugPrint("ConversationViewModel: Partner speaking: $isSpeaking");
       notifyListeners();
-    }
+    };
   }
 
   /// Set connection status.
@@ -68,6 +74,105 @@ class ConversationViewModel extends ChangeNotifier {
       debugPrint("ConversationViewModel: Connected: $value");
       notifyListeners();
     }
+  }
+
+  /// Start conversation - initializes LT session.
+  ///
+  /// Call this when both users are in the room (RoomStatus.connected).
+  Future<String?> startConversation({
+    required User currentUser,
+    required RoomData roomData,
+    required bool isHost,
+    required String partnerName,
+  }) async {
+    try {
+      // Request microphone permission
+      var status = await Permission.microphone.status;
+      if (!status.isGranted) {
+        status = await Permission.microphone.request();
+        if (!status.isGranted) {
+          debugPrint("ConversationViewModel: Microphone permission denied");
+          return null;
+        }
+      }
+
+      // Initialize LT Session
+      _mySessionId = await _translatorService.initializeTranslation(
+        currentUser: currentUser,
+        roomData: roomData,
+        isHost: isHost,
+      );
+
+      debugPrint("ConversationViewModel: Session created: $_mySessionId");
+
+      // Notify callback for Firebase update
+      onSessionIdCreated?.call(_mySessionId!);
+
+      _isTranslationActive = true;
+
+      // Cache partner info for recording
+      _cachedPartnerName = partnerName;
+      _startTime = DateTime.now();
+      _isRecordingSaved = false;
+
+      notifyListeners();
+      return _mySessionId;
+    } catch (e) {
+      debugPrint("ConversationViewModel: Error starting conversation: $e");
+      return null;
+    }
+  }
+
+  /// Start listening to partner's session for translations.
+  Future<void> startListeningToPartner(
+    String partnerSessionId,
+    String? ltToken,
+  ) async {
+    if (_mySessionId == null) {
+      debugPrint("ConversationViewModel: Cannot listen - no own session");
+      return;
+    }
+
+    // Don't listen to own session
+    if (partnerSessionId == _mySessionId) {
+      debugPrint("ConversationViewModel: Partner session equals own session!");
+      return;
+    }
+
+    // Prevent duplicate calls
+    if (_isTranslationActive && _translatorService.isTranslating) {
+      debugPrint("ConversationViewModel: Already translating");
+      return;
+    }
+
+    try {
+      await _translatorService.startTranslation(partnerSessionId, ltToken);
+      await _startRecording();
+      _isTranslationActive = true;
+      notifyListeners();
+    } catch (e) {
+      debugPrint("ConversationViewModel: Error starting translation: $e");
+    }
+  }
+
+  /// Stop conversation and save recording.
+  Future<void> stopConversation() async {
+    try {
+      await _translatorService.stopTranslation();
+      await _stopAndSaveRecording();
+      _isTranslationActive = false;
+      _mySessionId = null;
+      notifyListeners();
+    } catch (e) {
+      debugPrint("ConversationViewModel: Error stopping conversation: $e");
+    }
+  }
+
+  /// Append text to transcript.
+  void appendTranscript(String text) {
+    _transcript.add(text);
+    debugPrint("ConversationViewModel: Appended to transcript: $text");
+    notifyListeners();
   }
 
   /// Clear the transcript.
@@ -80,5 +185,53 @@ class ConversationViewModel extends ChangeNotifier {
   /// Get the full transcript as a single string.
   String getFullTranscript() {
     return _transcript.join('\n');
+  }
+
+  /// Start conversation recording.
+  Future<void> _startRecording() async {
+    if (_cachedPartnerName == null) return;
+    await _translatorService.startConversationRecording();
+  }
+
+  /// Stop recording and save to storage.
+  Future<void> _stopAndSaveRecording() async {
+    if (_isRecordingSaved || _startTime == null || _cachedPartnerName == null) {
+      return;
+    }
+
+    try {
+      final endTime = DateTime.now();
+      final audioPath = await _translatorService.stopConversationRecording();
+      final String transcriptText = _transcript.join('\n');
+
+      final recording = Recording(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        title: "Conversation with $_cachedPartnerName",
+        partnerName: _cachedPartnerName!,
+        startTime: _startTime!,
+        endTime: endTime,
+        isFavourite: false,
+        transcript: transcriptText,
+        audioFilePath: audioPath ?? "",
+      );
+
+      await _recordingViewModel.addRecording(recording);
+      _isRecordingSaved = true;
+
+      // Reset cached values
+      _startTime = null;
+      _cachedPartnerName = null;
+    } catch (e) {
+      debugPrint("ConversationViewModel: Error saving recording: $e");
+      _startTime = null;
+      _cachedPartnerName = null;
+      _isRecordingSaved = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _translatorService.dispose();
+    super.dispose();
   }
 }

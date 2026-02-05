@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.dart';
 // Parent app context
 import 'package:open_wearable/view_models/wearables_provider.dart';
 import 'package:provider/provider.dart';
@@ -157,9 +158,13 @@ class BablefishApp extends StatelessWidget {
       'Loaded ${recordingViewModel.recordings.length} recordings',
     );
 
+    final conversationViewModel = ConversationViewModel(
+      recordingViewModel: recordingViewModel,
+    );
+
     final roomViewModel = RoomViewModel(
       roomService: roomService,
-      recordingViewModel: recordingViewModel,
+      conversationViewModel: conversationViewModel,
     );
 
     final voiceCommandViewModel = VoiceCommandViewModel(
@@ -179,6 +184,7 @@ class BablefishApp extends StatelessWidget {
       // ViewModels (ChangeNotifier-based state management)
       ChangeNotifierProvider.value(value: settingsViewModel),
       ChangeNotifierProvider.value(value: recordingViewModel),
+      ChangeNotifierProvider.value(value: conversationViewModel),
       ChangeNotifierProvider.value(value: roomViewModel),
       ChangeNotifierProvider.value(value: voiceCommandViewModel),
       ChangeNotifierProvider.value(value: gestureViewModel),

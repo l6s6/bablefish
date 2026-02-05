@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
@@ -95,6 +96,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
       final settingsViewModel = context.read<SettingsViewModel>();
       final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
       final gestureViewModel = context.read<GestureViewModel>();
+      final conversationViewModel = context.read<ConversationViewModel>();
       Navigator.pushReplacement(
         context,
         MaterialPageRoute<void>(
@@ -109,6 +111,9 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
               ),
               ChangeNotifierProvider<GestureViewModel>.value(
                 value: gestureViewModel,
+              ),
+              ChangeNotifierProvider<ConversationViewModel>.value(
+                value: conversationViewModel,
               ),
             ],
             child: const ConversationPage(),

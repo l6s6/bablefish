@@ -4,6 +4,7 @@ import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
@@ -165,16 +166,17 @@ class _ConversationPageState extends State<ConversationPage>
     int previousTranscriptLength = 0;
     final settingsViewModel = context.read<SettingsViewModel>();
     final roomViewModel = context.watch<RoomViewModel>();
+    final conversationViewModel = context.watch<ConversationViewModel>();
     final user = settingsViewModel.user;
     final room = roomViewModel.currentRoom;
 
     // Initialize volume from user settings if not set
     _currentVolume ??= user.ttsVolume.toDouble();
 
-    if (roomViewModel.transcript.length > previousTranscriptLength) {
+    if (conversationViewModel.transcript.length > previousTranscriptLength) {
       _scrollToBottom();
     }
-    previousTranscriptLength = roomViewModel.transcript.length;
+    previousTranscriptLength = conversationViewModel.transcript.length;
 
     return PopScope(
       canPop: false, // Block all back navigation
@@ -294,7 +296,7 @@ class _ConversationPageState extends State<ConversationPage>
                     ],
                   ),
                   // Translation status
-                  if (roomViewModel.isTranslationActive)
+                  if (conversationViewModel.isTranslationActive)
                     Container(
                       padding: EdgeInsets.symmetric(
                         horizontal: _kBadgeHorizontal,
@@ -312,7 +314,7 @@ class _ConversationPageState extends State<ConversationPage>
                               size: _kIconSizeSmall, color: Colors.green),
                           SizedBox(width: _kSpacingXSmall),
                           Text(
-                            roomViewModel.translationStatus.displayName,
+                            conversationViewModel.translationStatus.displayName,
                             style: const TextStyle(color: Colors.green),
                           ),
                         ],
@@ -323,7 +325,7 @@ class _ConversationPageState extends State<ConversationPage>
                   Container(
                     height: _kSpeakingIndicatorHeight,
                     margin: EdgeInsets.only(top: _kSpacingSmall),
-                    child: roomViewModel.isPartnerSpeaking
+                    child: conversationViewModel.isPartnerSpeaking
                         ? Container(
                             padding: EdgeInsets.symmetric(
                               horizontal: _kBadgeHorizontal,
@@ -363,7 +365,7 @@ class _ConversationPageState extends State<ConversationPage>
                   const Divider(),
                   // Transcript display
                   Expanded(
-                    child: roomViewModel.transcript.isEmpty
+                    child: conversationViewModel.transcript.isEmpty
                         ? Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -396,9 +398,10 @@ class _ConversationPageState extends State<ConversationPage>
                             reverse: false,
                             controller: _scrollController,
                             padding: EdgeInsets.all(_kPadding),
-                            itemCount: roomViewModel.transcript.length,
+                            itemCount: conversationViewModel.transcript.length,
                             itemBuilder: (context, index) {
-                              final message = roomViewModel.transcript[index];
+                              final message =
+                                  conversationViewModel.transcript[index];
                               final isOwnASR = message.contains('You:');
                               final isPartnerMT = message.contains('Partner:');
 
@@ -476,7 +479,7 @@ class _ConversationPageState extends State<ConversationPage>
                             }
                           });
                           // Update translator service immediately
-                          roomViewModel.translatorService
+                          conversationViewModel.translatorService
                               .setTTSVolume(_currentVolume!.round());
                         },
                       ),
@@ -495,7 +498,7 @@ class _ConversationPageState extends State<ConversationPage>
                                   _currentVolume = value;
                                 });
                                 // Update the volume in the translator service immediately
-                                roomViewModel.translatorService
+                                conversationViewModel.translatorService
                                     .setTTSVolume(value.round());
                               },
                               onChangeEnd: (double value) async {
