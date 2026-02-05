@@ -12,7 +12,10 @@ import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart
 import 'package:permission_handler/permission_handler.dart';
 
 import '../model/recording.dart';
-
+/// ViewModel for managing room state and providing data for the UI.
+///
+/// It exposes the current room/user, basic loading/session flags, and a read-only transcript,
+/// and notifies listeners when these values change.
 class RoomViewModel extends ChangeNotifier {
   final RoomService _roomService;
   final RecordingViewModel _recordingViewModel;
