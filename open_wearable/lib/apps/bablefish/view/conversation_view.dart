@@ -8,7 +8,6 @@ import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/voice_command_view_model.dart';
-import 'package:open_wearable/widgets/home_page.dart';
 import 'package:provider/provider.dart';
 
 /// Main conversation view displayed when a user is in an active room.
@@ -139,24 +138,13 @@ class _ConversationPageState extends State<ConversationPage>
         roomViewModel.leaveRoom(user);
       }
 
-      // Navigate back to HomePage, removing all routes
-      await Navigator.pushAndRemoveUntil(
+      // Navigate back to HomePage
+      await Navigator.pushReplacement(
         context,
         MaterialPageRoute<void>(
-          builder: (context) => const HomePage(),
-        ),
-        (route) => false, // Remove all previous routes
+          builder: (context) => const BablefishApp(),
+        ), // Remove all previous routes
       );
-      // Then navigate to BablefishApp (not BablefishView directly)
-      // to ensure proper provider setup
-      if (mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (context) => const BablefishApp(),
-          ),
-        );
-      }
     }
   }
 
