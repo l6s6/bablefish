@@ -31,14 +31,14 @@ class RecordingViewModel extends ChangeNotifier {
       return b.startTime.compareTo(a.startTime);
     });
     debugPrint(
-        "💾 RecordingViewModel: Saving ${_recordings.length} recordings to storage");
+        "RecordingViewModel: Saving ${_recordings.length} recordings to storage");
     await _storageService.saveRecordings(_recordings);
-    debugPrint("✅ RecordingViewModel: Recordings saved successfully");
+    debugPrint("RecordingViewModel: Recordings saved successfully");
     notifyListeners();
   }
 
   Future<void> fetchRecordings() async {
-    debugPrint("📂 RecordingViewModel: Fetching recordings from storage...");
+    debugPrint("RecordingViewModel: Fetching recordings from storage...");
     _recordings
       ..clear()
       ..addAll(await _storageService.loadRecordings());
@@ -50,13 +50,13 @@ class RecordingViewModel extends ChangeNotifier {
       }
       return b.startTime.compareTo(a.startTime);
     });
-    debugPrint("✅ RecordingViewModel: Loaded ${_recordings.length} recordings");
+    debugPrint("RecordingViewModel: Loaded ${_recordings.length} recordings");
     notifyListeners();
   }
 
   Future<void> addRecording(Recording recording) async {
     _recordings.add(recording);
-    debugPrint("➕ RecordingViewModel: Added recording: ${recording.title}");
+    debugPrint("RecordingViewModel: Added recording: ${recording.title}");
     await _persistChanges();
   }
 
@@ -69,7 +69,8 @@ class RecordingViewModel extends ChangeNotifier {
     _recordings[index] = current.copyWith(isFavourite: !current.isFavourite);
 
     debugPrint(
-        "⭐ RecordingViewModel: Toggled favourite for: ${_recordings[index].title} (isFavourite: ${_recordings[index].isFavourite})");
+        "RecordingViewModel: Toggled favourite for: ${_recordings[index].title}"
+        " (isFavourite: ${_recordings[index].isFavourite})");
     await _persistChanges();
   }
 
@@ -84,7 +85,7 @@ class RecordingViewModel extends ChangeNotifier {
     // Update the recording title (immutable update using copyWith)
     _recordings[index] = _recordings[index].copyWith(title: trimmed);
 
-    debugPrint("✏️ RecordingViewModel: Renamed recording to: $trimmed");
+    debugPrint("RecordingViewModel: Renamed recording to: $trimmed");
     await _persistChanges();
   }
 
@@ -97,13 +98,12 @@ class RecordingViewModel extends ChangeNotifier {
 
     // Safety check: prevent deletion of favorite recordings
     if (recording.isFavourite) {
-      debugPrint(
-          "❌ Refusing to delete favourite recording: ${recording.title}");
+      debugPrint("Refusing to delete favourite recording: ${recording.title}");
       return;
     }
 
     _recordings.removeAt(index);
-    debugPrint("🗑️ RecordingViewModel: Deleted recording: ${recording.title}");
+    debugPrint("RecordingViewModel: Deleted recording: ${recording.title}");
     await _persistChanges();
   }
 

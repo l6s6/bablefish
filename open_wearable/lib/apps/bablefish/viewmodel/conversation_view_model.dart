@@ -39,13 +39,12 @@ class ConversationViewModel extends ChangeNotifier {
 
     // Deduplication
     if (_transcript.isNotEmpty && _transcript.last == displayText) {
-      debugPrint(
-          "⏭️ ConversationViewModel: Skipping duplicate partner message");
+      debugPrint("ConversationViewModel: Skipping duplicate partner message");
       return;
     }
 
     _transcript.add(displayText);
-    debugPrint("📝 ConversationViewModel: Partner message added: '$text'");
+    debugPrint("ConversationViewModel: Partner message added: '$text'");
     notifyListeners();
   }
 
@@ -53,7 +52,7 @@ class ConversationViewModel extends ChangeNotifier {
   void setPartnerSpeaking(bool isSpeaking) {
     if (_isPartnerSpeaking != isSpeaking) {
       _isPartnerSpeaking = isSpeaking;
-      debugPrint("🎤 ConversationViewModel: Partner speaking: $isSpeaking");
+      debugPrint("ConversationViewModel: Partner speaking: $isSpeaking");
       notifyListeners();
     }
   }
@@ -62,7 +61,7 @@ class ConversationViewModel extends ChangeNotifier {
   void setConnected(bool value) {
     if (_isConnected != value) {
       _isConnected = value;
-      debugPrint("🔗 ConversationViewModel: Connected: $value");
+      debugPrint("ConversationViewModel: Connected: $value");
       notifyListeners();
     }
   }
@@ -70,7 +69,7 @@ class ConversationViewModel extends ChangeNotifier {
   /// Clear the transcript.
   void clearTranscript() {
     _transcript.clear();
-    debugPrint("🗑️ ConversationViewModel: Transcript cleared");
+    debugPrint("ConversationViewModel: Transcript cleared");
     notifyListeners();
   }
 

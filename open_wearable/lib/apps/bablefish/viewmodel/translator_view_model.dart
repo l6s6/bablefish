@@ -69,7 +69,7 @@ class TranslatorViewModel extends ChangeNotifier {
     // Callback for status changes
     _translatorService.onStatusChanged = (status) {
       debugPrint(
-          "📊 TranslatorViewModel: Status changed: ${status.displayName}");
+          "TranslatorViewModel: Status changed: ${status.displayName}");
       notifyListeners();
     };
   }

@@ -239,11 +239,11 @@ class RoomViewModel extends ChangeNotifier {
     if (partnerSessionId != null && partnerSessionId.isNotEmpty) {
       // CRITICAL CHECK: Make sure we're not listening to our own session!
       if (partnerSessionId == _mySessionId) {
-        debugPrint("❌ ERROR: Partner session ID is the same as my session ID!");
+        debugPrint("ERROR: Partner session ID is the same as my session ID!");
         return;
       }
 
-      debugPrint("🎙️ Starting translation...");
+      debugPrint("Starting translation...");
 
       try {
         await _translatorService.startTranslation(partnerSessionId);

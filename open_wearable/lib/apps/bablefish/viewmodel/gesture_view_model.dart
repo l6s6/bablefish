@@ -89,43 +89,42 @@ class GestureViewModel extends ChangeNotifier {
       // Check if EarableService already has a connected wearable
       if (_earableService.isConnected) {
         debugPrint(
-            '🎧 GestureViewModel: EarableService already has a connected wearable');
+            'GestureViewModel: EarableService already has a connected wearable');
         await _setupWearableFeatures();
         return;
       }
 
       // Check if WearablesProvider has any connected wearables
       if (_wearablesProvider == null) {
-        debugPrint('ℹ️ GestureViewModel: No WearablesProvider available');
+        debugPrint('GestureViewModel: No WearablesProvider available');
         return;
       }
 
       if (_wearablesProvider.wearables.isEmpty) {
-        debugPrint('ℹ️ GestureViewModel: No wearables connected in main app');
+        debugPrint('GestureViewModel: No wearables connected in main app');
         return;
       }
 
       // Find first earable from connected wearables
       final wearable = _findEarableFromWearables(_wearablesProvider.wearables);
       if (wearable == null) {
-        debugPrint(
-            'ℹ️ GestureViewModel: No earable found in connected wearables');
+        debugPrint('GestureViewModel: No earable found in connected wearables');
         return;
       }
 
       debugPrint(
-          '🔗 GestureViewModel: Found connected wearable: ${wearable.name}');
+          'GestureViewModel: Found connected wearable: ${wearable.name}');
 
       // Connect the EarableService to this wearable
       final success = await _earableService.connectToWearable(wearable);
       if (success) {
         debugPrint(
-            '✅ GestureViewModel: Connected EarableService to ${wearable.name}');
+            'GestureViewModel: Connected EarableService to ${wearable.name}');
         await _setupWearableFeatures();
       }
     } catch (e) {
       // Don't fail if wearable connection fails - app should work without it
-      debugPrint('⚠️ GestureViewModel: Could not connect to wearable: $e');
+      debugPrint('GestureViewModel: Could not connect to wearable: $e');
     }
   }
 
