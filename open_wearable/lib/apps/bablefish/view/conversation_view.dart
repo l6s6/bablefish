@@ -7,10 +7,9 @@ import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/voice_command_view_model.dart';
 import 'package:open_wearable/widgets/home_page.dart';
 import 'package:provider/provider.dart';
-
-import '../viewmodel/voice_command_view_model.dart';
 
 /// Main conversation view displayed when a user is in an active room.
 ///

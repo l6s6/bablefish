@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -113,21 +114,20 @@ class VoiceCommandService {
 
   // Public methods
 
-  /// Initializes the voice command service and checks for microphone permissions.
+  /// Initializes the voice command service and ensures microphone permissions are granted.
   ///
   /// Must be called before starting voice recognition.
   /// Automatically called during construction in the background.
   ///
-  /// Throws an Exception if microphone permissions are denied.
+  /// If microphone permissions are not granted, this method will request them
+  /// and wait until they are accepted. The method will complete successfully
+  /// once permissions are granted.
   Future<void> init() async {
     if (_isInitialized) return;
 
     try {
-      final hasPermission = await _recorder.hasPermission();
-      if (!hasPermission) {
-        debugPrint('VoiceCommandService: No microphone permission');
-        throw Exception('Microphone permission denied');
-      }
+      // Wait for microphone permissions to be granted
+      await _waitForMicrophonePermission();
 
       _isInitialized = true;
       debugPrint('VoiceCommandService initialized');
@@ -638,5 +638,49 @@ class VoiceCommandService {
         .trim();
 
     return withSpaces.toLowerCase();
+  }
+
+  /// Waits for microphone permission to be granted.
+  ///
+  /// If permission is already granted, returns immediately.
+  /// If permission is not granted, requests it and waits until it's granted.
+  /// This method will continuously poll until permission is granted.
+  Future<void> _waitForMicrophonePermission() async {
+    // First check current permission status
+    var status = await Permission.microphone.status;
+
+    if (status.isGranted) {
+      debugPrint('VoiceCommandService: Microphone permission already granted');
+      return;
+    }
+
+    debugPrint('VoiceCommandService: Microphone permission not granted, requesting...');
+
+    // Request permission if not granted
+    if (status.isDenied) {
+      status = await Permission.microphone.request();
+    }
+
+    // If still not granted, wait for user to grant it
+    while (!status.isGranted) {
+      debugPrint('VoiceCommandService: Waiting for microphone permission...');
+
+      // Wait a bit before checking again
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      // Check current status
+      status = await Permission.microphone.status;
+
+      // If denied or permanently denied, request again
+      if (status.isDenied) {
+        status = await Permission.microphone.request();
+      } else if (status.isPermanentlyDenied) {
+        debugPrint('VoiceCommandService: Permission permanently denied, directing user to settings');
+        await openAppSettings();
+        // Continue waiting even if we can't open settings
+      }
+    }
+
+    debugPrint('VoiceCommandService: Microphone permission granted');
   }
 }
