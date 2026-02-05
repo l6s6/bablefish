@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
-import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
@@ -100,9 +99,12 @@ class _SessionsPageState extends State<SessionsPage> {
           builder: (context) => MultiProvider(
             providers: [
               ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
-              ChangeNotifierProvider<SettingsViewModel>.value(value: settingsViewModel),
-              ChangeNotifierProvider<VoiceCommandViewModel>.value(value: voiceCommandViewModel),
-              ChangeNotifierProvider<GestureViewModel>.value(value: gestureViewModel),
+              ChangeNotifierProvider<SettingsViewModel>.value(
+                  value: settingsViewModel),
+              ChangeNotifierProvider<VoiceCommandViewModel>.value(
+                  value: voiceCommandViewModel),
+              ChangeNotifierProvider<GestureViewModel>.value(
+                  value: gestureViewModel),
             ],
             child: const ConversationPage(),
           ),
@@ -112,27 +114,17 @@ class _SessionsPageState extends State<SessionsPage> {
 
       // Push to ShareRoomPage after room creation
       final room = roomViewModel.currentRoom;
-      if (room != null) {
-        Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (context) => ChangeNotifierProvider<RoomViewModel>.value(
-              value: roomViewModel,
-              child: ShareRoomPage(roomCode: room.roomCode),
+      if (room == null) {
+        debugPrint('SessionsPage: Failed to create room');
+        // Show error message
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to create room. Please try again.'),
+              backgroundColor: Colors.red,
             ),
-          ),
-        );
-      }
-    } else {
-      debugPrint('SessionsPage: Failed to create room');
-      // Show error message
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to create room. Please try again.'),
-            backgroundColor: Colors.red,
-          ),
-        );
+          );
+        }
       }
     }
   }
@@ -164,9 +156,12 @@ class _SessionsPageState extends State<SessionsPage> {
           builder: (context) => MultiProvider(
             providers: [
               ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
-              ChangeNotifierProvider<SettingsViewModel>.value(value: settingsViewModel),
-              ChangeNotifierProvider<VoiceCommandViewModel>.value(value: voiceCommandViewModel),
-              ChangeNotifierProvider<GestureViewModel>.value(value: gestureViewModel),
+              ChangeNotifierProvider<SettingsViewModel>.value(
+                  value: settingsViewModel),
+              ChangeNotifierProvider<VoiceCommandViewModel>.value(
+                  value: voiceCommandViewModel),
+              ChangeNotifierProvider<GestureViewModel>.value(
+                  value: gestureViewModel),
             ],
             child: const ConversationPage(),
           ),
@@ -203,7 +198,8 @@ class _SessionsPageState extends State<SessionsPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (context) => ChangeNotifierProvider<SettingsViewModel>.value(
+                  builder: (context) =>
+                      ChangeNotifierProvider<SettingsViewModel>.value(
                     value: settingsViewModel,
                     child: const SettingsPage(),
                   ),
@@ -253,19 +249,29 @@ class _SessionsPageState extends State<SessionsPage> {
                         onPressed: () {
                           // Get all required ViewModels to pass to JoinRoomPage
                           final roomViewModel = context.read<RoomViewModel>();
-                          final settingsViewModel = context.read<SettingsViewModel>();
-                          final voiceCommandViewModel = context.read<VoiceCommandViewModel>();
-                          final gestureViewModel = context.read<GestureViewModel>();
+                          final settingsViewModel =
+                              context.read<SettingsViewModel>();
+                          final voiceCommandViewModel =
+                              context.read<VoiceCommandViewModel>();
+                          final gestureViewModel =
+                              context.read<GestureViewModel>();
 
                           Navigator.push(
                             context,
                             MaterialPageRoute<void>(
                               builder: (context) => MultiProvider(
                                 providers: [
-                                  ChangeNotifierProvider<RoomViewModel>.value(value: roomViewModel),
-                                  ChangeNotifierProvider<SettingsViewModel>.value(value: settingsViewModel),
-                                  ChangeNotifierProvider<VoiceCommandViewModel>.value(value: voiceCommandViewModel),
-                                  ChangeNotifierProvider<GestureViewModel>.value(value: gestureViewModel),
+                                  ChangeNotifierProvider<RoomViewModel>.value(
+                                      value: roomViewModel),
+                                  ChangeNotifierProvider<
+                                          SettingsViewModel>.value(
+                                      value: settingsViewModel),
+                                  ChangeNotifierProvider<
+                                          VoiceCommandViewModel>.value(
+                                      value: voiceCommandViewModel),
+                                  ChangeNotifierProvider<
+                                          GestureViewModel>.value(
+                                      value: gestureViewModel),
                                 ],
                                 child: const JoinRoomPage(),
                               ),
