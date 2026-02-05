@@ -124,10 +124,14 @@ void main() {
               'A guest has joined and both users are actively connected.',
         };
 
-        expect(statusDescriptions[RoomStatus.waiting],
-            contains('waiting for a guest to join'));
-        expect(statusDescriptions[RoomStatus.connected],
-            contains('both users are actively connected'));
+        expect(
+          statusDescriptions[RoomStatus.waiting],
+          contains('waiting for a guest to join'),
+        );
+        expect(
+          statusDescriptions[RoomStatus.connected],
+          contains('both users are actively connected'),
+        );
       });
 
       /// Verifies that enum values can be used in List operations.
@@ -163,7 +167,9 @@ void main() {
 
         expect(allStates, hasLength(2));
         expect(
-            allStates, containsAll([RoomStatus.waiting, RoomStatus.connected]));
+          allStates,
+          containsAll([RoomStatus.waiting, RoomStatus.connected]),
+        );
       });
     });
 

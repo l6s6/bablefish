@@ -206,7 +206,9 @@ void main() {
         expect(reconstructedRecording.isFavourite, testRecording.isFavourite);
         expect(reconstructedRecording.transcript, testRecording.transcript);
         expect(
-            reconstructedRecording.audioFilePath, testRecording.audioFilePath);
+          reconstructedRecording.audioFilePath,
+          testRecording.audioFilePath,
+        );
         expect(reconstructedRecording.id, testRecording.id);
       });
 

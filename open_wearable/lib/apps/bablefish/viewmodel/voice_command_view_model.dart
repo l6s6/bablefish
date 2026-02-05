@@ -66,7 +66,8 @@ class VoiceCommandViewModel extends ChangeNotifier {
   Future<void> startListening() async {
     if (_isListening || _isWaitingForRoomCode) {
       debugPrint(
-          'VoiceCommandViewModel: Already listening or waiting for room code');
+        'VoiceCommandViewModel: Already listening or waiting for room code',
+      );
       return;
     }
 
@@ -159,7 +160,8 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
         if (roomCode != null) {
           debugPrint(
-              'VoiceCommandViewModel: Room code detected: ${roomCode.name}');
+            'VoiceCommandViewModel: Room code detected: ${roomCode.name}',
+          );
           await _playVoiceCommandEndSound();
 
           // Execute join room callback
@@ -170,7 +172,8 @@ class VoiceCommandViewModel extends ChangeNotifier {
           }
         } else {
           debugPrint(
-              'VoiceCommandViewModel: Invalid room code: $roomCodeKeyword');
+            'VoiceCommandViewModel: Invalid room code: $roomCodeKeyword',
+          );
           await _playVoiceCommandEndSound();
         }
       } else {

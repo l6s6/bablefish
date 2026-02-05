@@ -56,8 +56,10 @@ class RecordingViewModel extends ChangeNotifier {
 
   /// Deletes the recording from the list and the storage.
   Future<void> deleteRecording(String id) async {
-    final recordingToDelete = _recordings.firstWhere((rec) => rec.id == id,
-        orElse: () => throw Exception("Recording not found"));
+    final recordingToDelete = _recordings.firstWhere(
+      (rec) => rec.id == id,
+      orElse: () => throw Exception("Recording not found"),
+    );
     final filePath = recordingToDelete.audioFilePath;
 
     _recordings.removeWhere((rec) => rec.id == id);

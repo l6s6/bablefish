@@ -111,9 +111,8 @@ class TranslatorViewModel extends ChangeNotifier {
       audioService: _audioService,
     );
 
-    _ltConnection!.onMicrophoneAudioSent = (chunk) {
-      _audioService.addMicrophoneAudioToConversation(chunk);
-    };
+    _ltConnection!.onMicrophoneAudioSent =
+        _audioService.addMicrophoneAudioToConversation;
 
     _ltConnection!.onTextReceived = (text) {
       debugPrint("TranslatorViewModel: Partner MT received: '$text'");
@@ -128,13 +127,12 @@ class TranslatorViewModel extends ChangeNotifier {
       }
     };
 
-    _ltConnection!.onPartnerActivity = (isSpeaking) {
-      _handlePartnerSpeaking(isSpeaking);
-    };
+    _ltConnection!.onPartnerActivity = _handlePartnerSpeaking;
 
     _ltConnection!.onTtsAudioReceived = (audioData) {
       debugPrint(
-          "TranslatorViewModel: TTS audio received (${audioData.length} bytes)");
+        "TranslatorViewModel: TTS audio received (${audioData.length} bytes)",
+      );
 
       onTtsAudioReceived?.call(audioData);
       _audioService.playTtsAudio(audioData);
@@ -161,7 +159,9 @@ class TranslatorViewModel extends ChangeNotifier {
   /// Call this after both users have exchanged session IDs via Firebase.
   /// [partnerSessionId] - The partner's LT session ID from Firebase
   Future<void> startTranslation(
-      String partnerSessionId, String? ltToken) async {
+    String partnerSessionId,
+    String? ltToken,
+  ) async {
     if (_ltConnection == null) {
       throw Exception(
         "Translation not initialized. Call initializeTranslation first.",
@@ -178,7 +178,9 @@ class TranslatorViewModel extends ChangeNotifier {
         ltUrl = dotenv.env['LT_URL'] ?? ltUrl;
         ltToken ??= dotenv.env['LT_TOKEN'] ?? '';
       }
-    } catch (e) {}
+    } catch (e) {
+      debugPrint("TranslatorViewModel: Error loading .env file: $e");
+    }
     _ownSessionListener = LTConnection(
       url: ltUrl,
       token: ltToken!,

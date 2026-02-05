@@ -51,9 +51,9 @@ class RoomViewModel extends ChangeNotifier {
   }
 
   Future<void> _stopAndSaveRecording() async {
-    if (!_isRecordingActive || _currentUser == null || _currentRoom == null)
+    if (!_isRecordingActive || _currentUser == null || _currentRoom == null) {
       return;
-
+    }
     print("Stopping and saving recording...");
     await _audioService.stopRecording();
     _isRecordingActive = false;

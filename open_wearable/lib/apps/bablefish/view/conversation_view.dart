@@ -310,8 +310,11 @@ class _ConversationPageState extends State<ConversationPage>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.mic,
-                              size: _kIconSizeSmall, color: Colors.green),
+                          Icon(
+                            Icons.mic,
+                            size: _kIconSizeSmall,
+                            color: Colors.green,
+                          ),
                           SizedBox(width: _kSpacingXSmall),
                           Text(
                             conversationViewModel.translationStatus.displayName,
@@ -443,7 +446,8 @@ class _ConversationPageState extends State<ConversationPage>
                                   title: Text(
                                     displayMessage,
                                     style: const TextStyle(
-                                        fontSize: _kFontSizeBody),
+                                      fontSize: _kFontSizeBody,
+                                    ),
                                   ),
                                 ),
                               );
@@ -453,7 +457,9 @@ class _ConversationPageState extends State<ConversationPage>
                   const Text(
                     'TTS Volume',
                     style: TextStyle(
-                        fontSize: _kFontSizeTitle, fontWeight: FontWeight.w700),
+                      fontSize: _kFontSizeTitle,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   Row(
                     children: <Widget>[

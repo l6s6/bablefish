@@ -106,8 +106,10 @@ class _ConversationPageState extends State<ConversationPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Spacer(),
-                    const Text('Waiting for a partner to join...',
-                        style: TextStyle(fontSize: 18)),
+                    const Text(
+                      'Waiting for a partner to join...',
+                      style: TextStyle(fontSize: 18),
+                    ),
                     const SizedBox(height: 24),
                     const CircularProgressIndicator(),
                     const Spacer(),

@@ -76,7 +76,8 @@ class RecordingStorageService {
           filesToShare.add(XFile(recording.audioFilePath));
         } else {
           debugPrint(
-              'Audio file not found at: ${recording.audioFilePath}, exporting transcript only');
+            'Audio file not found at: ${recording.audioFilePath}, exporting transcript only',
+          );
         }
       } else {
         debugPrint('No audio file path provided, exporting transcript only');

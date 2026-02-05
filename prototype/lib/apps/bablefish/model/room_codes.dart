@@ -1,4 +1,4 @@
-/// City names as RoomCodes, grouped by continent to ensure a 
+/// City names as RoomCodes, grouped by continent to ensure a
 /// diverse and phonetically distinct set of identifiers.
 enum RoomCodes {
   // --- Europe ---

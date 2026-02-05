@@ -1,10 +1,11 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class LTConnection {
-  final String _BASE_URL;
-  final String _MAIN_TOKEN;
+  final String _baseUrl;
+  final String _mainToken;
   final http.Client _client;
 
   String? _sessionId;
@@ -16,14 +17,14 @@ class LTConnection {
   LTConnection({
     String baseUrl = "https://lt2srv-backup.iar.kit.edu",
     String mainToken =
-    "T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu",
+        "T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu",
     http.Client? client,
-  })  : _BASE_URL = baseUrl,
-        _MAIN_TOKEN = mainToken,
+  })  : _baseUrl = baseUrl,
+        _mainToken = mainToken,
         _client = client ?? http.Client();
 
   Future<void> init() async {
-    await _startSession(url: _BASE_URL, token: _MAIN_TOKEN);
+    await _startSession(url: _baseUrl, token: _mainToken);
   }
 
   Future<void> _startSession({
@@ -68,4 +69,3 @@ class LTConnection {
     );
   }
 }
-

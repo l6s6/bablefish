@@ -7,9 +7,10 @@ class SettingsViewModel extends ChangeNotifier {
   User _user;
   final UserSettingsStorageService _storageService;
 
-  SettingsViewModel(
-      {required UserSettingsStorageService storageService, required User user})
-      : _storageService = storageService,
+  SettingsViewModel({
+    required UserSettingsStorageService storageService,
+    required User user,
+  })  : _storageService = storageService,
         _user = user;
 
   User get user => _user;

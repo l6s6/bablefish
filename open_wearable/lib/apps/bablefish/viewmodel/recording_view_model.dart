@@ -27,7 +27,8 @@ class RecordingViewModel extends ChangeNotifier {
       return b.startTime.compareTo(a.startTime);
     });
     debugPrint(
-        "RecordingViewModel: Saving ${_recordings.length} recordings to storage");
+      "RecordingViewModel: Saving ${_recordings.length} recordings to storage",
+    );
     await _storageService.saveRecordings(_recordings);
     debugPrint("RecordingViewModel: Recordings saved successfully");
     notifyListeners();
