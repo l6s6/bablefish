@@ -293,10 +293,9 @@ class VoiceCommandService {
   void _initInBackground() async {
     try {
       await init();
-      debugPrint(
-          "✅ VoiceCommandService auto-initialized with microphone permissions");
+      debugPrint("VoiceCommandService auto-initialized with microphone permissions");
     } catch (e) {
-      debugPrint("❌ VoiceCommandService auto-initialization failed: $e");
+      debugPrint("VoiceCommandService auto-initialization failed: $e");
     }
   }
 
@@ -355,10 +354,6 @@ class VoiceCommandService {
     }
   }
 
-
-
-
-  /// Startet ASR-Session (English → English, nur ASR!)
   Future<void> _startAsrSession() async {
     final setupData = {
       'language': _kLanguageCode,
@@ -420,7 +415,6 @@ class VoiceCommandService {
     );
   }
 
-  /// SSE listener for ASR transcripts
   void _listenToSse() async {
     _sseClient = http.Client();
 

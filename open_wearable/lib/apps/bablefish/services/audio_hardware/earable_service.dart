@@ -39,8 +39,6 @@ class EarableService {
   Stream<dynamic>? get sensorStream => _sensorStream?.stream;
   StreamController<dynamic>? _sensorStream;
 
-  bool _isMicStreaming = false;
-
   // Connection management
   final StreamController<Wearable?> _connectionStateController =
     StreamController<Wearable?>.broadcast();
@@ -258,9 +256,7 @@ class EarableService {
     );
 
     await _buttonEventSubscription?.cancel();
-    _buttonEventSubscription = buttonManager.buttonEvents.listen((event) {
-      _handleButtonEvent(event);
-    });
+    _buttonEventSubscription = buttonManager.buttonEvents.listen(_handleButtonEvent);
   }
 
   /// Handles button events and delegates to press handler.
