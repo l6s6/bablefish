@@ -150,13 +150,6 @@ class GestureViewModel extends ChangeNotifier {
     await _earableService.startButtonListener();
     debugPrint('GestureViewModel: Button listener started');
 
-    try {
-      await _earableService.startMicStream();
-      debugPrint('GestureViewModel: Microphone stream started');
-    } catch (e) {
-      debugPrint('GestureViewModel: Could not start microphone stream: $e');
-    }
-
     notifyListeners();
   }
 
