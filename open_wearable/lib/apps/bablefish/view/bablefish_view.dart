@@ -34,6 +34,12 @@ class _BablefishViewState extends State<BablefishView> {
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return PlatformTabScaffold(
       tabController: _controller,

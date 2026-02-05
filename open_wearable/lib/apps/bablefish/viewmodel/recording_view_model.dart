@@ -1,23 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
-import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/recording_storage_service.dart';
 
 class RecordingViewModel extends ChangeNotifier {
   final RecordingStorageService _storageService;
-  final EarableService _earableService;
-  final AudioService _audioService;
 
   final List<Recording> _recordings = [];
 
   RecordingViewModel({
     required RecordingStorageService storageService,
-    required EarableService earableService,
-    required AudioService audioService,
-  })  : _storageService = storageService,
-        _earableService = earableService,
-        _audioService = audioService;
+  }) : _storageService = storageService;
 
   //Getters for View
   List<Recording> get recordings => List.unmodifiable(_recordings);

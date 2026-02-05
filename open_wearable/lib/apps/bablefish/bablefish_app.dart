@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+// Parent app context
+import 'package:open_wearable/view_models/wearables_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 // Services
@@ -10,19 +12,14 @@ import 'services/audio_hardware/voice_command_service.dart';
 import 'services/local_storage/recording_storage_service.dart';
 import 'services/local_storage/user_settings_storage_service.dart';
 import 'services/session/room_service.dart';
-
+// View
+import 'view/bablefish_view.dart';
 // ViewModels
 import 'viewmodel/gesture_view_model.dart';
 import 'viewmodel/recording_view_model.dart';
 import 'viewmodel/room_view_model.dart';
 import 'viewmodel/settings_view_model.dart';
 import 'viewmodel/voice_command_view_model.dart';
-
-// View
-import 'view/bablefish_view.dart';
-
-// Parent app context
-import 'package:open_wearable/view_models/wearables_provider.dart';
 
 /// Entry point for the Bablefish mini-app.
 ///
@@ -117,8 +114,8 @@ class BablefishApp extends StatelessWidget {
   ///
   /// Returns a list of providers ready to be used in MultiProvider.
   Future<List<SingleChildWidget>> _initializeDependencies(
-      BuildContext context,
-      ) async {
+    BuildContext context,
+  ) async {
     debugPrint('Initializing Bablefish...');
 
     // Load environment configuration for external service credentials
@@ -132,7 +129,6 @@ class BablefishApp extends StatelessWidget {
     // Retrieve parent context dependencies
     final wearablesProvider = context.read<WearablesProvider>();
 
-
     final userSettingsStorage = UserSettingsStorageService();
     final recordingStorage = RecordingStorageService();
 
@@ -145,20 +141,15 @@ class BablefishApp extends StatelessWidget {
 
     final roomService = RoomService();
 
-
     final user = await userSettingsStorage.loadSettings();
-
 
     final settingsViewModel = SettingsViewModel(
       storageService: userSettingsStorage,
       user: user,
     );
 
-    final recordingViewModel = RecordingViewModel(
-      storageService: recordingStorage,
-      earableService: earableService,
-      audioService: audioService,
-    );
+    final recordingViewModel =
+        RecordingViewModel(storageService: recordingStorage);
 
     // Prefetch existing recordings
     await recordingViewModel.fetchRecordings();

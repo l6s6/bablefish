@@ -34,8 +34,6 @@ class _ConversationPageState extends State<ConversationPage>
   static const double _kSpacingXSmall = 4.0;
   static const double _kSpacingSmall = 8.0;
   static const double _kSpacingMedium = 16.0;
-  static const double _kSpacingLarge = 24.0;
-  static const double _kSpacingHuge = 100.0;
 
   static const double _kSpeakingIndicatorHeight = 30.0;
 
@@ -96,6 +94,7 @@ class _ConversationPageState extends State<ConversationPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scrollController.dispose();
     super.dispose();
   }
 

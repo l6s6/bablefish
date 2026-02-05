@@ -63,6 +63,8 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void dispose() {
     _usernameController.dispose();
+    _ltTokenController.dispose();
+
     super.dispose();
   }
 
