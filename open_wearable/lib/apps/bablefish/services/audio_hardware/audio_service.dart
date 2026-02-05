@@ -337,17 +337,6 @@ class AudioService {
     return _hysteresisGate(audioChunk);
   }
 
-  /// Manually sets a specific microphone device.
-  void setSelectedDevice(InputDevice? device) {
-    _selectedDevice = device;
-    if (device != null) {
-      debugPrint(
-          "AudioService: Manually selected microphone: ${device.label}",);
-    } else {
-      debugPrint("AudioService: Cleared microphone selection");
-    }
-  }
-
   /// Returns the currently selected microphone device.
   ///
   /// Used by other services that need to know which microphone is active.

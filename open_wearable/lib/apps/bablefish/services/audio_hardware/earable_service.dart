@@ -16,10 +16,6 @@ class EarableService {
   // Timing
   static const Duration _kDoubleClickWindow = Duration(milliseconds: 300);
 
-  // Button state values
-  static const int _kButtonStateSingleClick = 1;
-  static const int _kButtonStateDoubleClick = 2;
-
   // Click detection
   static const int _kSingleClickCount = 1;
   static const int _kDoubleClickCount = 2;
@@ -27,7 +23,6 @@ class EarableService {
 
   late final WearableManager _wearableManager;
 
-  StreamController<int>? _buttonStateStream;
   StreamController<dynamic>? _sensorStream;
 
   // Connection management
@@ -56,7 +51,6 @@ class EarableService {
   EarableService({WearableManager? wearableManager}) {
     _wearableManager = wearableManager ?? WearableManager();
     _setupConnectionListener();
-    _buttonStateStream = StreamController<int>.broadcast();
     _sensorStream = StreamController<dynamic>.broadcast();
   }
 
@@ -159,14 +153,12 @@ class EarableService {
       _doubleClickTimer = Timer(_kDoubleClickWindow, () {
         debugPrint('Single Click');
         _gestureController.add(ButtonGestures.singleClick);
-        _buttonStateStream?.add(_kButtonStateSingleClick);
         _clickCount = 0;
       });
     } else if (_clickCount == _kDoubleClickCount) {
       _doubleClickTimer?.cancel();
       debugPrint('Double Click');
       _gestureController.add(ButtonGestures.doubleClick);
-      _buttonStateStream?.add(_kButtonStateDoubleClick);
       _clickCount = 0;
     }
   }
@@ -179,7 +171,6 @@ class EarableService {
     _doubleClickTimer?.cancel();
     _gestureController.close();
     _connectionStateController.close();
-    _buttonStateStream?.close();
     _sensorStream?.close();
     debugPrint('EarableService disposed');
   }
