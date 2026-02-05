@@ -7,7 +7,20 @@ import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_ser
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/voice_command_service.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 
+/// ViewModel for handling gesture-triggered voice commands.
+///
+/// Manages a two-step voice flow:
+/// - Captures an initial command (e.g. create room, join room).
+/// - If needed, captures a follow-up slot (room code) after an audio cue.
+///
+/// Exposes state for the UI via [isListening], [isWaitingForRoomCode] and
+/// [lastCommand], and triggers room actions through [onCreateRoom] and
+/// [onJoinRoom].
 class VoiceCommandViewModel extends ChangeNotifier {
+
+  // Used for both initial command and follow-up (room code) capture.
+  static const Duration _voiceInputWindow = Duration(seconds: 15);
+
   final VoiceCommandService _voiceCommandService;
   final EarableService _earableService;
   final AudioService _audioService;
@@ -63,7 +76,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
       // Listen for voice commands (create room, join room)
       final keyword = await _voiceCommandService.listenForVoiceCommand(
-        maxTimeout: const Duration(seconds: 15),
+        maxTimeout: _voiceInputWindow,
       );
 
       _isListening = false;
@@ -132,7 +145,7 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
       // Listen specifically for room codes
       final roomCodeKeyword = await _voiceCommandService.listenForRoomCode(
-        maxTimeout: const Duration(seconds: 15),
+        maxTimeout: _voiceInputWindow,
       );
 
       _isWaitingForRoomCode = false;
