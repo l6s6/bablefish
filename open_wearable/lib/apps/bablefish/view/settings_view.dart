@@ -156,9 +156,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.location_city,
                   title: 'Room Codes',
                   content: [
-                    '• European cities: Amsterdam, Berlin, London, Paris, Rome...',
+                    '• European cities: Amsterdam, Berlin, London, Paris, ...',
                     '• American cities: New York, Toronto, Washington...',
-                    '• Asian cities: Tokyo, Beijing, Seoul...',
                     '• Other cities: Cairo, Sydney...',
                   ],
                 ),
