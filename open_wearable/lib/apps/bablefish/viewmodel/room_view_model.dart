@@ -153,9 +153,9 @@ class RoomViewModel extends ChangeNotifier {
         return;
       }
       final oldStatus = _currentRoom?.status;
-      final newStatus = updatedRoomData?.status;
+      final newStatus = updatedRoomData.status;
       final previousRoom = _currentRoom;
-      final isHost = _currentUser?.userId == updatedRoomData?.host.userId;
+      final isHost = _currentUser?.userId == updatedRoomData.host.userId;
       final isNowHost = _currentUser?.userId == updatedRoomData.host.userId;
       final wasGuest = _currentRoom?.host.userId != _currentUser?.userId;
 

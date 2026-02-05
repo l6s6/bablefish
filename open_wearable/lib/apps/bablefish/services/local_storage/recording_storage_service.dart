@@ -14,14 +14,12 @@ class RecordingStorageService {
 
   /// Loads recordings from local storage.
   Future<List<Recording>> loadRecordings() async {
-    debugPrint(
-        "📖 RecordingStorageService: Loading recordings from SharedPreferences...");
     final prefs = await SharedPreferences.getInstance();
     final List<String>? recordingsJson = prefs.getStringList(_recordingsKey);
 
     // No recordings found which means there are no saved recordings yet
     if (recordingsJson == null) {
-      debugPrint("📖 RecordingStorageService: No recordings found in storage");
+      debugPrint("RecordingStorageService: No recordings found in storage");
       return [];
     }
 
@@ -29,11 +27,9 @@ class RecordingStorageService {
       final recordings = recordingsJson
           .map((json) => Recording.fromJson(jsonDecode(json)))
           .toList();
-      debugPrint(
-          "✅ RecordingStorageService: Loaded ${recordings.length} recordings from storage");
       return recordings;
     } catch (e) {
-      debugPrint("❌ RecordingStorageService: Error parsing recordings: $e");
+      debugPrint("RecordingStorageService: Error parsing recordings: $e");
       return [];
     }
   }
@@ -41,17 +37,16 @@ class RecordingStorageService {
   /// Saves the list of recordings to local storage.
   Future<void> saveRecordings(List<Recording> recordings) async {
     debugPrint(
-        "💾 RecordingStorageService: Saving ${recordings.length} recordings to SharedPreferences...");
+      "RecordingStorageService: Saving ${recordings.length} recordings to SharedPreferences...",
+    );
     final prefs = await SharedPreferences.getInstance();
     final List<String> recordingsJson =
         recordings.map((rec) => jsonEncode(rec.toJson())).toList();
     final success = await prefs.setStringList(_recordingsKey, recordingsJson);
-    if (success) {
+    if (!success) {
       debugPrint(
-          "✅ RecordingStorageService: Successfully saved recordings to SharedPreferences");
-    } else {
-      debugPrint(
-          "❌ RecordingStorageService: Failed to save recordings to SharedPreferences");
+        "RecordingStorageService: Failed to save recordings to SharedPreferences",
+      );
     }
   }
 
@@ -71,8 +66,6 @@ class RecordingStorageService {
 
       // Write the transcript to the .txt file.
       await transcriptFile.writeAsString(recording.transcript);
-      debugPrint('📄 Transcript saved to: ${transcriptFile.path}');
-
       // Prepare the list of files to share.
       final List<XFile> filesToShare = [XFile(transcriptFile.path)];
 
@@ -81,13 +74,12 @@ class RecordingStorageService {
         final audioFile = File(recording.audioFilePath);
         if (await audioFile.exists()) {
           filesToShare.add(XFile(recording.audioFilePath));
-          debugPrint('🎵 Including audio file: ${recording.audioFilePath}');
         } else {
           debugPrint(
-              '⚠️ Audio file not found at: ${recording.audioFilePath}, exporting transcript only');
+              'Audio file not found at: ${recording.audioFilePath}, exporting transcript only');
         }
       } else {
-        debugPrint('📝 No audio file path provided, exporting transcript only');
+        debugPrint('No audio file path provided, exporting transcript only');
       }
 
       ShareParams params = ShareParams(
@@ -100,11 +92,8 @@ class RecordingStorageService {
 
       // Use the share_plus package to open the native share dialog.
       await SharePlus.instance.share(params);
-
-      debugPrint(
-          '✅ Successfully shared ${filesToShare.length} file(s) for recording: ${recording.title}');
     } catch (e) {
-      debugPrint('❌ Error exporting recording: $e');
+      debugPrint('Error exporting recording: $e');
       // Optionally, you could re-throw the error or show a notification in the UI.
     }
   }
