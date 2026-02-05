@@ -189,7 +189,6 @@ class _ConversationPageState extends State<ConversationPage>
           title: const Text('Conversation'),
           automaticallyImplyLeading: false, // Remove back button
           actions: [
-            // Leave room button (styled as call end)
             IconButton(
               onPressed: () async {
                 _leaveRoom(true);
