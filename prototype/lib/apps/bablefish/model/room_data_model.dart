@@ -72,7 +72,8 @@ class RoomData {
         json['hostSessionId'] == null ||
         json['hostUsername'] == null) {
       throw const FormatException(
-          "Invalid room data from Firebase: Missing required host fields.");
+        "Invalid room data from Firebase: Missing required host fields.",
+      );
     }
 
     return RoomData(

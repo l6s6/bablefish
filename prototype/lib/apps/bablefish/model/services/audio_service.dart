@@ -12,7 +12,8 @@ class AudioService {
     if (await _audioRecorder.hasPermission()) {
       await _audioRecorder.start(
         const RecordConfig(
-            encoder: AudioEncoder.aacLc), // Use AAC for .m4a files
+          encoder: AudioEncoder.aacLc,
+        ), // Use AAC for .m4a files
         path: path,
       );
       print("Local file recording STARTED at: $path");

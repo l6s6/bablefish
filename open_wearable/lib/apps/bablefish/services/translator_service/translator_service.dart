@@ -193,7 +193,8 @@ class TranslatorService extends ChangeNotifier {
   /// Call this after both users have exchanged session IDs via Firebase.
   ///
   /// [partnerSessionId] - The partner's LT session ID from Firebase
-  Future<void> startTranslation(String partnerSessionId) async {
+  Future<void> startTranslation(
+      String partnerSessionId, String? ltToken) async {
     if (_ltConnection == null) {
       throw Exception(
         "Translation not initialized. Call initializeTranslation first.",
@@ -205,13 +206,11 @@ class TranslatorService extends ChangeNotifier {
 
     // Get credentials for creating listener connection
     String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
-    String ltToken =
-        'T0ZEBzL9vg8yan482OgPSllkmglCT8oyvnDtb0gi_mk=|1770042912|pse202526@lt.edu';
 
     try {
       if (dotenv.isInitialized) {
         ltUrl = dotenv.env['LT_URL'] ?? ltUrl;
-        ltToken = dotenv.env['LT_TOKEN'] ?? ltToken;
+        ltToken ??= dotenv.env['LT_TOKEN'] ?? '';
       }
     } catch (e) {
       // Use fallback values
@@ -220,7 +219,7 @@ class TranslatorService extends ChangeNotifier {
     // Create a separate connection to listen to OWN session (for ASR output)
     _ownSessionListener = LTConnection(
       url: ltUrl,
-      token: ltToken,
+      token: ltToken!,
       audioService: _audioService,
     );
 

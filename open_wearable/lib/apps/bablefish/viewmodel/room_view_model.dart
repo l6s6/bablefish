@@ -181,7 +181,7 @@ class RoomViewModel extends ChangeNotifier {
       }
       // Handle Partner leave room
       else if (oldStatus == RoomStatus.connected &&
-          (newStatus == RoomStatus.waiting || newStatus == null)) {
+          (newStatus == RoomStatus.waiting)) {
         _currentRoom = previousRoom;
         await _stopTranslation();
 
@@ -263,7 +263,8 @@ class RoomViewModel extends ChangeNotifier {
       debugPrint("Starting translation...");
 
       try {
-        await _translatorService.startTranslation(partnerSessionId);
+        await _translatorService.startTranslation(
+            partnerSessionId, currentUser?.ltToken);
         await _startRecording(); // Start recording when translation starts
         _isTranslationActive = true;
         notifyListeners();

@@ -1,27 +1,29 @@
+/// The available voice commands with aliases for creating and joining rooms to
+/// improve LT ASR consistency.
 enum VoiceCommands {
   createRoom,
   joinRoom;
 
   // Aliases for "create"
   static const List<String> _createPrefixAliases = [
-    'create',  // canonical
+    'create', // canonical
     'great',
     'crate',
     'greed',
     'breed',
-    'v8'
+    'v8',
   ];
 
   // Aliases for "join"
   static const List<String> _joinPrefixAliases = [
-    'join',   // canonical
+    'join', // canonical
     'joy',
     'drain',
   ];
 
   // Aliases for "room"
   static const List<String> _roomSuffixAliases = [
-    'room',   // canonical
+    'room', // canonical
     'vroom',
     'zoom',
     'broom',
@@ -48,9 +50,9 @@ enum VoiceCommands {
 
   /// Generate all combinations of prefix and suffix Aliases
   static List<String> _generateCombinations(
-      List<String> prefixes,
-      List<String> suffixes,
-      ) {
+    List<String> prefixes,
+    List<String> suffixes,
+  ) {
     final combinations = <String>[];
     for (final prefix in prefixes) {
       for (final suffix in suffixes) {

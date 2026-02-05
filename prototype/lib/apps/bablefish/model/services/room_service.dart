@@ -141,7 +141,8 @@ class RoomService {
       final snapshot = await _database.ref('rooms/${roomCode.name}').get();
       if (snapshot.exists) {
         return RoomData.fromJson(
-            Map<String, dynamic>.from(snapshot.value as Map));
+          Map<String, dynamic>.from(snapshot.value as Map),
+        );
       }
       return null;
     } catch (e) {
