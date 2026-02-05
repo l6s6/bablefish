@@ -32,6 +32,5 @@ class LTMessageList {
 
   void clear() {
     _msgList.clear();
-    _hasNewMsg = false;
   }
 }
