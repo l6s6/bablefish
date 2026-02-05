@@ -26,60 +26,48 @@ import 'sse_handler.dart';
 /// - User A sends audio to their session, listens to User B's session
 /// - User B sends audio to their session, listens to User A's session
 class LTConnection implements SSEHandler {
-  // Connection settings
   final String url;
   final String token;
   final http.Client httpClient;
   final bool localhost;
 
-  // Session identifiers
   String? _sessionId;
   String? _streamId;
 
-  // Audio recording
   final int bufferSize;
   final AudioRecorder _audioRecorder;
   final AudioService? _audioService;
   StreamSubscription? _recordingSubscription;
   double _lastEndTime = 0.0;
 
-  // SSE client for receiving translations (listens to partner's session)
   late SSEClient _sseClient;
-  String? _partnerSessionId; // Session ID to listen to
+  String? _partnerSessionId;
 
-  // State flags
   bool _keepSending = false;
   bool _paused = false;
   bool _active = false;
 
-  // Message filtering
   String?
       _filterMessageType; // 'asr' or 'mt' - filter which messages to process
 
-  // Track if MT messages are being received
   DateTime? _lastMTMessageTime;
 
-  // Message storage
   final LTMessageList msgList;
 
-  // Deduplication: Track last processed message to avoid duplicates
   String? _lastProcessedText;
   int? _lastProcessedMessageId;
 
-  // Callbacks
   Function(String)? onTextReceived;
   Function(String)? onSessionIdReceived;
   Function(bool)?
-      onPartnerActivity; // Called when partner starts/stops speaking
+      onPartnerActivity;
   Function(Uint8List)?
-      onTtsAudioReceived; // Called when TTS audio is downloaded
+      onTtsAudioReceived;
   Function(Uint8List)?
-      onMicrophoneAudioSent; // Called when microphone audio is sent (for recording)
+      onMicrophoneAudioSent;
 
-  // Debug: Connection identifier
   String? _connectionId;
 
-  // Getters
   String? get sessionId => _sessionId;
   String? get streamId => _streamId;
   bool get isPaused => _paused;
@@ -120,7 +108,6 @@ class LTConnection implements SSEHandler {
     _lastEndTime = 0.0;
     _partnerSessionId = partnerSessionId;
 
-    // Language codes for LT API
     final sourceLangCode = sourceLanguage.languageCode;
     final targetLangCode = targetLanguage.languageCode;
 
@@ -160,10 +147,8 @@ class LTConnection implements SSEHandler {
     _streamId = ids[1];
     debugPrint("LTConnection: SessionId=$_sessionId, StreamId=$_streamId");
 
-    // Notify about session ID
     onSessionIdReceived?.call(_sessionId!);
 
-    // Send control commands
     await _sendControl(
       "START",
       extra: {"type": "lecture", "name": "BablefishClient"},
@@ -175,7 +160,6 @@ class LTConnection implements SSEHandler {
 
   /// Start listening to partner's session for receiving translations.
   void startListening(String partnerSessionId) {
-    // Check if already listening to this session
     if (_partnerSessionId == partnerSessionId) {
       return;
     }
@@ -232,7 +216,7 @@ class LTConnection implements SSEHandler {
           final chunk = Uint8List.fromList(buffer);
           buffer.clear();
 
-          // Apply noise reduction if AudioService is available
+          // Apply noise reduction
           final processedChunk = _audioService?.noiseReduce(chunk) ?? chunk;
           await _sendAudioChunk(processedChunk);
         }
@@ -246,7 +230,7 @@ class LTConnection implements SSEHandler {
   Future<void> _sendAudioChunk(Uint8List chunk) async {
     if (!_keepSending || _sessionId == null || _streamId == null) return;
 
-    // Forward mic audio for optional conversation recording
+    // Forward mic audio for conversation recording
     onMicrophoneAudioSent?.call(chunk);
 
     double duration = chunk.length / 32000.0;
@@ -297,23 +281,14 @@ class LTConnection implements SSEHandler {
     }
   }
 
-  /// Get full conversation as string.
-  String getFullConv() => msgList.toString();
-
-  /// Get the last received message.
-  LTMessage? getLastBotMsg() => msgList.getNewestMsg();
-
-  /// Pause audio recording.
   void pauseAudio() {
     _paused = true;
   }
 
-  /// Resume audio recording.
   void unpauseAudio() {
     _paused = false;
   }
 
-  /// End the current session.
   Future<void> endSession() async {
     debugPrint("LTConnection: Ending session...");
 
@@ -328,7 +303,6 @@ class LTConnection implements SSEHandler {
       try {
         await _sendControl("END");
       } catch (e) {
-        // Ignore errors when sending END command
         print(
           "LTConnection: Could not send END command (ignoring): $e",
         );
@@ -344,14 +318,12 @@ class LTConnection implements SSEHandler {
     debugPrint("LTConnection: Session ended");
   }
 
-  /// Dispose all resources.
   void dispose() {
     endSession();
     _audioRecorder.dispose();
     httpClient.close();
   }
 
-  // === SSEHandler Implementation ===
 
   @override
   void onSSEConnectionOpened() {
@@ -371,47 +343,36 @@ class LTConnection implements SSEHandler {
 
       final message = LTMessage(data);
 
-      // DEBUG: Log all incoming messages
       final connId = _connectionId ?? 'Unknown';
 
       // Detect partner speaking activity (only for partner session listener with MT filter)
       if (_filterMessageType == 'mt' && message.sender != null) {
         final senderLower = message.sender!.toLowerCase();
 
-        // Track ASR activity - any ASR message means partner is speaking
         if (senderLower.startsWith('asr')) {
-          // Check for speech segment signals
           if (message.signal == 'speech_segment_start') {
             onPartnerActivity?.call(true);
           } else if (message.signal == 'speech_segment_end') {
             onPartnerActivity?.call(false);
           } else if (message.text != null && message.text!.isNotEmpty) {
-            // Any ASR text means partner is still speaking - keep indicator active
             onPartnerActivity?.call(true);
           }
         }
       }
 
-      // TTS audio - always process BEFORE filtering
       final ttsPath = message.getTtsPath();
       if (ttsPath != null) {
         _downloadAndForwardAudio(ttsPath);
 
-        // IMPORTANT: Only extract TTS text as translation when listening to partner session
-        // (i.e., when filter is set to 'mt')
-        // This prevents duplicate messages when listening to own session
+
         if (_filterMessageType == 'mt' &&
             message.text != null &&
             message.text!.isNotEmpty) {
-          // Check if we received MT messages recently (within last 2 seconds)
-          // If yes, skip TTS text to avoid duplicates
           final now = DateTime.now();
           final recentMT = _lastMTMessageTime != null &&
               now.difference(_lastMTMessageTime!).inSeconds < 2;
 
           if (!recentMT) {
-            // No recent MT messages, use TTS text as fallback
-            // Deduplication: Check if this text was already processed
             final messageId = data['message_id'];
             final isDuplicate = (message.text == _lastProcessedText &&
                 messageId == _lastProcessedMessageId);
@@ -440,26 +401,21 @@ class LTConnection implements SSEHandler {
       if (_filterMessageType != null && message.sender != null) {
         final senderLower = message.sender!.toLowerCase();
 
-        // Skip further text processing for TTS messages (already handled above)
         if (senderLower.startsWith('tts')) {
           return;
         }
 
-        // Filter does not match message
         if ((_filterMessageType == 'asr' && !senderLower.startsWith('asr')) ||
             (_filterMessageType == 'mt' && !senderLower.startsWith('mt'))) {
           return;
         }
 
-        // Track that we received an MT message
         if (senderLower.startsWith('mt')) {
           _lastMTMessageTime = DateTime.now();
         }
       }
 
-      // Nur finale Text-Nachrichten und wichtige Events loggen
       if (message.text != null && message.text!.isNotEmpty) {
-        // Send final text: either stable, or marks end of speech segment
         final isFinalMessage = !message.isUnstable || message.speechSegmentEnds;
 
         if (isFinalMessage) {
@@ -478,7 +434,6 @@ class LTConnection implements SSEHandler {
     debugPrint("LTConnection: SSE error: $error");
   }
 
-  // === Audio Handling ===
 
   Future<void> _downloadAndForwardAudio(String path) async {
     try {
@@ -494,7 +449,6 @@ class LTConnection implements SSEHandler {
         final String base64Data = jsonDecode(res.body);
         Uint8List bytes = base64Decode(base64Data);
 
-        // Add WAV header if needed
         if (bytes.length >= 4 && !_hasWavHeader(bytes)) {
           bytes = _addWavHeader(bytes, 16000);
         }
@@ -520,21 +474,21 @@ class LTConnection implements SSEHandler {
     final header = ByteData(44);
 
     // RIFF header
-    header.setUint8(0, 0x52); // R
-    header.setUint8(1, 0x49); // I
-    header.setUint8(2, 0x46); // F
-    header.setUint8(3, 0x46); // F
+    header.setUint8(0, 0x52);
+    header.setUint8(1, 0x49);
+    header.setUint8(2, 0x46);
+    header.setUint8(3, 0x46);
     header.setUint32(4, fileSize, Endian.little);
-    header.setUint8(8, 0x57); // W
-    header.setUint8(9, 0x41); // A
-    header.setUint8(10, 0x56); // V
-    header.setUint8(11, 0x45); // E
+    header.setUint8(8, 0x57);
+    header.setUint8(9, 0x41);
+    header.setUint8(10, 0x56);
+    header.setUint8(11, 0x45);
 
     // fmt chunk
-    header.setUint8(12, 0x66); // f
-    header.setUint8(13, 0x6D); // m
-    header.setUint8(14, 0x74); // t
-    header.setUint8(15, 0x20); // (space)
+    header.setUint8(12, 0x66);
+    header.setUint8(13, 0x6D);
+    header.setUint8(14, 0x74);
+    header.setUint8(15, 0x20);
     header.setUint32(16, 16, Endian.little); // Subchunk size
     header.setUint16(20, 1, Endian.little); // Audio format (PCM)
     header.setUint16(22, 1, Endian.little); // Num channels
@@ -544,10 +498,10 @@ class LTConnection implements SSEHandler {
     header.setUint16(34, 16, Endian.little); // Bits per sample
 
     // data chunk
-    header.setUint8(36, 0x64); // d
-    header.setUint8(37, 0x61); // a
-    header.setUint8(38, 0x74); // t
-    header.setUint8(39, 0x61); // a
+    header.setUint8(36, 0x64);
+    header.setUint8(37, 0x61);
+    header.setUint8(38, 0x74);
+    header.setUint8(39, 0x61);
     header.setUint32(40, dataSize, Endian.little);
 
     final wav = Uint8List(44 + dataSize);
