@@ -43,6 +43,8 @@ class _SessionsPageState extends State<SessionsPage> {
   static const int _kSpacerFlexTop = 1;
   static const int _kSpacerFlexMiddle = 2;
 
+  bool _hasCheckedToken = false;
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +74,29 @@ class _SessionsPageState extends State<SessionsPage> {
         isInRoom: () => false, // Always false when in SessionsPage
       );
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Check token expiry only once after the widget tree is built
+    if (!_hasCheckedToken) {
+      _hasCheckedToken = true;
+      if (_isTokenExpired()) {
+        // Use addPostFrameCallback to ensure the scaffold is ready
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content:
+                    Text('LT Token is expired. Please update in Settings.'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        });
+      }
+    }
   }
 
   /// Creates a new conversation room with the current user as host.
@@ -113,6 +138,43 @@ class _SessionsPageState extends State<SessionsPage> {
           );
         }
       }
+    }
+  }
+
+  bool _isTokenExpired() {
+    final settingsViewModel = context.read<SettingsViewModel>();
+    String? token = settingsViewModel.user.ltToken;
+
+    if (token == null) {
+      // return true to avoid showing error message
+      return true;
+    }
+    try {
+      // Split by Pipeline
+      final parts = token.split('|');
+
+      if (parts.length < 2) {
+        // return true to avoid showing error message
+        return true;
+      }
+
+      // Timestamp is second element
+      final timestampStr = parts[1];
+      final timestamp = int.parse(timestampStr);
+
+      // Convert to DateTime
+      final expiryDate = DateTime.fromMillisecondsSinceEpoch(
+        timestamp * 1000,
+        isUtc: true,
+      );
+
+      // Compare to now
+      final now = DateTime.now().toUtc();
+
+      return now.isAfter(expiryDate);
+    } catch (e) {
+      print('Error parsing token: $e');
+      return true; // Bei Fehler als abgelaufen behandeln
     }
   }
 
