@@ -603,21 +603,14 @@ class AudioService {
       // Voice detected -> open gate
       _wasVoice = true;
       _holdCounter = _kHoldSamples;
-      debugPrint(
-        'Hysteresis: Voice ON (RMS: ${rms.toInt()}, threshold: $threshold)',
-      );
       return audioChunk;
     } else if (_wasVoice) {
       // Hold phase: keep gate open briefly
       if (_holdCounter > 0) {
         _holdCounter -= samples.length;
-        debugPrint('Hysteresis: Hold ($_holdCounter samples left)');
         return audioChunk;
       } else {
         // Hold elapsed -> close gate
-        debugPrint(
-          'Hysteresis: Voice OFF (RMS: ${rms.toInt()}, threshold: $threshold)',
-        );
         _wasVoice = false;
       }
     }
