@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
-import 'package:open_wearable/apps/bablefish/model/room_status.dart';
-import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
-import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 /// The page where the user can share the room code via codename or qr code.
@@ -17,9 +14,6 @@ class ShareRoomPage extends StatefulWidget {
 }
 
 class _ShareRoomPageState extends State<ShareRoomPage> {
-  RoomViewModel? _roomViewModel;
-  bool _isClosing = false; // Flag to prevent multiple pop() calls
-
   // Layout constants
   static const double _kTopSpacing = 80.0;
   static const double _kHeaderBottomSpacing = 20.0;
@@ -37,42 +31,8 @@ class _ShareRoomPageState extends State<ShareRoomPage> {
   static const FontWeight _kCodeFontWeight = FontWeight.bold;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    // Only set up listener once
-    if (_roomViewModel == null) {
-      _roomViewModel = context.read<RoomViewModel>();
-      _roomViewModel!.addListener(_onRoomChanged);
-    }
-  }
-
-  void _onRoomChanged() {
-    // Check if widget is still mounted and not already closing
-    if (!mounted || _isClosing) return;
-
-    final room = _roomViewModel?.currentRoom;
-
-    // Check if partner has joined (status changed to connected)
-    if (room != null && room.status == RoomStatus.connected) {
-      debugPrint("🎉 ShareRoomPage: Partner joined! Closing share page...");
-
-      // Set flag to prevent multiple calls
-      _isClosing = true;
-
-      // Use post-frame callback to safely close after current frame
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          Navigator.of(context).pop();
-        }
-      });
-    }
-  }
-
-  @override
   void dispose() {
     // Remove listener using the stored reference
-    _roomViewModel?.removeListener(_onRoomChanged);
     super.dispose();
   }
 

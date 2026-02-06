@@ -108,7 +108,6 @@ class AudioService {
   Function(String)? onTtsPlaybackStarted;
   Function()? onTtsPlaybackCompleted;
 
-
   bool get isNoiseSuppressionEnabled => _noiseSuppressionEnabled;
   bool get isInitialized => _isInitialized;
   double get ttsVolume => _ttsVolume;
@@ -207,7 +206,7 @@ class AudioService {
     try {
       final tempDir = await getTemporaryDirectory();
       _conversationRecordingPath =
-      '${tempDir.path}/conversation_${DateTime.now().millisecondsSinceEpoch}.wav';
+          '${tempDir.path}/conversation_${DateTime.now().millisecondsSinceEpoch}.wav';
 
       _conversationFile = File(_conversationRecordingPath!);
       _conversationSink = _conversationFile!.openWrite();
@@ -220,7 +219,8 @@ class AudioService {
       _conversationAudioBuffer.clear();
       _isConversationRecording = true;
 
-      debugPrint('AudioService: Conversation recording started: $_conversationRecordingPath');
+      debugPrint(
+          'AudioService: Conversation recording started: $_conversationRecordingPath');
       return _conversationRecordingPath;
     } catch (e) {
       debugPrint('AudioService: Failed to start conversation recording: $e');
@@ -251,7 +251,8 @@ class AudioService {
         final dataSize = fileSize - _kWavHeaderSize; // Subtract WAV header size
 
         // Update WAV header with correct size
-        final raf = await _conversationFile!.open(mode: FileMode.writeOnlyAppend);
+        final raf =
+            await _conversationFile!.open(mode: FileMode.writeOnlyAppend);
         await raf.setPosition(0);
         await raf.writeFrom(
           _createWavHeader(
@@ -263,7 +264,6 @@ class AudioService {
         );
         await raf.close();
 
-        debugPrint('AudioService: Conversation recording stopped. File size: ${fileSize ~/ 1024} KB');
         debugPrint('Path: $_conversationRecordingPath');
       }
 
@@ -344,7 +344,8 @@ class AudioService {
   InputDevice? getCurrentMicrophone() {
     if (!_isInitialized) {
       debugPrint(
-          'AudioService: Still initializing, returning null microphone device',);
+        'AudioService: Still initializing, returning null microphone device',
+      );
       return null;
     }
 
@@ -358,7 +359,7 @@ class AudioService {
 
   /// Forces a refresh of available microphone devices.
   Future<void> refreshDevices() async {
-    debugPrint("🔄 AudioService: Manually refreshing microphone devices");
+    debugPrint("AudioService: Manually refreshing microphone devices");
     await _loadInputDevices();
   }
 
@@ -409,26 +410,28 @@ class AudioService {
     try {
       // Configure AudioSession for simultaneous recording and playback
       final audioSession = await AudioSession.instance;
-      await audioSession.configure(AudioSessionConfiguration(
-        avAudioSessionCategory: AVAudioSessionCategory.playAndRecord,
-        avAudioSessionCategoryOptions:
-          AVAudioSessionCategoryOptions.mixWithOthers |
-            AVAudioSessionCategoryOptions.allowBluetooth,
-        avAudioSessionMode: AVAudioSessionMode.spokenAudio,
-        avAudioSessionRouteSharingPolicy:
-          AVAudioSessionRouteSharingPolicy.defaultPolicy,
-        androidAudioAttributes: const AndroidAudioAttributes(
-          contentType: AndroidAudioContentType.speech,
-          flags: AndroidAudioFlags.none,
-          usage:
-          AndroidAudioUsage.media,
+      await audioSession.configure(
+        AudioSessionConfiguration(
+          avAudioSessionCategory: AVAudioSessionCategory.playAndRecord,
+          avAudioSessionCategoryOptions:
+              AVAudioSessionCategoryOptions.mixWithOthers |
+                  AVAudioSessionCategoryOptions.allowBluetooth,
+          avAudioSessionMode: AVAudioSessionMode.spokenAudio,
+          avAudioSessionRouteSharingPolicy:
+              AVAudioSessionRouteSharingPolicy.defaultPolicy,
+          androidAudioAttributes: const AndroidAudioAttributes(
+            contentType: AndroidAudioContentType.speech,
+            flags: AndroidAudioFlags.none,
+            usage: AndroidAudioUsage.media,
+          ),
+          androidAudioFocusGainType:
+              AndroidAudioFocusGainType.gainTransientMayDuck,
+          androidWillPauseWhenDucked: false,
         ),
-        androidAudioFocusGainType:
-          AndroidAudioFocusGainType.gainTransientMayDuck,
-        androidWillPauseWhenDucked: false,
-      ),);
+      );
 
-      debugPrint('AudioService: TTS AudioContext configured for headphone output with simultaneous recording');
+      debugPrint(
+          'AudioService: TTS AudioContext configured for headphone output with simultaneous recording');
     } catch (e) {
       debugPrint('AudioService: Failed to configure AudioContext: $e');
     }
@@ -456,7 +459,9 @@ class AudioService {
           '${tempDir.path}/tts_audio_${DateTime.now().millisecondsSinceEpoch}.wav',
         );
 
-        debugPrint("AudioService: Saving TTS to temp file: ${tempFile.path}",);
+        debugPrint(
+          "AudioService: Saving TTS to temp file: ${tempFile.path}",
+        );
         await tempFile.writeAsBytes(bytes);
 
         debugPrint("AudioService: Playing TTS audio via headphones...");
@@ -489,7 +494,8 @@ class AudioService {
           debugPrint("AudioService: Failed to delete temp file: $e");
         }
 
-        await Future.delayed(const Duration(milliseconds: _kTtsPauseMilliseconds));
+        await Future.delayed(
+            const Duration(milliseconds: _kTtsPauseMilliseconds));
       } catch (e) {
         debugPrint("AudioService: TTS playback error: $e");
       }
@@ -519,11 +525,11 @@ class AudioService {
   }
 
   Uint8List _createWavHeader(
-      int dataSize,
-      int sampleRate,
-      int channels,
-      int bitsPerSample,
-      ) {
+    int dataSize,
+    int sampleRate,
+    int channels,
+    int bitsPerSample,
+  ) {
     final byteRate = sampleRate * channels * bitsPerSample ~/ 8;
     final blockAlign = channels * bitsPerSample ~/ 8;
     final header = ByteData(_kWavHeaderSize);
@@ -558,7 +564,6 @@ class AudioService {
 
     return header.buffer.asUint8List();
   }
-
 
   Future<void> _resetAudioAfterPlayback(ja.AudioPlayer player) async {
     try {
@@ -596,7 +601,8 @@ class AudioService {
       _wasVoice = true;
       _holdCounter = _kHoldSamples;
       debugPrint(
-          'Hysteresis: Voice ON (RMS: ${rms.toInt()}, threshold: $threshold)',);
+        'Hysteresis: Voice ON (RMS: ${rms.toInt()}, threshold: $threshold)',
+      );
       return audioChunk;
     } else if (_wasVoice) {
       // Hold phase: keep gate open briefly
@@ -607,7 +613,8 @@ class AudioService {
       } else {
         // Hold elapsed -> close gate
         debugPrint(
-            'Hysteresis: Voice OFF (RMS: ${rms.toInt()}, threshold: $threshold)',);
+          'Hysteresis: Voice OFF (RMS: ${rms.toInt()}, threshold: $threshold)',
+        );
         _wasVoice = false;
       }
     }
@@ -658,7 +665,7 @@ class AudioService {
   InputDevice? _findHeadsetMicrophone(List<InputDevice> devices) {
     try {
       return devices.firstWhere(
-            (device) {
+        (device) {
           final label = device.label.toLowerCase();
           return !_kInternalMicrophoneKeywords.any(label.contains);
         },
@@ -682,7 +689,8 @@ class AudioService {
       return;
     }
 
-    debugPrint('AudioService: Microphone permission not granted, requesting...');
+    debugPrint(
+        'AudioService: Microphone permission not granted, requesting...');
 
     // Request permission if not granted
     if (status.isDenied) {
@@ -694,7 +702,8 @@ class AudioService {
       debugPrint('AudioService: Waiting for microphone permission...');
 
       // Wait a bit before checking again
-      await Future.delayed(const Duration(milliseconds: _kPermissionCheckIntervalMs));
+      await Future.delayed(
+          const Duration(milliseconds: _kPermissionCheckIntervalMs));
 
       // Check current status
       status = await Permission.microphone.status;
@@ -703,7 +712,8 @@ class AudioService {
       if (status.isDenied) {
         status = await Permission.microphone.request();
       } else if (status.isPermanentlyDenied) {
-        debugPrint('AudioService: Permission permanently denied, directing user to settings');
+        debugPrint(
+            'AudioService: Permission permanently denied, directing user to settings');
         await openAppSettings();
         // Continue waiting even if we can't open settings
       }

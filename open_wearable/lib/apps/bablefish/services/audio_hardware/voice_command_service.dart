@@ -4,16 +4,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
-import 'package:permission_handler/permission_handler.dart';
-import 'package:record/record.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
-
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/model/voice_commands.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 import 'package:open_wearable/apps/bablefish/services/local_storage/user_settings_storage_service.dart';
-
+import 'package:permission_handler/permission_handler.dart';
+import 'package:record/record.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// Service for voice command recognition using KIT Lecture Translator ASR.
 ///
@@ -23,7 +21,6 @@ import 'package:open_wearable/apps/bablefish/services/local_storage/user_setting
 ///
 /// Uses streaming ASR with real-time keyword detection.
 class VoiceCommandService {
-
   // Audio configuration
   static const int _kSampleRate = 16000;
   static const int _kNumChannels = 1;
@@ -97,7 +94,6 @@ class VoiceCommandService {
   late final List<String> _roomCodeKeywords;
 
   bool _isListeningForRoomCode = false;
-
 
   VoiceCommandService({
     required AudioService audioService,
@@ -288,14 +284,11 @@ class VoiceCommandService {
     debugPrint('VoiceCommandService disposed');
   }
 
-
-  //Private methods
-
-
   void _initInBackground() async {
     try {
       await init();
-      debugPrint("VoiceCommandService auto-initialized with microphone permissions");
+      debugPrint(
+          "VoiceCommandService auto-initialized with microphone permissions");
     } catch (e) {
       debugPrint("VoiceCommandService auto-initialization failed: $e");
     }
@@ -346,13 +339,13 @@ class VoiceCommandService {
 
       return await _keywordCompleter!.future;
     } catch (e) {
-        debugPrint('ASR Keyword Error: $e');
-        _active = false;
-        _keywordCompleter?.complete(null);
-        return null;
+      debugPrint('ASR Keyword Error: $e');
+      _active = false;
+      _keywordCompleter?.complete(null);
+      return null;
     } finally {
-        await WakelockPlus.disable();
-        debugPrint('WakeLock disabled after keyword detection');
+      await WakelockPlus.disable();
+      debugPrint('WakeLock disabled after keyword detection');
     }
   }
 
@@ -371,7 +364,6 @@ class VoiceCommandService {
       'lip_prop': {},
     };
 
-
     debugPrint('Starting ASR-only session (en → transcript)');
     debugPrint('Using base URL: $_baseUrl');
     debugPrint('ASR endpoint: $_baseUrl/webapi/get_default_asr');
@@ -384,7 +376,6 @@ class VoiceCommandService {
       },
       body: jsonEncode(jsonEncode(setupData)),
     );
-
 
     if (response.statusCode != 200) {
       throw Exception('ASR Session failed: ${response.statusCode}');
@@ -405,7 +396,8 @@ class VoiceCommandService {
     await _sendControl(_kCommandInformation);
   }
 
-  Future<void> _sendControl(String command, {Map<String, dynamic>? extra}) async {
+  Future<void> _sendControl(String command,
+      {Map<String, dynamic>? extra}) async {
     final data = {'controll': command, ...?extra};
     await http.post(
       Uri.parse('$_baseUrl$_kEndpointAppend/$_sessionId/$_streamId/append'),
@@ -436,7 +428,7 @@ class VoiceCommandService {
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen(
-            (line) {
+        (line) {
           if (line.trim().isEmpty) return;
           _handleSseLine(line);
         },
@@ -494,9 +486,9 @@ class VoiceCommandService {
     debugPrint('Context buffer: $contextText');
 
     final keywordsToCheck =
-    _isListeningForRoomCode ? _roomCodeKeywords : _voiceCommandKeywords;
+        _isListeningForRoomCode ? _roomCodeKeywords : _voiceCommandKeywords;
     final modeDescription =
-    _isListeningForRoomCode ? 'room codes' : 'voice commands';
+        _isListeningForRoomCode ? 'room codes' : 'voice commands';
 
     for (final keyword in keywordsToCheck) {
       if (contextText.contains(keyword)) {
@@ -510,7 +502,6 @@ class VoiceCommandService {
       }
     }
   }
-
 
   Future<void> _startRecording(InputDevice? selectedDevice) async {
     try {
@@ -543,7 +534,6 @@ class VoiceCommandService {
       debugPrint('Recording Error: $e');
     }
   }
-
 
   Future<void> _sendAudioChunk(Uint8List chunk) async {
     double duration = chunk.length / _kAudioDurationDivisor;
@@ -594,7 +584,6 @@ class VoiceCommandService {
     _keywordCompleter?.complete(detectedKeyword);
   }
 
-
   String? _findBestKeywordMatch(String text) {
     final lowerText = text.toLowerCase().trim();
 
@@ -604,13 +593,14 @@ class VoiceCommandService {
     }
 
     final keywordsToCheck =
-    _isListeningForRoomCode ? _roomCodeKeywords : _voiceCommandKeywords;
+        _isListeningForRoomCode ? _roomCodeKeywords : _voiceCommandKeywords;
     final modeDescription =
-    _isListeningForRoomCode ? 'room codes' : 'voice commands';
+        _isListeningForRoomCode ? 'room codes' : 'voice commands';
 
     for (final keyword in keywordsToCheck) {
       if (lowerText.contains(keyword)) {
-        debugPrint('Found $modeDescription keyword in accumulated text: $keyword');
+        debugPrint(
+            'Found $modeDescription keyword in accumulated text: $keyword');
         return keyword;
       }
     }
@@ -634,9 +624,9 @@ class VoiceCommandService {
 
     final withSpaces = name
         .replaceAllMapped(
-      RegExp(r'([A-Z])'),
+          RegExp(r'([A-Z])'),
           (match) => ' ${match.group(1)!.toLowerCase()}',
-    )
+        )
         .trim();
 
     return withSpaces.toLowerCase();
@@ -656,7 +646,8 @@ class VoiceCommandService {
       return;
     }
 
-    debugPrint('VoiceCommandService: Microphone permission not granted, requesting...');
+    debugPrint(
+        'VoiceCommandService: Microphone permission not granted, requesting...');
 
     // Request permission if not granted
     if (status.isDenied) {
@@ -668,7 +659,8 @@ class VoiceCommandService {
       debugPrint('VoiceCommandService: Waiting for microphone permission...');
 
       // Wait a bit before checking again
-      await Future.delayed(const Duration(milliseconds: _kPermissionCheckIntervalMs));
+      await Future.delayed(
+          const Duration(milliseconds: _kPermissionCheckIntervalMs));
 
       // Check current status
       status = await Permission.microphone.status;
@@ -677,7 +669,8 @@ class VoiceCommandService {
       if (status.isDenied) {
         status = await Permission.microphone.request();
       } else if (status.isPermanentlyDenied) {
-        debugPrint('VoiceCommandService: Permission permanently denied, directing user to settings');
+        debugPrint(
+            'VoiceCommandService: Permission permanently denied, directing user to settings');
         await openAppSettings();
         // Continue waiting even if we can't open settings
       }

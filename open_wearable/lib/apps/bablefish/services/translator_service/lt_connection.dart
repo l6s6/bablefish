@@ -26,6 +26,10 @@ import 'sse_handler.dart';
 /// - User A sends audio to their session, listens to User B's session
 /// - User B sends audio to their session, listens to User A's session
 class LTConnection implements SSEHandler {
+  static const int _kDefaultBufferSize = 16384;
+  static const int _kMaxMessages = 100;
+  static const int _kSampleSize = 16000;
+
   final String url;
   final String token;
   final http.Client httpClient;
@@ -59,12 +63,9 @@ class LTConnection implements SSEHandler {
 
   Function(String)? onTextReceived;
   Function(String)? onSessionIdReceived;
-  Function(bool)?
-      onPartnerActivity;
-  Function(Uint8List)?
-      onTtsAudioReceived;
-  Function(Uint8List)?
-      onMicrophoneAudioSent;
+  Function(bool)? onPartnerActivity;
+  Function(Uint8List)? onTtsAudioReceived;
+  Function(Uint8List)? onMicrophoneAudioSent;
 
   String? _connectionId;
 
@@ -78,8 +79,8 @@ class LTConnection implements SSEHandler {
     required this.token,
     http.Client? httpClient,
     this.localhost = false,
-    this.bufferSize = 16384,
-    int maxMessages = 100,
+    this.bufferSize = _kDefaultBufferSize,
+    int maxMessages = _kMaxMessages,
     AudioRecorder? audioRecorder,
     AudioService? audioService,
   })  : httpClient = httpClient ?? http.Client(),
@@ -188,7 +189,7 @@ class LTConnection implements SSEHandler {
 
   /// Start recording and sending audio.
   Future<void> startRecording(InputDevice? microphone) async {
-    if(microphone == null) {
+    if (microphone == null) {
       print("LTConnection: No microphone available, cannot start recording");
       return;
     } else {
@@ -200,7 +201,7 @@ class LTConnection implements SSEHandler {
       final stream = await _audioRecorder.startStream(
         RecordConfig(
           encoder: AudioEncoder.pcm16bits,
-          sampleRate: 16000,
+          sampleRate: _kSampleSize,
           numChannels: 1,
           device: microphone,
         ),
@@ -324,7 +325,6 @@ class LTConnection implements SSEHandler {
     httpClient.close();
   }
 
-
   @override
   void onSSEConnectionOpened() {
     debugPrint("LTConnection: SSE connected to partner session");
@@ -363,7 +363,6 @@ class LTConnection implements SSEHandler {
       final ttsPath = message.getTtsPath();
       if (ttsPath != null) {
         _downloadAndForwardAudio(ttsPath);
-
 
         if (_filterMessageType == 'mt' &&
             message.text != null &&
@@ -434,7 +433,6 @@ class LTConnection implements SSEHandler {
     debugPrint("LTConnection: SSE error: $error");
   }
 
-
   Future<void> _downloadAndForwardAudio(String path) async {
     try {
       String downloadPath = path.replaceFirst('/ltapi/', '/webapi/');
@@ -450,7 +448,7 @@ class LTConnection implements SSEHandler {
         Uint8List bytes = base64Decode(base64Data);
 
         if (bytes.length >= 4 && !_hasWavHeader(bytes)) {
-          bytes = _addWavHeader(bytes, 16000);
+          bytes = _addWavHeader(bytes, _kSampleSize);
         }
 
         // Forward audio data via callback

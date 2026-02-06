@@ -3,6 +3,10 @@ import 'package:open_wearable/apps/bablefish/model/languages.dart';
 
 /// Data model representing a user and their application settings.
 class User {
+  static const String _kDefaultUsername = 'User';
+  static const Languages _kDefaultLanguage = Languages.english;
+  static const int _kDefaultTTSVolume = 80;
+
   final String _userId;
   final String _username;
   final String? _ltToken;
@@ -30,11 +34,13 @@ class User {
   /// Creates a [User] from a JSON map.
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
-      userId: json['userId'] as String? ?? '',
-      username: json['username'] as String? ?? 'User',
-      ltToken: json['ltToken'] as String?, // This is nullable, so no cast needed
-      ttsVolume: json['ttsVolume'] as int? ?? 80,
-      language: Languages.values.byName(json['language'] as String? ?? 'english'),
+      userId: json['userId'] as String? ?? dotenv.env['LT_TOKEN'] ?? '',
+      username: json['username'] as String? ?? _kDefaultUsername,
+      ltToken:
+          json['ltToken'] as String?, // This is nullable, so no cast needed
+      ttsVolume: json['ttsVolume'] as int? ?? _kDefaultTTSVolume,
+      language: Languages.values
+          .byName(json['language'] as String? ?? _kDefaultLanguage.name),
     );
   }
 
@@ -53,8 +59,8 @@ class User {
   static User initial(String newUserId) => User(
         userId: newUserId,
         ltToken: dotenv.env['LT_TOKEN'] ?? '',
-        username: 'User',
-        language: Languages.english,
-        ttsVolume: 80,
+        username: _kDefaultUsername,
+        language: _kDefaultLanguage,
+        ttsVolume: _kDefaultTTSVolume,
       );
 }

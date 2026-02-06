@@ -7,10 +7,12 @@ import 'lt_message.dart';
 /// Automatically removes old messages when [maxSize] is exceeded.
 /// Tracks whether new messages have been added since last check.
 class LTMessageList {
+  static const _kMaxMessages = 100;
+
   final Queue<LTMessage> _msgList = Queue<LTMessage>();
   final int maxSize;
 
-  LTMessageList({this.maxSize = 100});
+  LTMessageList({this.maxSize = _kMaxMessages});
 
   /// Adds a new message to the list.
   ///

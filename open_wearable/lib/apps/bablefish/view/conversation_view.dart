@@ -41,6 +41,7 @@ class _ConversationPageState extends State<ConversationPage>
 
   static const double _kFontSizeTitle = 18.0;
   static const double _kFontSizeBody = 14.0;
+  static const double _kFontSizeSmall = 12.0;
 
   static const double _kBadgeHorizontal = 12.0;
   static const double _kBadgeVertical = 4.0;
@@ -557,7 +558,7 @@ class _ConversationPageState extends State<ConversationPage>
                     conversationViewModel.translationStatus.displayName,
                     style: const TextStyle(
                       color: Colors.green,
-                      fontSize: 12,
+                      fontSize: _kFontSizeSmall,
                     ),
                   ),
                 ],
@@ -593,7 +594,7 @@ class _ConversationPageState extends State<ConversationPage>
                     style: const TextStyle(
                       color: Colors.orange,
                       fontWeight: FontWeight.w500,
-                      fontSize: 12,
+                      fontSize: _kFontSizeSmall,
                     ),
                   ),
                 ],

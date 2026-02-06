@@ -1,7 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart';
-
 import 'package:open_wearable/apps/bablefish/model/button_gestures.dart';
 
 /// Service that encapsulates Earable-specific functionality including
@@ -12,7 +12,6 @@ import 'package:open_wearable/apps/bablefish/model/button_gestures.dart';
 /// - Button event detection (single/double click)
 /// - Sensor data streams
 class EarableService {
-
   // Timing
   static const Duration _kDoubleClickWindow = Duration(milliseconds: 300);
 
@@ -20,15 +19,15 @@ class EarableService {
   static const int _kSingleClickCount = 1;
   static const int _kDoubleClickCount = 2;
 
-
   late final WearableManager _wearableManager;
 
   StreamController<dynamic>? _sensorStream;
 
   // Connection management
   final StreamController<Wearable?> _connectionStateController =
-    StreamController<Wearable?>.broadcast();
-  Stream<Wearable?> get connectionStateStream => _connectionStateController.stream;
+      StreamController<Wearable?>.broadcast();
+  Stream<Wearable?> get connectionStateStream =>
+      _connectionStateController.stream;
 
   Wearable? _connectedWearable;
   Wearable? get connectedWearable => _connectedWearable;
@@ -39,7 +38,7 @@ class EarableService {
   // Button event management
   StreamSubscription<ButtonEvent>? _buttonEventSubscription;
   final StreamController<ButtonGestures> _gestureController =
-  StreamController<ButtonGestures>.broadcast();
+      StreamController<ButtonGestures>.broadcast();
 
   Stream<ButtonGestures> get gestureStream => _gestureController.stream;
 
@@ -47,13 +46,11 @@ class EarableService {
   Timer? _doubleClickTimer;
   int _clickCount = 0;
 
-
   EarableService({WearableManager? wearableManager}) {
     _wearableManager = wearableManager ?? WearableManager();
     _setupConnectionListener();
     _sensorStream = StreamController<dynamic>.broadcast();
   }
-
 
   /// Sets up the connection listener for wearable devices.
   ///
@@ -127,7 +124,8 @@ class EarableService {
     );
 
     await _buttonEventSubscription?.cancel();
-    _buttonEventSubscription = buttonManager.buttonEvents.listen(_handleButtonEvent);
+    _buttonEventSubscription =
+        buttonManager.buttonEvents.listen(_handleButtonEvent);
   }
 
   /// Handles button events and delegates to press handler.
