@@ -240,131 +240,29 @@ class _ConversationPageState extends State<ConversationPage>
               final Languages? partnerLanguage =
                   isHost ? room.guest?.language : room.host.language;
 
+              // Check if we're in landscape mode
+              final isLandscape =
+                  MediaQuery.of(context).orientation == Orientation.landscape;
+
               return Column(
                 children: [
-                  SizedBox(height: _kSpacingMedium),
-                  // Display connection information
-                  Row(
-                    mainAxisSize: MainAxisSize.max,
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      Column(
-                        children: [
-                          Text(
-                            'Partner:',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          SizedBox(height: _kSpacingXSmall),
-                          Text(
-                            partnerUsername,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          // Show partner's language if available
-                          if (partnerLanguage != null)
-                            Text(
-                              '(${partnerLanguage.name})',
-                              style: Theme.of(context).textTheme.bodyLarge,
-                            ),
-                          SizedBox(height: _kSpacingSmall),
-                        ],
-                      ),
-                      Column(
-                        children: [
-                          Text(
-                            'You:',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          SizedBox(height: _kSpacingXSmall),
-                          Text(
-                            user.username,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          // Show own language
-                          Text(
-                            '(${user.language.name})',
-                            style: Theme.of(context).textTheme.bodyLarge,
-                          ),
-                          SizedBox(height: _kSpacingSmall),
-                        ],
-                      ),
-                    ],
-                  ),
-                  // Translation status
-                  if (conversationViewModel.isTranslationActive)
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: _kBadgeHorizontal,
-                        vertical: _kBadgeVertical,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.green
-                            .withValues(alpha: _kColorTransparencyAlpha),
-                        borderRadius: BorderRadius.circular(_kBadgeRadius),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.mic,
-                            size: _kIconSizeSmall,
-                            color: Colors.green,
-                          ),
-                          SizedBox(width: _kSpacingXSmall),
-                          Text(
-                            conversationViewModel.translationStatus.displayName,
-                            style: const TextStyle(color: Colors.green),
-                          ),
-                        ],
-                      ),
+                  // Scrollable header section for landscape mode
+                  if (isLandscape)
+                    _buildLandscapeHeader(
+                      context,
+                      partnerUsername,
+                      partnerLanguage,
+                      user,
+                      conversationViewModel,
+                    )
+                  else
+                    _buildPortraitHeader(
+                      context,
+                      partnerUsername,
+                      partnerLanguage,
+                      user,
+                      conversationViewModel,
                     ),
-
-                  // Partner speaking indicator
-                  Container(
-                    height: _kSpeakingIndicatorHeight,
-                    margin: EdgeInsets.only(top: _kSpacingSmall),
-                    child: conversationViewModel.isPartnerSpeaking
-                        ? Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: _kBadgeHorizontal,
-                              vertical: _kBadgeVertical,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.orange
-                                  .withValues(alpha: _kColorTransparencyAlpha),
-                              borderRadius:
-                                  BorderRadius.circular(_kSpeakingRadius),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(
-                                  width: _kIconSizeSmall,
-                                  height: _kIconSizeSmall,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: _kLoadingIndicatorWidth,
-                                    color: Colors.orange,
-                                  ),
-                                ),
-                                SizedBox(width: _kSpacingSmall),
-                                Text(
-                                  '$partnerUsername is speaking...',
-                                  style: const TextStyle(
-                                    color: Colors.orange,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : null,
-                  ),
-
                   const Divider(),
                   // Transcript display
                   Expanded(
@@ -454,90 +352,341 @@ class _ConversationPageState extends State<ConversationPage>
                             },
                           ),
                   ),
-                  const Text(
-                    'TTS Volume',
-                    style: TextStyle(
-                      fontSize: _kFontSizeTitle,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  // Volume control - more compact in landscape
+                  _buildVolumeControl(
+                    context,
+                    user,
+                    settingsViewModel,
+                    conversationViewModel,
+                    isLandscape,
                   ),
-                  Row(
-                    children: <Widget>[
-                      IconButton(
-                        icon: Icon(
-                          _currentVolume! > 0
-                              ? Icons.volume_up
-                              : Icons.volume_off,
-                          color:
-                              _currentVolume! > 0 ? Colors.blue : Colors.grey,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            if (_currentVolume! > 0) {
-                              // Mute: save current volume and set to 0
-                              _currentVolume = 0;
-                            } else {
-                              // Unmute: restore to saved volume or default 80
-                              _currentVolume = user.ttsVolume.toDouble();
-                              if (_currentVolume == 0) {
-                                _currentVolume = _defaultVolume;
-                              }
-                            }
-                          });
-                          // Update translator service immediately
-                          conversationViewModel.translatorService
-                              .setTTSVolume(_currentVolume!.round());
-                        },
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Slider(
-                              value: _currentVolume!,
-                              min: _kVolumeMin,
-                              max: _kVolumeMax,
-                              divisions: _kVolumeDivisions,
-                              label: _currentVolume!.round().toString(),
-                              onChanged: (double value) {
-                                setState(() {
-                                  _currentVolume = value;
-                                });
-                                // Update the volume in the translator service immediately
-                                conversationViewModel.translatorService
-                                    .setTTSVolume(value.round());
-                              },
-                              onChangeEnd: (double value) async {
-                                // Save to user settings when the user finishes dragging
-                                final newUser = User(
-                                  userId: user.userId,
-                                  username: user.username,
-                                  language: user.language,
-                                  ltToken: user.ltToken,
-                                  ttsVolume: value.round(),
-                                );
-                                await settingsViewModel.updateSettings(newUser);
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        width: _kVolumePercentWidth,
-                        child: Text(
-                          '${_currentVolume!.round()}%',
-                          style: const TextStyle(fontSize: _kFontSizeBody),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: _kBottomSpacing),
                 ],
               );
             },
           ),
         ),
       ),
+    );
+  }
+
+  /// Builds the header for portrait mode with full info.
+  Widget _buildPortraitHeader(
+    BuildContext context,
+    String partnerUsername,
+    Languages? partnerLanguage,
+    User user,
+    ConversationViewModel conversationViewModel,
+  ) {
+    return Column(
+      children: [
+        SizedBox(height: _kSpacingMedium),
+        // Display connection information
+        Row(
+          mainAxisSize: MainAxisSize.max,
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            Column(
+              children: [
+                Text(
+                  'Partner:',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                SizedBox(height: _kSpacingXSmall),
+                Text(
+                  partnerUsername,
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                // Show partner's language if available
+                if (partnerLanguage != null)
+                  Text(
+                    '(${partnerLanguage.name})',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                SizedBox(height: _kSpacingSmall),
+              ],
+            ),
+            Column(
+              children: [
+                Text(
+                  'You:',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                SizedBox(height: _kSpacingXSmall),
+                Text(
+                  user.username,
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                // Show own language
+                Text(
+                  '(${user.language.name})',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                SizedBox(height: _kSpacingSmall),
+              ],
+            ),
+          ],
+        ),
+        // Translation status
+        if (conversationViewModel.isTranslationActive)
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: _kBadgeHorizontal,
+              vertical: _kBadgeVertical,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.green.withValues(alpha: _kColorTransparencyAlpha),
+              borderRadius: BorderRadius.circular(_kBadgeRadius),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.mic,
+                  size: _kIconSizeSmall,
+                  color: Colors.green,
+                ),
+                SizedBox(width: _kSpacingXSmall),
+                Text(
+                  conversationViewModel.translationStatus.displayName,
+                  style: const TextStyle(color: Colors.green),
+                ),
+              ],
+            ),
+          ),
+        // Partner speaking indicator
+        Container(
+          height: _kSpeakingIndicatorHeight,
+          margin: EdgeInsets.only(top: _kSpacingSmall),
+          child: conversationViewModel.isPartnerSpeaking
+              ? Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _kBadgeHorizontal,
+                    vertical: _kBadgeVertical,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.orange
+                        .withValues(alpha: _kColorTransparencyAlpha),
+                    borderRadius: BorderRadius.circular(_kSpeakingRadius),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: _kIconSizeSmall,
+                        height: _kIconSizeSmall,
+                        child: CircularProgressIndicator(
+                          strokeWidth: _kLoadingIndicatorWidth,
+                          color: Colors.orange,
+                        ),
+                      ),
+                      SizedBox(width: _kSpacingSmall),
+                      Text(
+                        '$partnerUsername is speaking...',
+                        style: const TextStyle(
+                          color: Colors.orange,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : null,
+        ),
+      ],
+    );
+  }
+
+  /// Builds the header for landscape mode - compact single row.
+  Widget _buildLandscapeHeader(
+    BuildContext context,
+    String partnerUsername,
+    Languages? partnerLanguage,
+    User user,
+    ConversationViewModel conversationViewModel,
+  ) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Partner info
+          Text(
+            '$partnerUsername (${partnerLanguage?.name ?? ""})',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+          ),
+          SizedBox(width: _kSpacingMedium),
+          Icon(Icons.swap_horiz, size: _kIconSizeSmall),
+          SizedBox(width: _kSpacingMedium),
+          // User info
+          Text(
+            '${user.username} (${user.language.name})',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+          ),
+          SizedBox(width: _kSpacingMedium),
+          // Translation status
+          if (conversationViewModel.isTranslationActive)
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: _kSpacingSmall,
+                vertical: _kSpacingXSmall,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.green.withValues(alpha: _kColorTransparencyAlpha),
+                borderRadius: BorderRadius.circular(_kBadgeRadius),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.mic,
+                    size: _kIconSizeSmall,
+                    color: Colors.green,
+                  ),
+                  SizedBox(width: _kSpacingXSmall),
+                  Text(
+                    conversationViewModel.translationStatus.displayName,
+                    style: const TextStyle(
+                      color: Colors.green,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          SizedBox(width: _kSpacingSmall),
+          // Partner speaking indicator
+          if (conversationViewModel.isPartnerSpeaking)
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: _kSpacingSmall,
+                vertical: _kSpacingXSmall,
+              ),
+              decoration: BoxDecoration(
+                color:
+                    Colors.orange.withValues(alpha: _kColorTransparencyAlpha),
+                borderRadius: BorderRadius.circular(_kSpeakingRadius),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: _kIconSizeSmall,
+                    height: _kIconSizeSmall,
+                    child: CircularProgressIndicator(
+                      strokeWidth: _kLoadingIndicatorWidth,
+                      color: Colors.orange,
+                    ),
+                  ),
+                  SizedBox(width: _kSpacingXSmall),
+                  Text(
+                    '$partnerUsername speaking...',
+                    style: const TextStyle(
+                      color: Colors.orange,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Builds the volume control section.
+  Widget _buildVolumeControl(
+    BuildContext context,
+    User user,
+    SettingsViewModel settingsViewModel,
+    ConversationViewModel conversationViewModel,
+    bool isLandscape,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!isLandscape)
+          const Text(
+            'TTS Volume',
+            style: TextStyle(
+              fontSize: _kFontSizeTitle,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        Row(
+          children: <Widget>[
+            IconButton(
+              icon: Icon(
+                _currentVolume! > 0 ? Icons.volume_up : Icons.volume_off,
+                color: _currentVolume! > 0 ? Colors.blue : Colors.grey,
+              ),
+              onPressed: () {
+                setState(() {
+                  if (_currentVolume! > 0) {
+                    // Mute: save current volume and set to 0
+                    _currentVolume = 0;
+                  } else {
+                    // Unmute: restore to saved volume or default 80
+                    _currentVolume = user.ttsVolume.toDouble();
+                    if (_currentVolume == 0) {
+                      _currentVolume = _defaultVolume;
+                    }
+                  }
+                });
+                // Update translator service immediately
+                conversationViewModel.translatorService
+                    .setTTSVolume(_currentVolume!.round());
+              },
+            ),
+            Expanded(
+              child: Slider(
+                value: _currentVolume!,
+                min: _kVolumeMin,
+                max: _kVolumeMax,
+                divisions: _kVolumeDivisions,
+                label: _currentVolume!.round().toString(),
+                onChanged: (double value) {
+                  setState(() {
+                    _currentVolume = value;
+                  });
+                  // Update the volume in the translator service immediately
+                  conversationViewModel.translatorService
+                      .setTTSVolume(value.round());
+                },
+                onChangeEnd: (double value) async {
+                  // Save to user settings when the user finishes dragging
+                  final newUser = User(
+                    userId: user.userId,
+                    username: user.username,
+                    language: user.language,
+                    ltToken: user.ltToken,
+                    ttsVolume: value.round(),
+                  );
+                  await settingsViewModel.updateSettings(newUser);
+                },
+              ),
+            ),
+            SizedBox(
+              width: _kVolumePercentWidth,
+              child: Text(
+                '${_currentVolume!.round()}%',
+                style: const TextStyle(fontSize: _kFontSizeBody),
+              ),
+            ),
+          ],
+        ),
+        if (!isLandscape) SizedBox(height: _kBottomSpacing),
+      ],
     );
   }
 }
