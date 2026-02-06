@@ -213,6 +213,265 @@ class _RecordingPageState extends State<RecordingPage> {
     );
   }
 
+  /// Builds the audio controls widget (slider and playback buttons).
+  Widget _buildAudioControls({
+    required String currentTimeFormatted,
+    required String durationFormatted,
+    required bool isLandscape,
+  }) {
+    final double buttonScale = isLandscape ? 0.7 : 1.0;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Timeline slider for seeking through the recording
+        Slider(
+          min: _kSliderMin,
+          max: _totalDuration.inSeconds.toDouble() > _kSliderMin
+              ? _totalDuration.inSeconds.toDouble()
+              : _kSliderDefaultMax,
+          label: currentTimeFormatted,
+          value: _currentPosition.inSeconds.toDouble(),
+          onChanged: (value) {
+            _audioPlayer.seek(Duration(seconds: value.round()));
+          },
+        ),
+        // Display current position and total duration
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: _kSliderHorizontalPadding,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                currentTimeFormatted,
+                style: const TextStyle(color: Colors.grey),
+              ),
+              Text(
+                durationFormatted,
+                style: const TextStyle(color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: isLandscape ? _kSmallGap : _kSliderVerticalGap),
+        // Playback control buttons: backward, play/pause, forward
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            // Skip backward 10 seconds button
+            SizedBox(
+              width: _kBackButtonSize * buttonScale,
+              height: _kBackButtonSize * buttonScale,
+              child: FittedBox(
+                child: FloatingActionButton(
+                  heroTag: 'backwards_button',
+                  backgroundColor: Colors.grey[_kButtonBgShade],
+                  foregroundColor: Colors.grey[_kButtonFgShade],
+                  elevation: _kButtonElevation,
+                  onPressed: _seekBackward,
+                  child: const Icon(Icons.replay_10),
+                ),
+              ),
+            ),
+            // Play/Pause button (larger, primary action)
+            SizedBox(
+              width: _kPlayButtonSize * buttonScale,
+              height: _kPlayButtonSize * buttonScale,
+              child: FittedBox(
+                child: FloatingActionButton(
+                  heroTag: 'play_button',
+                  backgroundColor: Colors.grey[_kPlayButtonShade],
+                  foregroundColor: Colors.white,
+                  elevation: _kButtonElevation,
+                  onPressed: () => {
+                    if (_isPlaying)
+                      _audioPlayer.pause()
+                    else
+                      _audioPlayer.play(),
+                  },
+                  child: Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
+                ),
+              ),
+            ),
+            // Skip forward 10 seconds button
+            SizedBox(
+              width: _kForwardButtonSize * buttonScale,
+              height: _kForwardButtonSize * buttonScale,
+              child: FittedBox(
+                child: FloatingActionButton(
+                  heroTag: 'forwards_button',
+                  backgroundColor: Colors.grey[_kButtonBgShade],
+                  foregroundColor: Colors.grey[_kButtonFgShade],
+                  elevation: _kButtonElevation,
+                  onPressed: _seekForward,
+                  child: const Icon(Icons.forward_10),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Builds the transcript section widget.
+  Widget _buildTranscriptSection(Recording currentRecording) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white10,
+        borderRadius: BorderRadius.circular(_kContainerBorderRadius),
+        border: Border.all(color: Colors.grey),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Transcript header
+          Padding(
+            padding: const EdgeInsets.all(_kTranscriptPadding),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.article,
+                  size: _kHeaderIconSize,
+                  color: Colors.grey,
+                ),
+                const SizedBox(width: _kSmallGap),
+                const Text(
+                  'Transcript',
+                  style: TextStyle(
+                    fontSize: _kHeaderTextSize,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(color: Colors.grey),
+
+          // Transcript content
+          Expanded(
+            child: currentRecording.transcript.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(_kSmallGap),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.speaker_notes_off,
+                            size: _kTranscriptEmptyIconSize,
+                            color: Colors.grey[_kEmptyIconShade],
+                          ),
+                          const SizedBox(
+                            height: _kTranscriptEmptyGap,
+                          ),
+                          Text(
+                            'No transcript available',
+                            style: TextStyle(
+                              color: Colors.grey[_kEmptyTextShade],
+                              fontSize: _kTranscriptFontSize,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(_kTranscriptPadding),
+                    child: _buildTranscriptContent(currentRecording),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Builds the portrait layout.
+  Widget _buildPortraitLayout({
+    required Recording currentRecording,
+    required String currentTimeFormatted,
+    required String durationFormatted,
+  }) {
+    return Column(
+      children: <Widget>[
+        // Display recording date and time range
+        Text(
+          "${DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.startTime)} - ${DateFormat("HH:mm").format(currentRecording.endTime)}",
+          style: const TextStyle(color: Colors.grey),
+        ),
+        Text(
+          "Partner: ${currentRecording.partnerName}",
+          style: const TextStyle(color: Colors.grey),
+        ),
+        const SizedBox(height: _kLargeGap),
+
+        // Transcript section
+        Expanded(child: _buildTranscriptSection(currentRecording)),
+
+        const SizedBox(height: _kLargeGap),
+
+        // Audio controls section (only if audio file exists)
+        if (currentRecording.audioFilePath.isNotEmpty)
+          _buildAudioControls(
+            currentTimeFormatted: currentTimeFormatted,
+            durationFormatted: durationFormatted,
+            isLandscape: false,
+          ),
+        const SizedBox(height: _kLargeGap),
+      ],
+    );
+  }
+
+  /// Builds the landscape layout with transcript on left and controls on right.
+  Widget _buildLandscapeLayout({
+    required Recording currentRecording,
+    required String currentTimeFormatted,
+    required String durationFormatted,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Left side: Transcript section
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Display recording date and time range
+              Text(
+                "${DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.startTime)} - ${DateFormat("HH:mm").format(currentRecording.endTime)}",
+                style: const TextStyle(color: Colors.grey),
+              ),
+              Text(
+                "Partner: ${currentRecording.partnerName}",
+                style: const TextStyle(color: Colors.grey),
+              ),
+              const SizedBox(height: _kSmallGap),
+              Expanded(child: _buildTranscriptSection(currentRecording)),
+            ],
+          ),
+        ),
+        const SizedBox(width: _kLargeGap),
+        // Right side: Audio controls
+        if (currentRecording.audioFilePath.isNotEmpty)
+          Expanded(
+            flex: 2,
+            child: Center(
+              child: SingleChildScrollView(
+                child: _buildAudioControls(
+                  currentTimeFormatted: currentTimeFormatted,
+                  durationFormatted: durationFormatted,
+                  isLandscape: true,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Watch for updates to the recording (e.g., title changes, favorite status)
@@ -245,188 +504,26 @@ class _RecordingPageState extends State<RecordingPage> {
           ),
         ],
       ),
-      body: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(_kPagePadding),
-        child: Column(
-          children: <Widget>[
-            // Display recording date and time range
-            Text(
-              "${DateFormat("MMM dd, yyyy HH:mm").format(currentRecording.startTime)} - ${DateFormat("HH:mm").format(currentRecording.endTime)}",
-              style: const TextStyle(color: Colors.grey),
-            ),
-            const SizedBox(height: _kLargeGap),
+      body: OrientationBuilder(
+        builder: (context, orientation) {
+          final bool isLandscape = orientation == Orientation.landscape;
 
-            // Transcript section
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white10,
-                  borderRadius: BorderRadius.circular(_kContainerBorderRadius),
-                  border: Border.all(color: Colors.grey),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Transcript header
-                    Padding(
-                      padding: const EdgeInsets.all(_kTranscriptPadding),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.article,
-                            size: _kHeaderIconSize,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: _kSmallGap),
-                          const Text(
-                            'Transcript',
-                            style: TextStyle(
-                              fontSize: _kHeaderTextSize,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(color: Colors.grey),
-
-                    // Transcript content
-                    Expanded(
-                      child: currentRecording.transcript.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(_kSmallGap),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.speaker_notes_off,
-                                      size: _kTranscriptEmptyIconSize,
-                                      color: Colors.grey[_kEmptyIconShade],
-                                    ),
-                                    const SizedBox(
-                                      height: _kTranscriptEmptyGap,
-                                    ),
-                                    Text(
-                                      'No transcript available',
-                                      style: TextStyle(
-                                        color: Colors.grey[_kEmptyTextShade],
-                                        fontSize: _kTranscriptFontSize,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          : SingleChildScrollView(
-                              padding:
-                                  const EdgeInsets.all(_kTranscriptPadding),
-                              child: _buildTranscriptContent(currentRecording),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: _kLargeGap),
-
-            // Audio controls section (only if audio file exists)
-            if (currentRecording.audioFilePath.isNotEmpty) ...[
-              // Timeline slider for seeking through the recording
-              Slider(
-                min: _kSliderMin,
-                max: _totalDuration.inSeconds.toDouble() > _kSliderMin
-                    ? _totalDuration.inSeconds.toDouble()
-                    : _kSliderDefaultMax,
-                label: currentTimeFormatted,
-                value: _currentPosition.inSeconds.toDouble(),
-                onChanged: (value) {
-                  _audioPlayer.seek(Duration(seconds: value.round()));
-                },
-              ),
-              // Display current position and total duration
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: _kSliderHorizontalPadding,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      currentTimeFormatted,
-                      style: const TextStyle(color: Colors.grey),
-                    ),
-                    Text(
-                      durationFormatted,
-                      style: const TextStyle(color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: _kSliderVerticalGap),
-              // Playback control buttons: backward, play/pause, forward
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // Skip backward 10 seconds button
-                  SizedBox(
-                    width: _kBackButtonSize,
-                    height: _kBackButtonSize,
-                    child: FittedBox(
-                      child: FloatingActionButton(
-                        heroTag: 'backwards_button',
-                        backgroundColor: Colors.grey[_kButtonBgShade],
-                        foregroundColor: Colors.grey[_kButtonFgShade],
-                        elevation: _kButtonElevation,
-                        onPressed: _seekBackward,
-                        child: const Icon(Icons.replay_10),
-                      ),
-                    ),
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(_kPagePadding),
+            child: isLandscape
+                ? _buildLandscapeLayout(
+                    currentRecording: currentRecording,
+                    currentTimeFormatted: currentTimeFormatted,
+                    durationFormatted: durationFormatted,
+                  )
+                : _buildPortraitLayout(
+                    currentRecording: currentRecording,
+                    currentTimeFormatted: currentTimeFormatted,
+                    durationFormatted: durationFormatted,
                   ),
-                  // Play/Pause button (larger, primary action)
-                  SizedBox(
-                    width: _kPlayButtonSize,
-                    height: _kPlayButtonSize,
-                    child: FittedBox(
-                      child: FloatingActionButton(
-                        heroTag: 'play_button',
-                        backgroundColor: Colors.grey[_kPlayButtonShade],
-                        foregroundColor: Colors.white,
-                        elevation: _kButtonElevation,
-                        onPressed: () => {
-                          if (_isPlaying)
-                            _audioPlayer.pause()
-                          else
-                            _audioPlayer.play(),
-                        },
-                        child:
-                            Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
-                      ),
-                    ),
-                  ),
-                  // Skip forward 10 seconds button
-                  SizedBox(
-                    width: _kForwardButtonSize,
-                    height: _kForwardButtonSize,
-                    child: FittedBox(
-                      child: FloatingActionButton(
-                        heroTag: 'forwards_button',
-                        backgroundColor: Colors.grey[_kButtonBgShade],
-                        foregroundColor: Colors.grey[_kButtonFgShade],
-                        elevation: _kButtonElevation,
-                        onPressed: _seekForward,
-                        child: const Icon(Icons.forward_10),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: _kLargeGap),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
