@@ -15,6 +15,7 @@ import 'package:permission_handler/permission_handler.dart';
 /// - Partner speaking status
 /// - Recording of conversations
 class ConversationViewModel extends ChangeNotifier {
+  static const String _kTitlePrefix = 'Conversation with';
   final TranslatorViewModel _translatorViewModel;
   final RecordingViewModel _recordingViewModel;
 
@@ -52,17 +53,17 @@ class ConversationViewModel extends ChangeNotifier {
   void _setupTranslatorCallbacks() {
     _translatorViewModel.onTranscriptUpdated = (text) {
       _transcript.add(text);
-      debugPrint("ConversationViewModel: Transcript updated: $text");
+      debugPrint('ConversationViewModel: Transcript updated: $text');
       notifyListeners();
     };
 
     _translatorViewModel.onStatusChanged = (status) {
-      debugPrint("ConversationViewModel: Status changed: $status");
+      debugPrint('ConversationViewModel: Status changed: $status');
       notifyListeners();
     };
 
     _translatorViewModel.onPartnerSpeakingChanged = (isSpeaking) {
-      debugPrint("ConversationViewModel: Partner speaking: $isSpeaking");
+      debugPrint('ConversationViewModel: Partner speaking: $isSpeaking');
       notifyListeners();
     };
   }
@@ -71,7 +72,7 @@ class ConversationViewModel extends ChangeNotifier {
   void setConnected(bool value) {
     if (_isConnected != value) {
       _isConnected = value;
-      debugPrint("ConversationViewModel: Connected: $value");
+      debugPrint('ConversationViewModel: Connected: $value');
       notifyListeners();
     }
   }
@@ -91,7 +92,7 @@ class ConversationViewModel extends ChangeNotifier {
       if (!status.isGranted) {
         status = await Permission.microphone.request();
         if (!status.isGranted) {
-          debugPrint("ConversationViewModel: Microphone permission denied");
+          debugPrint('ConversationViewModel: Microphone permission denied');
           return null;
         }
       }
@@ -103,7 +104,7 @@ class ConversationViewModel extends ChangeNotifier {
         isHost: isHost,
       );
 
-      debugPrint("ConversationViewModel: Session created: $_mySessionId");
+      debugPrint('ConversationViewModel: Session created: $_mySessionId');
 
       // Notify callback for Firebase update
       onSessionIdCreated?.call(_mySessionId!);
@@ -118,7 +119,7 @@ class ConversationViewModel extends ChangeNotifier {
       notifyListeners();
       return _mySessionId;
     } catch (e) {
-      debugPrint("ConversationViewModel: Error starting conversation: $e");
+      debugPrint('ConversationViewModel: Error starting conversation: $e');
       return null;
     }
   }
@@ -129,19 +130,19 @@ class ConversationViewModel extends ChangeNotifier {
     String? ltToken,
   ) async {
     if (_mySessionId == null) {
-      debugPrint("ConversationViewModel: Cannot listen - no own session");
+      debugPrint('ConversationViewModel: Cannot listen - no own session');
       return;
     }
 
     // Don't listen to own session
     if (partnerSessionId == _mySessionId) {
-      debugPrint("ConversationViewModel: Partner session equals own session!");
+      debugPrint('ConversationViewModel: Partner session equals own session!');
       return;
     }
 
     // Prevent duplicate calls
     if (_isTranslationActive && _translatorViewModel.isTranslating) {
-      debugPrint("ConversationViewModel: Already translating");
+      debugPrint('ConversationViewModel: Already translating');
       return;
     }
 
@@ -151,7 +152,7 @@ class ConversationViewModel extends ChangeNotifier {
       _isTranslationActive = true;
       notifyListeners();
     } catch (e) {
-      debugPrint("ConversationViewModel: Error starting translation: $e");
+      debugPrint('ConversationViewModel: Error starting translation: $e');
     }
   }
 
@@ -164,21 +165,21 @@ class ConversationViewModel extends ChangeNotifier {
       _mySessionId = null;
       notifyListeners();
     } catch (e) {
-      debugPrint("ConversationViewModel: Error stopping conversation: $e");
+      debugPrint('ConversationViewModel: Error stopping conversation: $e');
     }
   }
 
   /// Append text to transcript.
   void appendTranscript(String text) {
     _transcript.add(text);
-    debugPrint("ConversationViewModel: Appended to transcript: $text");
+    debugPrint('ConversationViewModel: Appended to transcript: $text');
     notifyListeners();
   }
 
   /// Clear the transcript.
   void clearTranscript() {
     _transcript.clear();
-    debugPrint("ConversationViewModel: Transcript cleared");
+    debugPrint('ConversationViewModel: Transcript cleared');
     notifyListeners();
   }
 
@@ -206,7 +207,7 @@ class ConversationViewModel extends ChangeNotifier {
 
       final recording = Recording(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        title: "Conversation with $_cachedPartnerName",
+        title: "$_kTitlePrefix $_cachedPartnerName",
         partnerName: _cachedPartnerName!,
         startTime: _startTime!,
         endTime: endTime,
@@ -222,7 +223,7 @@ class ConversationViewModel extends ChangeNotifier {
       _startTime = null;
       _cachedPartnerName = null;
     } catch (e) {
-      debugPrint("ConversationViewModel: Error saving recording: $e");
+      debugPrint('ConversationViewModel: Error saving recording: $e');
       _startTime = null;
       _cachedPartnerName = null;
       _isRecordingSaved = false;

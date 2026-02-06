@@ -65,7 +65,7 @@ class TranslatorViewModel extends ChangeNotifier {
     required bool isHost,
   }) async {
     if (roomData.status != RoomStatus.connected) {
-      throw Exception("Room is not connected yet. Wait for partner to join.");
+      throw Exception('Room is not connected yet. Wait for partner to join.');
     }
 
     _updateStatus(TranslatorStatus.initializing);
@@ -80,29 +80,29 @@ class TranslatorViewModel extends ChangeNotifier {
     final String? ltToken = currentUser.ltToken;
 
     if (ltUrl == null || ltUrl.isEmpty) {
-      throw Exception("LT_URL not configured in .env file");
+      throw Exception('LT_URL not configured in .env file');
     }
 
     if (ltToken == null || ltToken.isEmpty) {
-      throw Exception("LT_TOKEN not configured in .env file");
+      throw Exception('LT_TOKEN not configured in .env file');
     }
 
-    debugPrint("TranslatorViewModel: Loaded credentials from .env");
+    debugPrint('TranslatorViewModel: Loaded credentials from .env');
 
-    debugPrint("TranslatorViewModel: Using LT URL: $ltUrl");
-    debugPrint("TranslatorViewModel: Token available: ${ltToken.isNotEmpty}");
-    debugPrint("TranslatorViewModel: Token length: ${ltToken.length}");
+    debugPrint('TranslatorViewModel: Using LT URL: $ltUrl');
+    debugPrint('TranslatorViewModel: Token available: ${ltToken.isNotEmpty}');
+    debugPrint('TranslatorViewModel: Token length: ${ltToken.length}');
 
     if (ltToken.isEmpty) {
-      throw Exception("LT_TOKEN not configured");
+      throw Exception('LT_TOKEN not configured');
     }
 
-    debugPrint("TranslatorViewModel: Using LT URL: $ltUrl");
-    debugPrint("TranslatorViewModel: Token available: ${ltToken.isNotEmpty}");
-    debugPrint("TranslatorViewModel: Token length: ${ltToken.length}");
+    debugPrint('TranslatorViewModel: Using LT URL: $ltUrl');
+    debugPrint('TranslatorViewModel: Token available: ${ltToken.isNotEmpty}');
+    debugPrint('TranslatorViewModel: Token length: ${ltToken.length}');
 
     if (ltToken.isEmpty) {
-      throw Exception("LT_TOKEN not configured");
+      throw Exception('LT_TOKEN not configured');
     }
 
     _ltConnection = LTConnection(
@@ -131,7 +131,7 @@ class TranslatorViewModel extends ChangeNotifier {
 
     _ltConnection!.onTtsAudioReceived = (audioData) {
       debugPrint(
-        "TranslatorViewModel: TTS audio received (${audioData.length} bytes)",
+          'TranslatorViewModel: TTS audio received (${audioData.length} bytes)',
       );
 
       onTtsAudioReceived?.call(audioData);
@@ -141,7 +141,7 @@ class TranslatorViewModel extends ChangeNotifier {
     _ltConnection!.onSessionIdReceived = (sessionId) {
       _mySessionId = sessionId;
       onSessionIdCreated?.call(sessionId);
-      debugPrint("TranslatorViewModel: My session ID: $sessionId");
+      debugPrint('TranslatorViewModel: My session ID: $sessionId');
     };
 
     _mySessionId = await _ltConnection!.startSession(
@@ -150,7 +150,7 @@ class TranslatorViewModel extends ChangeNotifier {
     );
 
     _updateStatus(TranslatorStatus.sessionCreated);
-    debugPrint("TranslatorViewModel: Session created: $_mySessionId");
+    debugPrint('TranslatorViewModel: Session created: $_mySessionId');
 
     return _mySessionId!;
   }
@@ -164,12 +164,12 @@ class TranslatorViewModel extends ChangeNotifier {
   ) async {
     if (_ltConnection == null) {
       throw Exception(
-        "Translation not initialized. Call initializeTranslation first.",
+          'Translation not initialized. Call initializeTranslation first.',
       );
     }
 
     _partnerSessionId = partnerSessionId;
-    debugPrint("TranslatorViewModel: Partner session ID: $partnerSessionId");
+    debugPrint('TranslatorViewModel: Partner session ID: $partnerSessionId');
 
     String ltUrl = 'https://lt2srv-backup.iar.kit.edu';
 
@@ -179,7 +179,7 @@ class TranslatorViewModel extends ChangeNotifier {
         ltToken ??= dotenv.env['LT_TOKEN'] ?? '';
       }
     } catch (e) {
-      debugPrint("TranslatorViewModel: Error loading .env file: $e");
+      debugPrint('TranslatorViewModel: Error loading .env file: $e');
     }
     _ownSessionListener = LTConnection(
       url: ltUrl,
@@ -202,13 +202,13 @@ class TranslatorViewModel extends ChangeNotifier {
 
     _ownSessionListener!.setMessageFilter('asr');
 
-    debugPrint("TranslatorViewModel: Listening to own session: $_mySessionId");
+    debugPrint('TranslatorViewModel: Listening to own session: $_mySessionId');
     _ownSessionListener!.startListening(_mySessionId!);
 
     _ltConnection!.setMessageFilter('mt');
 
     debugPrint(
-      "TranslatorViewModel: Listening to partner session: $partnerSessionId",
+        'TranslatorViewModel: Listening to partner session: $partnerSessionId',
     );
     _ltConnection!.startListening(partnerSessionId);
     await _ltConnection!.startRecording(_audioService.getCurrentMicrophone());
@@ -217,11 +217,11 @@ class TranslatorViewModel extends ChangeNotifier {
     _updateStatus(TranslatorStatus.translating);
     notifyListeners();
 
-    debugPrint("TranslatorViewModel: Translation started");
+    debugPrint('TranslatorViewModel: Translation started');
   }
 
   Future<void> stopTranslation() async {
-    debugPrint("TranslatorViewModel: Stopping translation...");
+    debugPrint('TranslatorViewModel: Stopping translation...');
 
     _isTranslating = false;
     await _audioService.stopTtsPlayback();
@@ -229,13 +229,13 @@ class TranslatorViewModel extends ChangeNotifier {
     if (_ownSessionListener != null) {
       await _ownSessionListener!.endSession();
       _ownSessionListener = null;
-      debugPrint("TranslatorViewModel: Own session listener closed");
+      debugPrint('TranslatorViewModel: Own session listener closed');
     }
 
     if (_ltConnection != null) {
       await _ltConnection!.endSession();
       _ltConnection = null;
-      debugPrint("TranslatorViewModel: Main LT connection closed");
+      debugPrint('TranslatorViewModel: Main LT connection closed');
     }
 
     _mySessionId = null;
@@ -244,7 +244,7 @@ class TranslatorViewModel extends ChangeNotifier {
     _updateStatus(TranslatorStatus.ended);
     notifyListeners();
 
-    debugPrint("TranslatorViewModel: Translation stopped");
+    debugPrint('TranslatorViewModel: Translation stopped');
   }
 
   void pauseAudio() {
@@ -261,7 +261,7 @@ class TranslatorViewModel extends ChangeNotifier {
 
   void setTTSVolume(int volume) {
     _audioService.setTtsVolumePercent(volume);
-    debugPrint("TranslatorViewModel: TTS volume set to $volume");
+    debugPrint('TranslatorViewModel: TTS volume set to $volume');
     notifyListeners();
   }
 
@@ -287,7 +287,7 @@ class TranslatorViewModel extends ChangeNotifier {
     if (isSpeaking) {
       if (!_isPartnerSpeaking) {
         _isPartnerSpeaking = true;
-        debugPrint("TranslatorViewModel: Partner started speaking");
+        debugPrint('TranslatorViewModel: Partner started speaking');
         onPartnerSpeakingChanged?.call(true);
         notifyListeners();
       }
@@ -295,7 +295,7 @@ class TranslatorViewModel extends ChangeNotifier {
       _partnerSpeakingTimer = Timer(const Duration(milliseconds: 1500), () {
         if (_isPartnerSpeaking) {
           _isPartnerSpeaking = false;
-          debugPrint("TranslatorViewModel: Partner stopped speaking (timeout)");
+          debugPrint('TranslatorViewModel: Partner stopped speaking (timeout)');
           onPartnerSpeakingChanged?.call(false);
           notifyListeners();
         }
@@ -303,7 +303,7 @@ class TranslatorViewModel extends ChangeNotifier {
     } else {
       if (_isPartnerSpeaking) {
         _isPartnerSpeaking = false;
-        debugPrint("TranslatorViewModel: Partner stopped speaking (signal)");
+        debugPrint('TranslatorViewModel: Partner stopped speaking (signal)');
         onPartnerSpeakingChanged?.call(false);
         notifyListeners();
       }
@@ -313,7 +313,7 @@ class TranslatorViewModel extends ChangeNotifier {
   void _updateStatus(TranslatorStatus newStatus) {
     _status = newStatus;
     onStatusChanged?.call(newStatus);
-    debugPrint("TranslatorViewModel: Status: ${newStatus.displayName}");
+    debugPrint('TranslatorViewModel: Status: ${newStatus.displayName}');
   }
 
   @override

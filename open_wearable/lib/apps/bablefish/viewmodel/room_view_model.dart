@@ -17,6 +17,7 @@ import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.d
 ///
 /// Delegates conversation/translation logic to ConversationViewModel.
 class RoomViewModel extends ChangeNotifier {
+  static const String _kDefaultGuest = "Guest";
   final RoomService _roomService;
   final ConversationViewModel _conversationViewModel;
 
@@ -57,7 +58,7 @@ class RoomViewModel extends ChangeNotifier {
         isHost: isHost,
       );
 
-      debugPrint("RoomViewModel: Session ID saved to Firebase: $sessionId");
+      debugPrint('RoomViewModel: Session ID saved to Firebase: $sessionId');
     };
   }
 
@@ -90,7 +91,7 @@ class RoomViewModel extends ChangeNotifier {
       _listenToRoomChanges(code);
       _currentRoom = await _roomService.joinRoom(user, code);
     } catch (e) {
-      debugPrint("RoomViewModel: Room code not found: $roomCode");
+      debugPrint('RoomViewModel: Room code not found: $roomCode');
     }
 
     _isLoading = false;
@@ -179,13 +180,13 @@ class RoomViewModel extends ChangeNotifier {
   /// Initialize conversation when both users have joined.
   Future<void> _initializeConversation(bool isHost) async {
     if (_currentUser == null || _currentRoom == null) {
-      debugPrint("RoomViewModel: Cannot initialize - User or Room is null");
+      debugPrint('RoomViewModel: Cannot initialize - User or Room is null');
       return;
     }
 
     // Determine partner name
     final partnerName = isHost
-        ? (_currentRoom!.guest?.username ?? "Guest")
+        ? (_currentRoom!.guest?.username ?? _kDefaultGuest)
         : _currentRoom!.host.username;
 
     // Start conversation in ConversationViewModel
@@ -210,7 +211,7 @@ class RoomViewModel extends ChangeNotifier {
         isHost ? _currentRoom!.guestSessionId : _currentRoom!.hostSessionId;
 
     if (partnerSessionId != null && partnerSessionId.isNotEmpty) {
-      debugPrint("RoomViewModel: Partner session found: $partnerSessionId");
+      debugPrint('RoomViewModel: Partner session found: $partnerSessionId');
 
       await _conversationViewModel.startListeningToPartner(
         partnerSessionId,
