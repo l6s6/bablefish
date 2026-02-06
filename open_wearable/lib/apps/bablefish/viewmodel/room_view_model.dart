@@ -107,15 +107,16 @@ class RoomViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
+    // Cancel subscription first to prevent duplicate stopConversation calls
+    await _roomSubscription?.cancel();
+    _roomSubscription = null;
+
     await _roomService.leaveRoom(_currentRoom!.roomCode, user);
 
     // Stop conversation and cleanup
     if (_conversationViewModel.isTranslationActive) {
       await _conversationViewModel.stopConversation();
     }
-
-    await _roomSubscription?.cancel();
-    _roomSubscription = null;
 
     _currentRoom = null;
     _currentUser = null;
