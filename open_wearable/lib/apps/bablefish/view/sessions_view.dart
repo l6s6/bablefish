@@ -30,6 +30,10 @@ class _SessionsPageState extends State<SessionsPage> {
   static const double _kPagePadding = 16.0;
   static const double _kButtonSpacing = 30.0;
   static const double _kBottomSpacing = 100.0;
+  static const double _kMediumGap = 24.0;
+
+  static const double _kInfoTabTitleFontSize = 18.0;
+  static const double _kInfoTabBodyFontSize = 14.0;
 
   // Title styling constants
   static const double _kTitleFontSize = 50.0;
@@ -172,6 +176,138 @@ class _SessionsPageState extends State<SessionsPage> {
     }
   }
 
+  /// Shows a comprehensive tutorial dialog explaining app features and usage.
+  void _showTutorialDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.school),
+              const Text('App Tutorial'),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Settings Section
+                _buildTutorialSection(
+                  icon: Icons.settings,
+                  title: 'Settings',
+                  content: [
+                    '• Username: Your display name in conversations',
+                    '• Language: Your preferred conversation language',
+                    '• LT Token: Authentication token for translation service',
+                    '• Audio Volume: TTS (Text-to-Speech) output volume (0-100)',
+                  ],
+                ),
+                const SizedBox(height: _kMediumGap),
+
+                // Voice Commands Section
+                _buildTutorialSection(
+                  icon: Icons.mic,
+                  title: 'Voice Commands',
+                  content: [
+                    '• Single click earable button to activate voice commands',
+                    '• Wait for the activation sound before speaking',
+                    '• Say "Create Room" to start a new conversation',
+                    '• Say "Join Room" to enter an existing room',
+                    '• After "Join Room", wait for second tone and say the room code',
+                  ],
+                ),
+                const SizedBox(height: _kMediumGap),
+
+                // Session Controls Section
+                _buildTutorialSection(
+                  icon: Icons.headset,
+                  title: 'Session Controls',
+                  content: [
+                    '• Double-click earable button to leave current room',
+                    '• Works only when you\'re in an active conversation',
+                    '• Single-click activates voice commands when not in session',
+                  ],
+                ),
+                const SizedBox(height: _kMediumGap),
+
+                // Room Codes Section
+                _buildTutorialSection(
+                  icon: Icons.location_city,
+                  title: 'Room Codes',
+                  content: [
+                    '• European cities: Amsterdam, Berlin, London, Paris, ...',
+                    '• American cities: New York, Toronto, Washington...',
+                    '• Other cities: Cairo, Sydney...',
+                  ],
+                ),
+                const SizedBox(height: _kMediumGap),
+
+                // Quick Start Section
+                _buildTutorialSection(
+                  icon: Icons.play_arrow,
+                  title: 'Quick Start Guide',
+                  content: [
+                    '1. Set up your username and language in settings',
+                    '2. Single-click earable → say "Create Room"',
+                    '3. Share room code with partner',
+                    '4. Partner: Single-click → "Join Room" → say code',
+                    '5. Start conversation with real-time translation!',
+                    '6. Double-click earable to leave when done',
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text(
+                'Got it!',
+                style: TextStyle(color: Colors.black),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Helper method to build consistent tutorial sections.
+  Widget _buildTutorialSection({
+    required IconData icon,
+    required String title,
+    required List<String> content,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: _kInfoTabTitleFontSize),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: _kInfoTabTitleFontSize,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        ...content.map(
+          (item) => Padding(
+            padding: const EdgeInsets.only(left: _kMediumGap),
+            child: Text(
+              item,
+              style: const TextStyle(fontSize: _kInfoTabBodyFontSize),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     bool isLoading = context.watch<RoomViewModel>().isLoading;
@@ -179,6 +315,10 @@ class _SessionsPageState extends State<SessionsPage> {
       appBar: AppBar(
         title: const Text('Bablefish'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.info),
+            onPressed: _showTutorialDialog,
+          ),
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
