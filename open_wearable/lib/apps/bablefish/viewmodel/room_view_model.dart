@@ -135,7 +135,9 @@ class RoomViewModel extends ChangeNotifier {
         _roomService.listenToRoom(roomCode).listen((updatedRoomData) async {
       if (updatedRoomData == null) {
         await _roomService.cancelRoomDisconnect(roomCode);
-        await _conversationViewModel.stopConversation();
+        if (_conversationViewModel.isTranslationActive) {
+          await _conversationViewModel.stopConversation();
+        }
         _currentRoom = null;
         _conversationViewModel.clearTranscript();
         notifyListeners();
@@ -169,7 +171,9 @@ class RoomViewModel extends ChangeNotifier {
       else if (oldStatus == RoomStatus.connected &&
           newStatus == RoomStatus.waiting) {
         _currentRoom = previousRoom;
-        await _conversationViewModel.stopConversation();
+        if (_conversationViewModel.isTranslationActive) {
+          await _conversationViewModel.stopConversation();
+        }
         _conversationViewModel.clearTranscript();
         _currentRoom = updatedRoomData;
       }

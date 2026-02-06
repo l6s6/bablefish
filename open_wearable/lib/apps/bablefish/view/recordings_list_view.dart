@@ -67,7 +67,8 @@ class RecordingsListPage extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (context) => ChangeNotifierProvider<SettingsViewModel>.value(
+                  builder: (context) =>
+                      ChangeNotifierProvider<SettingsViewModel>.value(
                     value: settingsViewModel,
                     child: const SettingsPage(),
                   ),
@@ -148,7 +149,9 @@ class _RecordingTile extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (context) => ChangeNotifierProvider<RecordingViewModel>.value(
+            settings: const RouteSettings(name: 'RecordingPage'),
+            builder: (context) =>
+                ChangeNotifierProvider<RecordingViewModel>.value(
               value: recordingViewModel,
               child: RecordingPage(recording: _recording),
             ),
