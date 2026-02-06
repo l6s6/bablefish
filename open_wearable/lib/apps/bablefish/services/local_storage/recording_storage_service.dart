@@ -10,12 +10,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// This class is responsible for saving and loading recordings.
 /// It uses SharedPreferences to store the recordings in local storage.
 class RecordingStorageService {
-  static const _recordingsKey = 'recordings_key';
+  static const _kRecordingsKey = 'recordings_key';
 
   /// Loads recordings from local storage.
   Future<List<Recording>> loadRecordings() async {
     final prefs = await SharedPreferences.getInstance();
-    final List<String>? recordingsJson = prefs.getStringList(_recordingsKey);
+    final List<String>? recordingsJson = prefs.getStringList(_kRecordingsKey);
 
     // No recordings found which means there are no saved recordings yet
     if (recordingsJson == null) {
@@ -42,7 +42,7 @@ class RecordingStorageService {
     final prefs = await SharedPreferences.getInstance();
     final List<String> recordingsJson =
         recordings.map((rec) => jsonEncode(rec.toJson())).toList();
-    final success = await prefs.setStringList(_recordingsKey, recordingsJson);
+    final success = await prefs.setStringList(_kRecordingsKey, recordingsJson);
     if (!success) {
       debugPrint(
         "RecordingStorageService: Failed to save recordings to SharedPreferences",
