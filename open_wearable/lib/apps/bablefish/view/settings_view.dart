@@ -76,11 +76,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
     // Create new settings object from the UI controls
     final newSettings = User(
-      username: _usernameController.text == ''
+      username: _usernameController.text.trim() == ''
           ? settingsViewModel.user.username
-          : _usernameController.text,
+          : _usernameController.text.trim(),
       language: _selectedLanguage,
-      ltToken: _ltTokenController.text,
+      ltToken: _ltTokenController.text.trim(),
       ttsVolume: _currentVolume.round(),
       userId: settingsViewModel.user.userId,
     );
