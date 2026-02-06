@@ -137,16 +137,18 @@ class _ConversationPageState extends State<ConversationPage>
 
     if (confirmed == true) {
       if (roomViewModel.currentRoom != null) {
-        roomViewModel.leaveRoom(user);
+        await roomViewModel.leaveRoom(user);
       }
 
       // Navigate back to HomePage
-      await Navigator.pushReplacement(
-        context,
-        MaterialPageRoute<void>(
-          builder: (context) => const BablefishApp(),
-        ), // Remove all previous routes
-      );
+      if (mounted) {
+        await Navigator.pushReplacement(
+          context,
+          MaterialPageRoute<void>(
+            builder: (context) => const BablefishApp(),
+          ), // Remove all previous routes
+        );
+      }
     }
   }
 
