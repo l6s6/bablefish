@@ -3,9 +3,6 @@ import 'dart:collection';
 import 'lt_message.dart';
 
 /// Manages a list of LT messages with size limit.
-///
-/// Automatically removes old messages when [maxSize] is exceeded.
-/// Tracks whether new messages have been added since last check.
 class LTMessageList {
   static const _kMaxMessages = 100;
 
@@ -15,7 +12,6 @@ class LTMessageList {
   LTMessageList({this.maxSize = _kMaxMessages});
 
   /// Adds a new message to the list.
-  ///
   /// If the list exceeds [maxSize], the oldest message is removed.
   void add(Map<String, dynamic> messageJson) {
     final message = LTMessage(messageJson);

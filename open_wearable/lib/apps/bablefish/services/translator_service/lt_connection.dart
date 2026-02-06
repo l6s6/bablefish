@@ -14,21 +14,11 @@ import 'sse_client.dart';
 import 'sse_handler.dart';
 
 /// Main class for handling LT (Lecture Translator) connections.
-///
-/// Manages:
-/// - Session creation with the LT server
-/// - Audio recording and sending
-/// - Receiving translations via SSE
-/// - TTS audio download and forwarding
-///
-/// For simultaneous translation between two users:
-/// - Each user creates their own LTConnection
-/// - User A sends audio to their session, listens to User B's session
-/// - User B sends audio to their session, listens to User A's session
 class LTConnection implements SSEHandler {
   static const int _kDefaultBufferSize = 16384;
   static const int _kMaxMessages = 100;
   static const int _kSampleSize = 16000;
+  static const int _kResponseSuccess = 200;
 
   final String url;
   final String token;
@@ -51,8 +41,7 @@ class LTConnection implements SSEHandler {
   bool _paused = false;
   bool _active = false;
 
-  String?
-      _filterMessageType; // 'asr' or 'mt' - filter which messages to process
+  String? _filterMessageType;
 
   DateTime? _lastMTMessageTime;
 
@@ -137,7 +126,7 @@ class LTConnection implements SSEHandler {
       body: jsonEncode(jsonEncode(setupData)),
     );
 
-    if (response.statusCode != 200) {
+    if (response.statusCode != _kResponseSuccess) {
       throw Exception(
         "Session start failed (${response.statusCode}): ${response.reasonPhrase}",
       );
@@ -231,7 +220,6 @@ class LTConnection implements SSEHandler {
   Future<void> _sendAudioChunk(Uint8List chunk) async {
     if (!_keepSending || _sessionId == null || _streamId == null) return;
 
-    // Forward mic audio for conversation recording
     onMicrophoneAudioSent?.call(chunk);
 
     double duration = chunk.length / 32000.0;
@@ -275,7 +263,7 @@ class LTConnection implements SSEHandler {
       body: jsonEncode(jsonEncode(data)),
     );
 
-    if (response.statusCode != 200) {
+    if (response.statusCode != _kResponseSuccess) {
       print(
         "LTConnection: Control '$command' failed: ${response.body}",
       );
@@ -345,7 +333,6 @@ class LTConnection implements SSEHandler {
 
       final connId = _connectionId ?? 'Unknown';
 
-      // Detect partner speaking activity (only for partner session listener with MT filter)
       if (_filterMessageType == 'mt' && message.sender != null) {
         final senderLower = message.sender!.toLowerCase();
 
@@ -396,7 +383,6 @@ class LTConnection implements SSEHandler {
         }
       }
 
-      // Filter messages based on type if filter is set
       if (_filterMessageType != null && message.sender != null) {
         final senderLower = message.sender!.toLowerCase();
 
@@ -451,7 +437,6 @@ class LTConnection implements SSEHandler {
           bytes = _addWavHeader(bytes, _kSampleSize);
         }
 
-        // Forward audio data via callback
         onTtsAudioReceived?.call(bytes);
       }
     } catch (e) {

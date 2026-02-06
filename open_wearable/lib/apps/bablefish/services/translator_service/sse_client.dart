@@ -7,9 +7,6 @@ import 'package:open_wearable/apps/bablefish/services/translator_service/message
 import 'package:open_wearable/apps/bablefish/services/translator_service/sse_handler.dart';
 
 /// Client for handling Server-Sent Events (SSE) connections.
-///
-/// Manages the connection to the LT server's SSE endpoint for receiving
-/// real-time translation events and TTS audio notifications.
 class SSEClient {
   http.Client? _eventSourceSse;
 
