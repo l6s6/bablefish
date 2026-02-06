@@ -80,7 +80,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ? settingsViewModel.user.username
           : _usernameController.text.trim(),
       language: _selectedLanguage,
-      ltToken: _ltTokenController.text,
+      ltToken: _ltTokenController.text.trim(),
       ttsVolume: _currentVolume.round(),
       userId: settingsViewModel.user.userId,
     );
