@@ -49,7 +49,6 @@ class SSEClient {
     }
 
     try {
-      // Cancel old subscription and close old client before creating new one
       await _subscription?.cancel();
       _subscription = null;
       _eventSourceSse?.close();
