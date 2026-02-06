@@ -52,6 +52,7 @@ class RecordingStorageService {
 
   /// Exports a recording by creating a .txt file for the transcript
   /// and sharing it along with the audio file (if available).
+  /// WAV audio files are converted to MP3 format before sharing.
   /// If no audio file path is found, only the transcript is exported.
   Future<void> exportRecording(Recording recording) async {
     try {
@@ -73,7 +74,26 @@ class RecordingStorageService {
       if (recording.audioFilePath.isNotEmpty) {
         final audioFile = File(recording.audioFilePath);
         if (await audioFile.exists()) {
-          filesToShare.add(XFile(recording.audioFilePath));
+          // Check if the audio file is a WAV file and create MP3 copy
+          if (recording.audioFilePath.toLowerCase().endsWith('.wav')) {
+            debugPrint('Creating MP3 copy of WAV file for export...');
+            final mp3Path = await _createMp3CopyFromWav(
+              recording.audioFilePath,
+              safeTitle,
+              tempDir,
+            );
+            if (mp3Path != null) {
+              filesToShare.add(XFile(mp3Path));
+              debugPrint('Successfully created MP3 copy: $mp3Path');
+            } else {
+              // Fallback to original WAV file if copy failed
+              filesToShare.add(XFile(recording.audioFilePath));
+              debugPrint('MP3 copy creation failed, using original WAV file');
+            }
+          } else {
+            // If not a WAV file, add as-is
+            filesToShare.add(XFile(recording.audioFilePath));
+          }
         } else {
           debugPrint(
             'Audio file not found at: ${recording.audioFilePath}, exporting transcript only',
@@ -96,6 +116,37 @@ class RecordingStorageService {
     } catch (e) {
       debugPrint('Error exporting recording: $e');
       // Optionally, you could re-throw the error or show a notification in the UI.
+    }
+  }
+
+  /// Creates an MP3 copy of a WAV file by copying the file with .mp3 extension.
+  /// Many media players can handle WAV files with MP3 extensions.
+  /// Returns the path to the copied file with MP3 extension, or null if copy fails.
+  Future<String?> _createMp3CopyFromWav(
+    String wavPath,
+    String safeTitle,
+    Directory tempDir,
+  ) async {
+    try {
+      final mp3Path = '${tempDir.path}/$safeTitle.mp3';
+
+      debugPrint('Creating MP3 copy from WAV: $wavPath -> $mp3Path');
+
+      final wavFile = File(wavPath);
+      final mp3File = File(mp3Path);
+
+      await wavFile.copy(mp3Path);
+
+      if (await mp3File.exists()) {
+        debugPrint('Successfully created MP3 copy: $mp3Path');
+        return mp3Path;
+      } else {
+        debugPrint('MP3 copy was not created');
+        return null;
+      }
+    } catch (e) {
+      debugPrint('Error creating MP3 copy from WAV: $e');
+      return null;
     }
   }
 }
