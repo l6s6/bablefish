@@ -53,7 +53,16 @@ void showRecordingOptions(BuildContext context, Recording recording) {
               title: const Text('Delete', style: TextStyle(color: Colors.red)),
               onTap: () {
                 Navigator.pop(bottomSheetContext);
-                _showDeleteConfirmationDialog(context, recording, viewModel);
+                if (!recording.isFavourite) {
+                  _showDeleteConfirmationDialog(context, recording, viewModel);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Cannot delete a favourite recording.'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
               },
             ),
           ],
