@@ -386,50 +386,60 @@ class _ConversationPageState extends State<ConversationPage>
           mainAxisSize: MainAxisSize.max,
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            Column(
-              children: [
-                Text(
-                  'Partner:',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                SizedBox(height: _kSpacingXSmall),
-                Text(
-                  partnerUsername,
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                // Show partner's language if available
-                if (partnerLanguage != null)
+            Expanded(
+              child: Column(
+                children: [
                   Text(
-                    '(${partnerLanguage.name})',
+                    'Partner:',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  SizedBox(height: _kSpacingXSmall),
+                  Text(
+                    partnerUsername,
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                  ),
+                  // Show partner's language if available
+                  if (partnerLanguage != null)
+                    Text(
+                      '(${partnerLanguage.name})',
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  SizedBox(height: _kSpacingSmall),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  Text(
+                    'You:',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  SizedBox(height: _kSpacingXSmall),
+                  Text(
+                    user.username,
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                  ),
+                  // Show own language
+                  Text(
+                    '(${user.language.name})',
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                SizedBox(height: _kSpacingSmall),
-              ],
-            ),
-            Column(
-              children: [
-                Text(
-                  'You:',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                SizedBox(height: _kSpacingXSmall),
-                Text(
-                  user.username,
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                // Show own language
-                Text(
-                  '(${user.language.name})',
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                SizedBox(height: _kSpacingSmall),
-              ],
+                  SizedBox(height: _kSpacingSmall),
+                ],
+              ),
             ),
           ],
         ),
@@ -487,11 +497,15 @@ class _ConversationPageState extends State<ConversationPage>
                         ),
                       ),
                       SizedBox(width: _kSpacingSmall),
-                      Text(
-                        '$partnerUsername is speaking...',
-                        style: const TextStyle(
-                          color: Colors.orange,
-                          fontWeight: FontWeight.w500,
+                      Flexible(
+                        child: Text(
+                          '$partnerUsername is speaking...',
+                          style: const TextStyle(
+                            color: Colors.orange,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
                         ),
                       ),
                     ],
@@ -589,12 +603,16 @@ class _ConversationPageState extends State<ConversationPage>
                     ),
                   ),
                   SizedBox(width: _kSpacingXSmall),
-                  Text(
-                    '$partnerUsername speaking...',
-                    style: const TextStyle(
-                      color: Colors.orange,
-                      fontWeight: FontWeight.w500,
-                      fontSize: _kFontSizeSmall,
+                  Flexible(
+                    child: Text(
+                      '$partnerUsername speaking...',
+                      style: const TextStyle(
+                        color: Colors.orange,
+                        fontWeight: FontWeight.w500,
+                        fontSize: _kFontSizeSmall,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                     ),
                   ),
                 ],

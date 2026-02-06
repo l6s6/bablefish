@@ -43,6 +43,7 @@ class _SettingsPageState extends State<SettingsPage> {
   static const int _kFirstCharIndex = 0;
   static const int _kSecondCharIndex = 1;
 
+  static const int _kMaxUsernameLength = 20;
   @override
   void initState() {
     super.initState();
@@ -118,10 +119,13 @@ class _SettingsPageState extends State<SettingsPage> {
             // Username input field
             TextField(
               controller: _usernameController,
+              maxLength: _kMaxUsernameLength,
+              maxLines: 1,
               decoration: const InputDecoration(
                 labelText: 'Username',
                 prefixIcon: Icon(Icons.person_outline),
                 border: OutlineInputBorder(),
+                counterText: '', // Hide character counter to save space
               ),
             ),
             const SizedBox(height: _kLargeGap),
