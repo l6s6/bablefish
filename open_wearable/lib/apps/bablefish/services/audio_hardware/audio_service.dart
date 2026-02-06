@@ -220,7 +220,8 @@ class AudioService {
       _isConversationRecording = true;
 
       debugPrint(
-          'AudioService: Conversation recording started: $_conversationRecordingPath');
+        'AudioService: Conversation recording started: $_conversationRecordingPath',
+      );
       return _conversationRecordingPath;
     } catch (e) {
       debugPrint('AudioService: Failed to start conversation recording: $e');
@@ -431,7 +432,8 @@ class AudioService {
       );
 
       debugPrint(
-          'AudioService: TTS AudioContext configured for headphone output with simultaneous recording');
+        'AudioService: TTS AudioContext configured for headphone output with simultaneous recording',
+      );
     } catch (e) {
       debugPrint('AudioService: Failed to configure AudioContext: $e');
     }
@@ -495,7 +497,8 @@ class AudioService {
         }
 
         await Future.delayed(
-            const Duration(milliseconds: _kTtsPauseMilliseconds));
+          const Duration(milliseconds: _kTtsPauseMilliseconds),
+        );
       } catch (e) {
         debugPrint("AudioService: TTS playback error: $e");
       }
@@ -690,7 +693,8 @@ class AudioService {
     }
 
     debugPrint(
-        'AudioService: Microphone permission not granted, requesting...');
+      'AudioService: Microphone permission not granted, requesting...',
+    );
 
     // Request permission if not granted
     if (status.isDenied) {
@@ -703,7 +707,8 @@ class AudioService {
 
       // Wait a bit before checking again
       await Future.delayed(
-          const Duration(milliseconds: _kPermissionCheckIntervalMs));
+        const Duration(milliseconds: _kPermissionCheckIntervalMs),
+      );
 
       // Check current status
       status = await Permission.microphone.status;
@@ -713,7 +718,8 @@ class AudioService {
         status = await Permission.microphone.request();
       } else if (status.isPermanentlyDenied) {
         debugPrint(
-            'AudioService: Permission permanently denied, directing user to settings');
+          'AudioService: Permission permanently denied, directing user to settings',
+        );
         await openAppSettings();
         // Continue waiting even if we can't open settings
       }

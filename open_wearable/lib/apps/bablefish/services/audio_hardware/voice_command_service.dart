@@ -288,7 +288,8 @@ class VoiceCommandService {
     try {
       await init();
       debugPrint(
-          "VoiceCommandService auto-initialized with microphone permissions");
+        "VoiceCommandService auto-initialized with microphone permissions",
+      );
     } catch (e) {
       debugPrint("VoiceCommandService auto-initialization failed: $e");
     }
@@ -396,8 +397,10 @@ class VoiceCommandService {
     await _sendControl(_kCommandInformation);
   }
 
-  Future<void> _sendControl(String command,
-      {Map<String, dynamic>? extra}) async {
+  Future<void> _sendControl(
+    String command, {
+    Map<String, dynamic>? extra,
+  }) async {
     final data = {'controll': command, ...?extra};
     await http.post(
       Uri.parse('$_baseUrl$_kEndpointAppend/$_sessionId/$_streamId/append'),
@@ -600,7 +603,8 @@ class VoiceCommandService {
     for (final keyword in keywordsToCheck) {
       if (lowerText.contains(keyword)) {
         debugPrint(
-            'Found $modeDescription keyword in accumulated text: $keyword');
+          'Found $modeDescription keyword in accumulated text: $keyword',
+        );
         return keyword;
       }
     }
@@ -647,7 +651,8 @@ class VoiceCommandService {
     }
 
     debugPrint(
-        'VoiceCommandService: Microphone permission not granted, requesting...');
+      'VoiceCommandService: Microphone permission not granted, requesting...',
+    );
 
     // Request permission if not granted
     if (status.isDenied) {
@@ -660,7 +665,8 @@ class VoiceCommandService {
 
       // Wait a bit before checking again
       await Future.delayed(
-          const Duration(milliseconds: _kPermissionCheckIntervalMs));
+        const Duration(milliseconds: _kPermissionCheckIntervalMs),
+      );
 
       // Check current status
       status = await Permission.microphone.status;
@@ -670,7 +676,8 @@ class VoiceCommandService {
         status = await Permission.microphone.request();
       } else if (status.isPermanentlyDenied) {
         debugPrint(
-            'VoiceCommandService: Permission permanently denied, directing user to settings');
+          'VoiceCommandService: Permission permanently denied, directing user to settings',
+        );
         await openAppSettings();
         // Continue waiting even if we can't open settings
       }

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_earable_flutter/open_earable_flutter.dart';
@@ -7,7 +8,8 @@ import 'package:open_wearable/apps/bablefish/services/audio_hardware/earable_ser
 
 /// Test implementations for creating fake wearable objects without external mocking libraries
 class _TestWearableManager implements WearableManager {
-  final StreamController<Wearable> _connectController = StreamController<Wearable>.broadcast();
+  final StreamController<Wearable> _connectController =
+      StreamController<Wearable>.broadcast();
 
   @override
   Stream<Wearable> get connectStream => _connectController.stream;
@@ -16,6 +18,7 @@ class _TestWearableManager implements WearableManager {
     _connectController.add(wearable);
   }
 
+  @override
   void dispose() {
     _connectController.close();
   }
@@ -32,8 +35,8 @@ class _TestWearable implements Wearable {
   final List<VoidCallback> _disconnectListeners = [];
 
   _TestWearable(this._name, {bool hasButtonManager = true})
-    : _hasButtonManager = hasButtonManager,
-      _buttonManager = hasButtonManager ? _TestButtonManager() : null;
+      : _hasButtonManager = hasButtonManager,
+        _buttonManager = hasButtonManager ? _TestButtonManager() : null;
 
   @override
   String get name => _name;
@@ -71,7 +74,8 @@ class _TestWearable implements Wearable {
 }
 
 class _TestButtonManager implements ButtonManager {
-  final StreamController<ButtonEvent> _buttonEventController = StreamController<ButtonEvent>.broadcast();
+  final StreamController<ButtonEvent> _buttonEventController =
+      StreamController<ButtonEvent>.broadcast();
 
   @override
   Stream<ButtonEvent> get buttonEvents => _buttonEventController.stream;
@@ -108,7 +112,8 @@ void main() {
     setUp(() {
       testWearableManager = _TestWearableManager();
       testWearable = _TestWearable('Test Earable');
-      testButtonManager = testWearable.getCapability<ButtonManager>() as _TestButtonManager;
+      testButtonManager =
+          testWearable.getCapability<ButtonManager>() as _TestButtonManager;
       earableService = EarableService(wearableManager: testWearableManager);
     });
 
@@ -138,14 +143,16 @@ void main() {
     });
 
     group('Connection Management', () {
-      test('should handle wearable connection through WearableManager stream', () async {
+      test('should handle wearable connection through WearableManager stream',
+          () async {
         // Arrange
         final List<Wearable?> connectionStates = [];
         earableService.connectionStateStream.listen(connectionStates.add);
 
         // Act
         testWearableManager.simulateConnection(testWearable);
-        await Future.delayed(Duration(milliseconds: 10)); // Allow stream to process
+        await Future.delayed(
+            Duration(milliseconds: 10)); // Allow stream to process
 
         // Assert
         expect(earableService.isConnected, true);
@@ -187,7 +194,8 @@ void main() {
         expect(connectionStates, contains(testWearable));
       });
 
-      test('should return true when connecting to already connected wearable', () async {
+      test('should return true when connecting to already connected wearable',
+          () async {
         // Arrange
         await earableService.connectToWearable(testWearable);
 
@@ -200,7 +208,8 @@ void main() {
         expect(earableService.connectedWearable, testWearable);
       });
 
-      test('should replace existing wearable when connecting to different one', () async {
+      test('should replace existing wearable when connecting to different one',
+          () async {
         // Arrange
         final otherWearable = _TestWearable('Other Earable');
         await earableService.connectToWearable(testWearable);
@@ -217,9 +226,12 @@ void main() {
         expect(connectionStates, contains(otherWearable));
       });
 
-      test('should handle connection to wearable without ButtonManager capability', () async {
+      test(
+          'should handle connection to wearable without ButtonManager capability',
+          () async {
         // Arrange
-        final wearableNoButton = _TestWearable('No Button Wearable', hasButtonManager: false);
+        final wearableNoButton =
+            _TestWearable('No Button Wearable', hasButtonManager: false);
         final List<Wearable?> connectionStates = [];
         earableService.connectionStateStream.listen(connectionStates.add);
 
@@ -234,15 +246,19 @@ void main() {
     });
 
     group('Button Listener', () {
-      test('should not start button listener when no wearable connected', () async {
+      test('should not start button listener when no wearable connected',
+          () async {
         // Act & Assert - should not throw
         await earableService.startButtonListener();
         expect(earableService.isConnected, false);
       });
 
-      test('should not start button listener when wearable lacks ButtonManager capability', () async {
+      test(
+          'should not start button listener when wearable lacks ButtonManager capability',
+          () async {
         // Arrange
-        final wearableNoButton = _TestWearable('No Button Wearable', hasButtonManager: false);
+        final wearableNoButton =
+            _TestWearable('No Button Wearable', hasButtonManager: false);
         await earableService.connectToWearable(wearableNoButton);
 
         // Act - should complete without error
@@ -252,7 +268,8 @@ void main() {
         expect(earableService.isConnected, true);
       });
 
-      test('should start button listener when wearable supports ButtonManager', () async {
+      test('should start button listener when wearable supports ButtonManager',
+          () async {
         // Arrange
         await earableService.connectToWearable(testWearable);
 
@@ -334,7 +351,8 @@ void main() {
         await Future.delayed(Duration(milliseconds: 400));
 
         // Assert
-        expect(gestures.where((g) => g == ButtonGestures.singleClick).length, 2);
+        expect(
+            gestures.where((g) => g == ButtonGestures.singleClick).length, 2);
       });
 
       test('should ignore button events other than pressed', () async {
@@ -372,8 +390,10 @@ void main() {
         await Future.delayed(Duration(milliseconds: 400));
 
         // Assert - Should get one double click and one single click after reset
-        expect(gestures.where((g) => g == ButtonGestures.doubleClick).length, 1);
-        expect(gestures.where((g) => g == ButtonGestures.singleClick).length, 1);
+        expect(
+            gestures.where((g) => g == ButtonGestures.doubleClick).length, 1);
+        expect(
+            gestures.where((g) => g == ButtonGestures.singleClick).length, 1);
       });
 
       test('should handle rapid button presses correctly', () async {
@@ -396,7 +416,8 @@ void main() {
         // Assert - Should handle gracefully without crashing
         expect(gestures, isNotEmpty);
         // Should detect at least one double click from rapid presses
-        expect(gestures.where((g) => g == ButtonGestures.doubleClick).length, greaterThan(0));
+        expect(gestures.where((g) => g == ButtonGestures.doubleClick).length,
+            greaterThan(0));
       });
     });
 
@@ -409,7 +430,8 @@ void main() {
         expect(earableService.gestureStream, isA<Stream<ButtonGestures>>());
       });
 
-      test('should broadcast connection state changes to multiple listeners', () async {
+      test('should broadcast connection state changes to multiple listeners',
+          () async {
         // Arrange
         final List<Wearable?> listener1States = [];
         final List<Wearable?> listener2States = [];
@@ -509,12 +531,15 @@ void main() {
     });
 
     group('Edge Cases and Error Handling', () {
-      test('should handle null wearable gracefully in startButtonListener', () async {
+      test('should handle null wearable gracefully in startButtonListener',
+          () async {
         // Act & Assert
         expect(() => earableService.startButtonListener(), returnsNormally);
       });
 
-      test('should handle wearable connection after failed button listener start', () async {
+      test(
+          'should handle wearable connection after failed button listener start',
+          () async {
         // Arrange - Try to start button listener without wearable
         await earableService.startButtonListener();
 
@@ -555,7 +580,8 @@ void main() {
         expect(connectionStates, isNotEmpty);
       });
 
-      test('should handle button events without active button listener', () async {
+      test('should handle button events without active button listener',
+          () async {
         // Arrange
         await earableService.connectToWearable(testWearable);
         // Don't start button listener
@@ -571,7 +597,8 @@ void main() {
         expect(gestures, isEmpty);
       });
 
-      test('should handle disconnection during button gesture detection', () async {
+      test('should handle disconnection during button gesture detection',
+          () async {
         // Arrange
         await earableService.connectToWearable(testWearable);
         await earableService.startButtonListener();
