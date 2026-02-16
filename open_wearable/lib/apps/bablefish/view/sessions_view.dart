@@ -108,7 +108,6 @@ class _SessionsPageState extends State<SessionsPage> {
     final settingsViewModel = context.read<SettingsViewModel>();
     final user = settingsViewModel.user;
 
-    debugPrint('SessionsPage: Creating room via voice command');
     final success = await roomViewModel.createRoom(user);
 
     if (!mounted) return;

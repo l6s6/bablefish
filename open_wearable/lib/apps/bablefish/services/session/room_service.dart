@@ -86,6 +86,7 @@ class RoomService {
         'guestVolume': null,
         'guestLanguage': null,
         'guestSessionId': null,
+        'guestAllowRecording': null,
       };
 
       await roomRef.onDisconnect().update(disconnectUpdates);
@@ -135,11 +136,13 @@ class RoomService {
               'hostUsername': roomData.guest?.username,
               'hostLanguage': roomData.guest?.language.name,
               'hostVolume': roomData.guest?.ttsVolume,
+              'hostAllowRecording': roomData.guest?.allowRecording,
               'guestUserId': null,
               'guestSessionId': null,
               'guestUsername': null,
               'guestLanguage': null,
               'guestVolume': null,
+              'guestAllowRecording': null,
               'status': RoomStatus.waiting.name,
             };
           } else {
@@ -151,6 +154,7 @@ class RoomService {
               'guestUsername': null,
               'guestLanguage': null,
               'guestVolume': null,
+              'guestAllowRecording': null,
               'status': RoomStatus.waiting.name,
             };
           }
