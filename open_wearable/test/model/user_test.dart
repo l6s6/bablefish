@@ -23,6 +23,7 @@ void main() {
         username: 'TestUser',
         ltToken: 'testToken',
         language: Languages.english,
+        allowRecording: true,
         ttsVolume: 80,
       );
     });
@@ -45,6 +46,7 @@ void main() {
           username: 'GermanUser',
           ltToken: 'testToken',
           language: Languages.german,
+          allowRecording: true,
           ttsVolume: 70,
         );
 
@@ -58,6 +60,7 @@ void main() {
           username: 'QuietUser',
           ltToken: 'testToken',
           language: Languages.french,
+          allowRecording: true,
           ttsVolume: 0,
         );
 
@@ -70,6 +73,7 @@ void main() {
           userId: 'user-loud',
           username: 'LoudUser',
           language: Languages.spanish,
+          allowRecording: true,
           ltToken: 'testToken',
           ttsVolume: 100,
         );
@@ -125,6 +129,7 @@ void main() {
           username: 'Hans',
           ltToken: 'testToken',
           language: Languages.german,
+          allowRecording: true,
           ttsVolume: 75,
         );
 
@@ -201,6 +206,7 @@ void main() {
           username: '',
           ltToken: 'testToken',
           language: Languages.english,
+          allowRecording: true,
           ttsVolume: 80,
         );
 
@@ -214,6 +220,7 @@ void main() {
           username: 'User@123!#\$%',
           ltToken: 'testToken',
           language: Languages.english,
+          allowRecording: true,
           ttsVolume: 80,
         );
 
@@ -227,6 +234,7 @@ void main() {
           username: '日本語ユーザー',
           ltToken: 'testToken',
           language: Languages.japanese,
+          allowRecording: true,
           ttsVolume: 80,
         );
 

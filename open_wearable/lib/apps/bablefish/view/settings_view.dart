@@ -25,14 +25,14 @@ class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _ltTokenController;
   late Languages _selectedLanguage;
   late double _currentVolume;
+  late bool _allowRecording;
 
   // Layout constants
   static const double _kPageHorizontalPadding = 24.0;
   static const double _kPageVerticalPadding = 16.0;
   static const double _kSmallGap = 16.0;
-  static const double _kMediumGap = 24.0;
-  static const double _kLargeGap = 40.0;
-  static const double _kBottomGap = 100.0;
+  static const double _kMediumGap = 20.0;
+  static const double _kLargeGap = 30.0;
 
   // Volume slider constants
   static const double _kVolumeMin = 0.0;
@@ -57,6 +57,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _ltTokenController = TextEditingController(text: user.ltToken);
     _selectedLanguage = user.language;
     _currentVolume = user.ttsVolume.toDouble();
+    _allowRecording = user.allowRecording;
   }
 
   @override
@@ -83,6 +84,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ltToken: _ltTokenController.text.trim(),
       ttsVolume: _currentVolume.round(),
       userId: settingsViewModel.user.userId,
+      allowRecording: _allowRecording,
     );
 
     // Update settings via the ViewModel, which handles persistence
@@ -234,7 +236,32 @@ class _SettingsPageState extends State<SettingsPage> {
                 const Icon(Icons.volume_up),
               ],
             ),
-            const SizedBox(height: _kBottomGap),
+            const SizedBox(height: _kLargeGap),
+
+            // Recording Settings Section
+            Text(
+              'Recording',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: _kSmallGap),
+            // Allow Recording toggle
+            SwitchListTile(
+              title: const Text('Allow Recording'),
+              subtitle: const Text(
+                'Save conversation recordings after each session',
+              ),
+              value: _allowRecording,
+              onChanged: (bool value) {
+                setState(() {
+                  _allowRecording = value;
+                });
+              },
+              secondary: const Icon(Icons.mic),
+            ),
+            const SizedBox(height: _kLargeGap),
             // Save button
             CustomButton(
               isPrimary: true,

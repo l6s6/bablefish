@@ -27,6 +27,7 @@ void main() {
         userId: 'host-123',
         username: 'HostUser',
         ltToken: 'testToken',
+        allowRecording: true,
         language: Languages.english,
         ttsVolume: 80,
       );
@@ -35,6 +36,7 @@ void main() {
         userId: 'guest-456',
         username: 'GuestUser',
         ltToken: 'testToken',
+        allowRecording: true,
         language: Languages.german,
         ttsVolume: 70,
       );

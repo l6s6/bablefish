@@ -31,6 +31,7 @@ void main() {
           username: 'TestUser',
           language: Languages.english,
           ltToken: 'testToken',
+          allowRecording: true,
           ttsVolume: 80,
         );
 
@@ -62,6 +63,7 @@ void main() {
           username: 'NewUser',
           ltToken: 'testToken',
           language: Languages.french,
+          allowRecording: true,
           ttsVolume: 90,
         );
 
@@ -84,6 +86,7 @@ void main() {
             username: 'User1',
             ltToken: 'testToken',
             language: Languages.german,
+            allowRecording: true,
             ttsVolume: 70,
           ),
           const User(
@@ -91,6 +94,7 @@ void main() {
             username: 'User2',
             ltToken: 'testToken',
             language: Languages.spanish,
+            allowRecording: true,
             ttsVolume: 80,
           ),
           const User(
@@ -98,6 +102,7 @@ void main() {
             username: 'User3',
             ltToken: 'testToken',
             language: Languages.japanese,
+            allowRecording: true,
             ttsVolume: 90,
           ),
         ];
@@ -200,6 +205,7 @@ void main() {
           username: 'RoundTripUser',
           ltToken: 'testToken',
           language: Languages.portuguese,
+          allowRecording: true,
           ttsVolume: 65,
         );
 
@@ -219,6 +225,7 @@ void main() {
             username: 'First',
             ltToken: 'testToken',
             language: Languages.english,
+            allowRecording: true,
             ttsVolume: 50,
           ),
           const User(
@@ -226,6 +233,7 @@ void main() {
             username: 'Second',
             ltToken: 'testToken',
             language: Languages.french,
+            allowRecording: true,
             ttsVolume: 75,
           ),
           const User(
@@ -233,6 +241,7 @@ void main() {
             username: 'Third',
             ltToken: 'testToken',
             language: Languages.chinese,
+            allowRecording: true,
             ttsVolume: 100,
           ),
         ];
@@ -308,6 +317,7 @@ void main() {
             username: 'Min',
             ltToken: 'testToken',
             language: Languages.english,
+            allowRecording: true,
             ttsVolume: 0,
           ),
           const User(
@@ -315,6 +325,7 @@ void main() {
             username: 'Max',
             ltToken: 'testToken',
             language: Languages.english,
+            allowRecording: true,
             ttsVolume: 100,
           ),
         ];
@@ -334,6 +345,7 @@ void main() {
           ltToken: 'testToken',
           username: longUsername,
           language: Languages.english,
+          allowRecording: true,
           ttsVolume: 50,
         );
 
@@ -352,6 +364,7 @@ void main() {
           ltToken: 'testToken',
           username: specialUsername,
           language: Languages.english,
+          allowRecording: true,
           ttsVolume: 50,
         );
 

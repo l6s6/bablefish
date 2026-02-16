@@ -12,11 +12,13 @@ class User {
   final String? _ltToken;
   final Languages _language;
   final int _ttsVolume;
+  final bool _allowRecording;
 
   String get userId => _userId;
   String get username => _username;
   String? get ltToken => _ltToken;
   Languages get language => _language;
+  bool get allowRecording => _allowRecording;
   int get ttsVolume => _ttsVolume;
 
   const User({
@@ -25,11 +27,13 @@ class User {
     required String? ltToken,
     required Languages language,
     required int ttsVolume,
+    required bool allowRecording,
   })  : _userId = userId,
         _username = username,
         _ltToken = ltToken,
         _language = language,
-        _ttsVolume = ttsVolume;
+        _ttsVolume = ttsVolume,
+        _allowRecording = allowRecording;
 
   /// Creates a [User] from a JSON map.
   factory User.fromJson(Map<String, dynamic> json) {
@@ -41,6 +45,8 @@ class User {
       ttsVolume: json['ttsVolume'] as int? ?? _kDefaultTTSVolume,
       language: Languages.values
           .byName(json['language'] as String? ?? _kDefaultLanguage.name),
+      // Dont allow recording by default
+      allowRecording: json['allowRecording'] as bool? ?? false,
     );
   }
 
@@ -52,6 +58,7 @@ class User {
       'ltToken': _ltToken,
       'language': _language.name,
       'ttsVolume': _ttsVolume,
+      'allowRecording': _allowRecording,
     };
   }
 
@@ -61,6 +68,7 @@ class User {
         ltToken: dotenv.env['LT_TOKEN'] ?? '',
         username: _kDefaultUsername,
         language: _kDefaultLanguage,
+        allowRecording: false,
         ttsVolume: _kDefaultTTSVolume,
       );
 }

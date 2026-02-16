@@ -34,6 +34,11 @@ class TranslatorViewModel extends ChangeNotifier {
   bool _isPartnerSpeaking = false;
   Timer? _partnerSpeakingTimer;
 
+  // Speaker tracking for message grouping
+  String? _lastSpeaker;
+  DateTime? _lastMessageTime;
+  static const Duration _kMessageGroupingTimeout = Duration(seconds: 3);
+
   Function(TranslatorStatus)? onStatusChanged;
   Function(String)? onOwnAsrReceived;
   Function(String)? onPartnerMtReceived;
@@ -118,20 +123,14 @@ class TranslatorViewModel extends ChangeNotifier {
       debugPrint("TranslatorViewModel: Partner MT received: '$text'");
 
       onPartnerMtReceived?.call(text);
-
-      final displayText = "Partner: $text";
-      if (_transcript.isEmpty || _transcript.last != displayText) {
-        _transcript.add(displayText);
-        onTranscriptUpdated?.call(displayText);
-        notifyListeners();
-      }
+      _addToTranscript('Partner', text);
     };
 
     _ltConnection!.onPartnerActivity = _handlePartnerSpeaking;
 
     _ltConnection!.onTtsAudioReceived = (audioData) {
       debugPrint(
-          'TranslatorViewModel: TTS audio received (${audioData.length} bytes)',
+        'TranslatorViewModel: TTS audio received (${audioData.length} bytes)',
       );
 
       onTtsAudioReceived?.call(audioData);
@@ -164,7 +163,7 @@ class TranslatorViewModel extends ChangeNotifier {
   ) async {
     if (_ltConnection == null) {
       throw Exception(
-          'Translation not initialized. Call initializeTranslation first.',
+        'Translation not initialized. Call initializeTranslation first.',
       );
     }
 
@@ -191,13 +190,7 @@ class TranslatorViewModel extends ChangeNotifier {
       debugPrint("TranslatorViewModel: Own ASR received: '$text'");
 
       onOwnAsrReceived?.call(text);
-
-      final displayText = "You: $text";
-      if (_transcript.isEmpty || _transcript.last != displayText) {
-        _transcript.add(displayText);
-        onTranscriptUpdated?.call(displayText);
-        notifyListeners();
-      }
+      _addToTranscript('You', text);
     };
 
     _ownSessionListener!.setMessageFilter('asr');
@@ -208,7 +201,7 @@ class TranslatorViewModel extends ChangeNotifier {
     _ltConnection!.setMessageFilter('mt');
 
     debugPrint(
-        'TranslatorViewModel: Listening to partner session: $partnerSessionId',
+      'TranslatorViewModel: Listening to partner session: $partnerSessionId',
     );
     _ltConnection!.startListening(partnerSessionId);
     await _ltConnection!.startRecording(_audioService.getCurrentMicrophone());
@@ -267,6 +260,56 @@ class TranslatorViewModel extends ChangeNotifier {
 
   void clearTranscript() {
     _transcript.clear();
+    _lastSpeaker = null;
+    _lastMessageTime = null;
+    notifyListeners();
+  }
+
+  /// Adds a message to the transcript with intelligent grouping.
+  /// Messages from the same speaker within the timeout window are joined.
+  /// If both speakers talk simultaneously, separate entries are created.
+  void _addToTranscript(String speaker, String text) {
+    final now = DateTime.now();
+    final trimmedText = text.trim();
+
+    if (trimmedText.isEmpty) return;
+
+    // Check if we should append to the last message or create a new one
+    final bool shouldAppend = _lastSpeaker == speaker &&
+        _lastMessageTime != null &&
+        now.difference(_lastMessageTime!) < _kMessageGroupingTimeout;
+
+    if (shouldAppend && _transcript.isNotEmpty) {
+      // Append to the last message
+      final lastEntry = _transcript.last;
+      final prefix = '$speaker: ';
+
+      if (lastEntry.startsWith(prefix)) {
+        // Remove the old entry and add the combined one
+        final existingText = lastEntry.substring(prefix.length);
+        _transcript.removeLast();
+        final combinedText = '$prefix$existingText $trimmedText';
+        _transcript.add(combinedText);
+
+        debugPrint('TranslatorViewModel: Appended to $speaker message');
+        onTranscriptUpdated?.call(combinedText);
+      } else {
+        // Fallback: add as new entry
+        final displayText = '$prefix$trimmedText';
+        _transcript.add(displayText);
+        onTranscriptUpdated?.call(displayText);
+      }
+    } else {
+      // Create a new entry
+      final displayText = '$speaker: $trimmedText';
+      _transcript.add(displayText);
+
+      debugPrint('TranslatorViewModel: New message from $speaker');
+      onTranscriptUpdated?.call(displayText);
+    }
+
+    _lastSpeaker = speaker;
+    _lastMessageTime = now;
     notifyListeners();
   }
 

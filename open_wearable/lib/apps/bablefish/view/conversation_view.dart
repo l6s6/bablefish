@@ -691,6 +691,7 @@ class _ConversationPageState extends State<ConversationPage>
                     username: user.username,
                     language: user.language,
                     ltToken: user.ltToken,
+                    allowRecording: user.allowRecording,
                     ttsVolume: value.round(),
                   );
                   await settingsViewModel.updateSettings(newUser);

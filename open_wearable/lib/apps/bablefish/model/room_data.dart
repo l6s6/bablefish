@@ -61,6 +61,7 @@ class RoomData {
         userId: json['hostUserId'],
         username: json['hostUsername'],
         ltToken: json['hostLtToken'],
+        allowRecording: json['hostAllowRecording'] ?? false,
         language: parseEnum(
           Languages.values,
           json['hostLanguage'],
@@ -74,6 +75,7 @@ class RoomData {
               userId: json['guestUserId'],
               username: json['guestUsername'] ?? '',
               ltToken: json['guestLtToken'],
+              allowRecording: json['guestAllowRecording'] ?? false,
               language: parseEnum(
                 Languages.values,
                 json['guestLanguage'],
