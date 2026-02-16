@@ -1,6 +1,4 @@
-/// External class representing a Server-Sent Event message.
-///
-/// Contains the data payload and optional event type and id.
+///Represents a Server-Sent Event message.
 class MessageEvent {
   final String data;
   final String? event;
