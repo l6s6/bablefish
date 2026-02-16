@@ -19,7 +19,6 @@ class ConversationViewModel extends ChangeNotifier {
   final TranslatorViewModel _translatorViewModel;
   final RecordingViewModel _recordingViewModel;
 
-  final List<String> _transcript = [];
   bool _isConnected = false;
 
   String? _mySessionId;
@@ -41,8 +40,8 @@ class ConversationViewModel extends ChangeNotifier {
     _setupTranslatorCallbacks();
   }
 
-  // Getters for View
-  List<String> get transcript => List.unmodifiable(_transcript);
+  // Getters for View - use TranslatorViewModel's transcript directly
+  List<String> get transcript => _translatorViewModel.transcript;
   bool get isConnected => _isConnected;
   bool get isPartnerSpeaking => _translatorViewModel.isPartnerSpeaking;
   bool get isTranslationActive => _isTranslationActive;
@@ -54,7 +53,7 @@ class ConversationViewModel extends ChangeNotifier {
   /// Setup callbacks for the TranslatorViewModel
   void _setupTranslatorCallbacks() {
     _translatorViewModel.onTranscriptUpdated = (text) {
-      _transcript.add(text);
+      // Just notify listeners - transcript is managed by TranslatorViewModel
       debugPrint('ConversationViewModel: Transcript updated: $text');
       notifyListeners();
     };
@@ -173,23 +172,24 @@ class ConversationViewModel extends ChangeNotifier {
     }
   }
 
-  /// Append text to transcript.
+  /// Append text to transcript - delegates to TranslatorViewModel.
   void appendTranscript(String text) {
-    _transcript.add(text);
-    debugPrint('ConversationViewModel: Appended to transcript: $text');
+    // This method is kept for compatibility but the actual grouping
+    // is handled by TranslatorViewModel via onTextReceived callbacks
+    debugPrint('ConversationViewModel: appendTranscript called: $text');
     notifyListeners();
   }
 
   /// Clear the transcript.
   void clearTranscript() {
-    _transcript.clear();
+    _translatorViewModel.clearTranscript();
     debugPrint('ConversationViewModel: Transcript cleared');
     notifyListeners();
   }
 
   /// Get the full transcript as a single string.
   String getFullTranscript() {
-    return _transcript.join('\n');
+    return _translatorViewModel.transcript.join('\n');
   }
 
   /// Start conversation recording.
@@ -207,7 +207,7 @@ class ConversationViewModel extends ChangeNotifier {
     try {
       final endTime = DateTime.now();
       final audioPath = await _translatorViewModel.stopConversationRecording();
-      final String transcriptText = _transcript.join('\n');
+      final String transcriptText = getFullTranscript();
 
       final recording = Recording(
         id: DateTime.now().millisecondsSinceEpoch.toString(),

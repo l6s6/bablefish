@@ -266,46 +266,75 @@ class TranslatorViewModel extends ChangeNotifier {
   }
 
   /// Adds a message to the transcript with intelligent grouping.
-  /// Messages from the same speaker within the timeout window are joined.
-  /// If both speakers talk simultaneously, separate entries are created.
+  ///
+  /// Grouping rules:
+  /// - Messages from the same speaker are always combined into one entry
+  /// - A new entry is only created when the speaker changes
+  /// - After a long pause (timeout), a new entry is created even for the same speaker
+  /// - If the new text is a superset of the existing text, we replace it instead of appending
   void _addToTranscript(String speaker, String text) {
     final now = DateTime.now();
     final trimmedText = text.trim();
 
     if (trimmedText.isEmpty) return;
 
-    // Check if we should append to the last message or create a new one
-    final bool shouldAppend = _lastSpeaker == speaker &&
-        _lastMessageTime != null &&
-        now.difference(_lastMessageTime!) < _kMessageGroupingTimeout;
+    // Determine if we should start a new message or append
+    final bool isNewSpeaker = _lastSpeaker != speaker;
+    final bool isLongPause = _lastMessageTime != null &&
+        now.difference(_lastMessageTime!) > _kMessageGroupingTimeout;
 
-    if (shouldAppend && _transcript.isNotEmpty) {
-      // Append to the last message
+    // Create new entry if: different speaker OR long pause since last message
+    final bool shouldCreateNewEntry =
+        isNewSpeaker || isLongPause || _transcript.isEmpty;
+
+    if (shouldCreateNewEntry) {
+      // Create a new entry
+      final displayText = '$speaker: $trimmedText';
+      _transcript.add(displayText);
+      debugPrint('TranslatorViewModel: New message from $speaker');
+      onTranscriptUpdated?.call(displayText);
+    } else {
+      // Update the last message from the same speaker
       final lastEntry = _transcript.last;
       final prefix = '$speaker: ';
 
       if (lastEntry.startsWith(prefix)) {
-        // Remove the old entry and add the combined one
-        final existingText = lastEntry.substring(prefix.length);
+        final existingText = lastEntry.substring(prefix.length).trim();
         _transcript.removeLast();
-        final combinedText = '$prefix$existingText $trimmedText';
-        _transcript.add(combinedText);
 
-        debugPrint('TranslatorViewModel: Appended to $speaker message');
+        // Check if new text already contains existing text (ASR progressive update)
+        // or if existing text contains new text (duplicate/subset)
+        String combinedText;
+        if (trimmedText.startsWith(existingText)) {
+          // New text is an extension - use it directly
+          combinedText = '$prefix$trimmedText';
+          debugPrint('TranslatorViewModel: Replaced with extended text');
+        } else if (existingText.startsWith(trimmedText)) {
+          // Existing text already contains this - keep existing
+          combinedText = '$prefix$existingText';
+          debugPrint('TranslatorViewModel: Kept existing (superset)');
+        } else if (existingText.contains(trimmedText) ||
+            trimmedText.contains(existingText)) {
+          // One contains the other - use the longer one
+          final longerText = existingText.length > trimmedText.length
+              ? existingText
+              : trimmedText;
+          combinedText = '$prefix$longerText';
+          debugPrint('TranslatorViewModel: Using longer text');
+        } else {
+          // Truly new text - append with space
+          combinedText = '$prefix$existingText $trimmedText';
+          debugPrint('TranslatorViewModel: Appended new segment');
+        }
+
+        _transcript.add(combinedText);
         onTranscriptUpdated?.call(combinedText);
       } else {
-        // Fallback: add as new entry
+        // Fallback: create new entry
         final displayText = '$prefix$trimmedText';
         _transcript.add(displayText);
         onTranscriptUpdated?.call(displayText);
       }
-    } else {
-      // Create a new entry
-      final displayText = '$speaker: $trimmedText';
-      _transcript.add(displayText);
-
-      debugPrint('TranslatorViewModel: New message from $speaker');
-      onTranscriptUpdated?.call(displayText);
     }
 
     _lastSpeaker = speaker;
