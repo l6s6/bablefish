@@ -24,6 +24,7 @@ class ConversationViewModel extends ChangeNotifier {
 
   String? _mySessionId;
   bool _isTranslationActive = false;
+  bool _hasTranslationError = false;
 
   DateTime? _startTime;
   String? _cachedPartnerName;
@@ -45,6 +46,7 @@ class ConversationViewModel extends ChangeNotifier {
   bool get isConnected => _isConnected;
   bool get isPartnerSpeaking => _translatorViewModel.isPartnerSpeaking;
   bool get isTranslationActive => _isTranslationActive;
+  bool get hasTranslationError => _hasTranslationError;
   TranslatorStatus get translationStatus => _translatorViewModel.status;
   String? get mySessionId => _mySessionId;
   TranslatorViewModel get translatorService => _translatorViewModel;
@@ -119,6 +121,7 @@ class ConversationViewModel extends ChangeNotifier {
       notifyListeners();
       return _mySessionId;
     } catch (e) {
+      _hasTranslationError = true;
       debugPrint('ConversationViewModel: Error starting conversation: $e');
       return null;
     }
@@ -152,6 +155,7 @@ class ConversationViewModel extends ChangeNotifier {
       _isTranslationActive = true;
       notifyListeners();
     } catch (e) {
+      _hasTranslationError = true;
       debugPrint('ConversationViewModel: Error starting translation: $e');
     }
   }

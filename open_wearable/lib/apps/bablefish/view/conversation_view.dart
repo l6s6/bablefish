@@ -173,6 +173,13 @@ class _ConversationPageState extends State<ConversationPage>
     final user = settingsViewModel.user;
     final room = roomViewModel.currentRoom;
 
+    debugPrint(
+      "-------------------------------Error: ${conversationViewModel.hasTranslationError} ",
+    );
+    debugPrint(
+      "-------------------------------Active: ${conversationViewModel.isTranslationActive}",
+    );
+
     // Initialize volume from user settings if not set
     _currentVolume ??= user.ttsVolume.toDouble();
 
@@ -446,7 +453,33 @@ class _ConversationPageState extends State<ConversationPage>
           ],
         ),
         // Translation status
-        if (conversationViewModel.isTranslationActive)
+        if (conversationViewModel.hasTranslationError)
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: _kBadgeHorizontal,
+              vertical: _kBadgeVertical,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.red.withValues(alpha: _kColorTransparencyAlpha),
+              borderRadius: BorderRadius.circular(_kBadgeRadius),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: _kIconSizeSmall,
+                  color: Colors.red,
+                ),
+                SizedBox(width: _kSpacingXSmall),
+                Text(
+                  'Translation failed',
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ],
+            ),
+          )
+        else if (conversationViewModel.isTranslationActive)
           Container(
             padding: EdgeInsets.symmetric(
               horizontal: _kBadgeHorizontal,
@@ -550,8 +583,37 @@ class _ConversationPageState extends State<ConversationPage>
                 ),
           ),
           SizedBox(width: _kSpacingMedium),
-          // Translation status
-          if (conversationViewModel.isTranslationActive)
+          // Translation status - Error or Active
+          if (conversationViewModel.hasTranslationError)
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: _kSpacingSmall,
+                vertical: _kSpacingXSmall,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.red.withValues(alpha: _kColorTransparencyAlpha),
+                borderRadius: BorderRadius.circular(_kBadgeRadius),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: _kIconSizeSmall,
+                    color: Colors.red,
+                  ),
+                  SizedBox(width: _kSpacingXSmall),
+                  Text(
+                    'Translation failed',
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: _kFontSizeSmall,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (conversationViewModel.isTranslationActive)
             Container(
               padding: EdgeInsets.symmetric(
                 horizontal: _kSpacingSmall,
