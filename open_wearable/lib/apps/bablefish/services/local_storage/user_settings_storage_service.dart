@@ -9,17 +9,22 @@ import 'package:uuid/uuid.dart';
 class UserSettingsStorageService {
   static const _userSettingsKey = 'user_settings';
   final _uuid = Uuid();
+  final Future<SharedPreferences> Function() _prefsFactory;
+
+  UserSettingsStorageService({
+    Future<SharedPreferences> Function()? prefsFactory,
+  }) : _prefsFactory = prefsFactory ?? SharedPreferences.getInstance;
 
   /// Save user settings to local storage in JSON format.
   Future<void> saveSettings(User user) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _prefsFactory();
     final userJson = json.encode(user.toJson());
     await prefs.setString(_userSettingsKey, userJson);
   }
 
   /// Load user settings from local storage or create a new one if no settings are found.
   Future<User> loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _prefsFactory();
     final userJson = prefs.getString(_userSettingsKey);
 
     if (userJson == null) {

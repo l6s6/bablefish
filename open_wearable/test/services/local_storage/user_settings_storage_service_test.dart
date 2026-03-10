@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
@@ -14,14 +15,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - Creating new user settings when none exist
 /// - Error handling for JSON serialization/deserialization
 /// - UUID generation for new users
-void main() {
+void main() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('UserSettingsStorageService', () {
     late UserSettingsStorageService service;
 
-    setUp(() {
+    setUp(() async {
       service = UserSettingsStorageService();
-      // Initialize with empty values for each test
       SharedPreferences.setMockInitialValues({});
+      await dotenv.load(fileName: 'lib/apps/bablefish/assets/.env');
     });
 
     group('saveSettings', () {
@@ -142,9 +145,7 @@ void main() {
       });
 
       test('should handle all supported languages correctly', () async {
-        // Test loading for each supported language
         for (final language in Languages.values) {
-          // Arrange
           SharedPreferences.setMockInitialValues({
             'user_settings': json.encode({
               'userId': 'test-${language.name}',
@@ -154,10 +155,8 @@ void main() {
             }),
           });
 
-          // Act
           final loadedUser = await service.loadSettings();
 
-          // Assert
           expect(loadedUser.language, language);
           expect(loadedUser.userId, 'test-${language.name}');
         }
@@ -244,6 +243,13 @@ void main() {
           () => service.loadSettings(),
           throwsA(isA<FormatException>()),
         );
+      });
+
+      test('should handle null user settings', () async {
+        SharedPreferences.setMockInitialValues({});
+        final loadedUser = await service.loadSettings();
+
+        expect(loadedUser.userId, isNotEmpty);
       });
 
       test('should handle invalid language in JSON', () async {
