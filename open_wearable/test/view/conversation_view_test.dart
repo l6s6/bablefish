@@ -1,0 +1,349 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
+import 'package:open_wearable/apps/bablefish/model/languages.dart';
+import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
+import 'package:open_wearable/apps/bablefish/model/room_data.dart';
+import 'package:open_wearable/apps/bablefish/model/room_status.dart';
+import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
+import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
+
+import '../test_helper.dart';
+import '../test_helper.mocks.dart';
+
+void main() {
+  group('ConversationPage', () {
+    late MockRoomViewModel mockRoomViewModel;
+    late MockSettingsViewModel mockSettingsViewModel;
+    late MockConversationViewModel mockConversationViewModel;
+    late MockGestureViewModel mockGestureViewModel;
+    late MockVoiceCommandViewModel mockVoiceCommandViewModel;
+
+    setUp(() {
+      mockRoomViewModel = MockRoomViewModel();
+      mockSettingsViewModel = MockSettingsViewModel();
+      mockConversationViewModel = MockConversationViewModel();
+      mockGestureViewModel = MockGestureViewModel();
+      mockVoiceCommandViewModel = MockVoiceCommandViewModel();
+
+      // Default stubs
+      when(mockSettingsViewModel.user).thenReturn(mockUser);
+      when(mockConversationViewModel.transcript).thenReturn([]);
+      when(mockConversationViewModel.hasTranslationError).thenReturn(false);
+      when(mockConversationViewModel.isTranslationActive).thenReturn(false);
+      when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
+      when(mockConversationViewModel.translationStatus)
+          .thenReturn(TranslatorStatus.ready);
+    });
+
+    Widget buildConversationPage() => buildWithProviders(
+          const ConversationPage(),
+          roomViewModel: mockRoomViewModel,
+          settingsViewModel: mockSettingsViewModel,
+          conversationViewModel: mockConversationViewModel,
+          gestureViewModel: mockGestureViewModel,
+          voiceCommandViewModel: mockVoiceCommandViewModel,
+        );
+
+    /// Forces portrait layout in the test environment.
+    void setPortraitSize(WidgetTester tester) {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+    }
+
+    /// Resets the test surface size after each test.
+    tearDown(() {});
+
+    RoomData buildActiveRoom({
+      RoomStatus status = RoomStatus.connected,
+    }) =>
+        RoomData(
+          roomCode: RoomCodes.berlin,
+          status: status,
+          host: mockUser,
+          guest: mockGuest,
+        );
+
+    group('AppBar', () {
+      testWidgets('shows Conversation title', (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(null);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Conversation'), findsOneWidget);
+      });
+
+      testWidgets('shows leave room (call_end) button',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(null);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byIcon(Icons.call_end), findsOneWidget);
+      });
+    });
+
+    group('Loading state (room == null)', () {
+      testWidgets('shows loading indicator and syncing text',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(null);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.text('Syncing room status...'), findsOneWidget);
+      });
+    });
+
+    group('Active room — empty transcript', () {
+      testWidgets('shows empty transcript placeholder',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Start speaking...'), findsOneWidget);
+        expect(find.text('Your conversation will appear here'), findsOneWidget);
+        expect(find.byIcon(Icons.mic_none), findsOneWidget);
+      });
+    });
+
+    group('Active room — transcript messages', () {
+      testWidgets('shows own ASR message with mic icon',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.transcript)
+            .thenReturn(['You: Hello world']);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('You: Hello world'), findsOneWidget);
+        expect(find.byIcon(Icons.mic), findsWidgets);
+      });
+
+      testWidgets('shows partner MT message with translate icon',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.transcript)
+            .thenReturn(['Partner: Hallo Welt']);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // "Partner:" is replaced with actual partner username in the view
+        expect(find.textContaining('Hallo Welt'), findsOneWidget);
+        expect(find.byIcon(Icons.translate), findsOneWidget);
+      });
+
+      testWidgets('shows multiple transcript entries',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.transcript)
+            .thenReturn(['You: Hi', 'Partner: Hallo', 'You: How are you?']);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('You: Hi'), findsOneWidget);
+        expect(find.text('You: How are you?'), findsOneWidget);
+        expect(find.textContaining('Hallo'), findsOneWidget);
+      });
+    });
+
+    group('Header info', () {
+      testWidgets('shows partner and user labels', (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Partner:'), findsOneWidget);
+        expect(find.text('You:'), findsOneWidget);
+      });
+
+      testWidgets('shows user username', (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('TestUser'), findsOneWidget);
+      });
+
+      testWidgets('shows language labels', (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // mockUser language = english, mockGuest language = german
+        expect(find.text('(${Languages.english.name})'), findsOneWidget);
+        expect(find.text('(${Languages.german.name})'), findsOneWidget);
+      });
+    });
+
+    group('Translation status', () {
+      testWidgets('shows error badge when translation has error',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.hasTranslationError).thenReturn(true);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Translation failed'), findsOneWidget);
+        expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      });
+
+      testWidgets('shows active badge when translation is active',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+        when(mockConversationViewModel.translationStatus)
+            .thenReturn(TranslatorStatus.translating);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(
+          find.text(TranslatorStatus.translating.displayName),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('does not show any status badge when idle',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.hasTranslationError).thenReturn(false);
+        when(mockConversationViewModel.isTranslationActive).thenReturn(false);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Translation failed'), findsNothing);
+        expect(find.byIcon(Icons.error_outline), findsNothing);
+      });
+    });
+
+    group('Partner speaking indicator', () {
+      testWidgets('shows speaking indicator when partner is speaking',
+          (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isPartnerSpeaking).thenReturn(true);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.textContaining('is speaking...'), findsOneWidget);
+      });
+
+      testWidgets('hides speaking indicator when partner is not speaking',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.textContaining('is speaking...'), findsNothing);
+      });
+    });
+
+    group('Volume control', () {
+      testWidgets('shows TTS Volume label and slider',
+          (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('TTS Volume'), findsOneWidget);
+        expect(find.byType(Slider), findsOneWidget);
+      });
+
+      testWidgets('shows volume percentage text', (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // mockUser.ttsVolume is 80, so percentage should show 80%
+        expect(find.text('80%'), findsOneWidget);
+      });
+
+      testWidgets('shows volume_up icon when volume > 0',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byIcon(Icons.volume_up), findsOneWidget);
+      });
+    });
+
+    group('Leave room dialog', () {
+      testWidgets('shows confirmation dialog when call_end is tapped',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        await tester.tap(find.byIcon(Icons.call_end));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Leave Room?'), findsOneWidget);
+        expect(find.text('Cancel'), findsOneWidget);
+        expect(find.text('Confirm'), findsOneWidget);
+      });
+
+      testWidgets('dismisses dialog on Cancel', (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        await tester.tap(find.byIcon(Icons.call_end));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Leave Room?'), findsNothing);
+      });
+
+      testWidgets('dialog shows warning text', (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        await tester.tap(find.byIcon(Icons.call_end));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Do you want to leave this room? This action cannot be undone.',
+          ),
+          findsOneWidget,
+        );
+      });
+    });
+  });
+}
