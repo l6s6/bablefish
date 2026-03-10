@@ -307,10 +307,10 @@ class LTConnection implements SSEHandler {
     debugPrint("LTConnection: Session ended");
   }
 
-  void dispose() {
-    endSession();
-    _audioRecorder.dispose();
-    httpClient.close();
+  Future<void> dispose() async {
+    await endSession();
+    await Future.sync(_audioRecorder.dispose);
+    await Future.sync(httpClient.close);
   }
 
   @override
