@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:mockito/mockito.dart';
 import 'package:open_wearable/apps/bablefish/view/join_room_view.dart';
 import 'package:open_wearable/apps/bablefish/view/widgets/button_custom.dart';
@@ -129,6 +132,66 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CustomButton), findsOneWidget);
+    });
+
+    testWidgets('shows loading indicator during join attempt',
+        (WidgetTester tester) async {
+      // Make joinRoom never complete to keep loading state
+      final completer = Completer<bool>();
+      when(mockRoomViewModel.joinRoom(any, any))
+          .thenAnswer((_) => completer.future);
+
+      await tester.pumpWidget(buildJoinRoomPage());
+
+      await tester.enterText(find.byType(TextField), 'BERLIN');
+      await tester.pump();
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      // During loading, CircularProgressIndicator replaces the button
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      // Cleanup: complete the future
+      completer.complete(false);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('QR scanner container is present', (WidgetTester tester) async {
+      await tester.pumpWidget(buildJoinRoomPage());
+
+      // MobileScanner widget should be in the tree
+      expect(find.byType(MobileScanner), findsOneWidget);
+    });
+
+    testWidgets('OR divider text is bold', (WidgetTester tester) async {
+      await tester.pumpWidget(buildJoinRoomPage());
+
+      final orText = tester.widget<Text>(find.text('OR'));
+      expect(orText.style?.fontWeight, FontWeight.bold);
+    });
+
+    testWidgets('manual label text is bold', (WidgetTester tester) async {
+      await tester.pumpWidget(buildJoinRoomPage());
+
+      final labelText =
+          tester.widget<Text>(find.text('Input room code manually:'));
+      expect(labelText.style?.fontWeight, FontWeight.bold);
+    });
+
+    testWidgets('calls joinRoom with trimmed text input',
+        (WidgetTester tester) async {
+      when(mockRoomViewModel.joinRoom(any, any)).thenAnswer((_) async => false);
+
+      await tester.pumpWidget(buildJoinRoomPage());
+
+      await tester.enterText(find.byType(TextField), '  berlin  ');
+      await tester.pump();
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      verify(mockRoomViewModel.joinRoom('berlin', any)).called(1);
     });
   });
 }

@@ -6,7 +6,9 @@ import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
+import 'package:open_wearable/apps/bablefish/view/share_room_view.dart';
 
 import '../test_helper.dart';
 import '../test_helper.mocks.dart';
@@ -51,6 +53,12 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
     }
 
+    /// Forces landscape layout in the test environment.
+    void setLandscapeSize(WidgetTester tester) {
+      tester.view.physicalSize = const Size(1920, 1080);
+      tester.view.devicePixelRatio = 1.0;
+    }
+
     /// Resets the test surface size after each test.
     tearDown(() {});
 
@@ -62,6 +70,13 @@ void main() {
           status: status,
           host: mockUser,
           guest: mockGuest,
+        );
+
+    RoomData buildWaitingRoom() => RoomData(
+          roomCode: RoomCodes.berlin,
+          status: RoomStatus.waiting,
+          host: mockUser,
+          guest: null,
         );
 
     group('AppBar', () {
@@ -343,6 +358,166 @@ void main() {
           ),
           findsOneWidget,
         );
+      });
+    });
+
+    group('Waiting state (ShareRoomPage)', () {
+      testWidgets('shows ShareRoomPage when room status is waiting',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildWaitingRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byType(ShareRoomPage), findsOneWidget);
+        expect(find.text('Waiting for partner...'), findsOneWidget);
+      });
+
+      testWidgets('shows room code in waiting state',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildWaitingRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('BERLIN'), findsOneWidget);
+      });
+    });
+
+    group('Transcript — generic messages', () {
+      testWidgets('shows generic message with text_fields icon',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.transcript)
+            .thenReturn(['System: Connection established']);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('System: Connection established'), findsOneWidget);
+        expect(find.byIcon(Icons.text_fields), findsOneWidget);
+      });
+    });
+
+    group('Landscape header', () {
+      testWidgets('shows swap icon in landscape mode',
+          (WidgetTester tester) async {
+        setLandscapeSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
+      });
+
+      testWidgets('hides TTS Volume label in landscape',
+          (WidgetTester tester) async {
+        setLandscapeSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('TTS Volume'), findsNothing);
+      });
+
+      testWidgets('shows partner speaking in landscape',
+          (WidgetTester tester) async {
+        setLandscapeSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isPartnerSpeaking).thenReturn(true);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.textContaining('speaking...'), findsWidgets);
+      });
+
+      testWidgets('shows translation error in landscape',
+          (WidgetTester tester) async {
+        setLandscapeSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.hasTranslationError).thenReturn(true);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Translation failed'), findsOneWidget);
+      });
+
+      testWidgets('shows translation active in landscape',
+          (WidgetTester tester) async {
+        setLandscapeSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+        when(mockConversationViewModel.translationStatus)
+            .thenReturn(TranslatorStatus.translating);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(
+          find.text(TranslatorStatus.translating.displayName),
+          findsOneWidget,
+        );
+      });
+    });
+
+    group('Volume control — mute toggle', () {
+      testWidgets('shows volume_off icon when volume is 0',
+          (WidgetTester tester) async {
+        // User with 0 volume
+        final mutedUser = User(
+          userId: 'user-1',
+          username: 'TestUser',
+          language: Languages.english,
+          ltToken: 'token-123',
+          allowRecording: true,
+          ttsVolume: 0,
+        );
+        when(mockSettingsViewModel.user).thenReturn(mutedUser);
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byIcon(Icons.volume_off), findsOneWidget);
+        expect(find.text('0%'), findsOneWidget);
+      });
+    });
+
+    group('Partner speaking indicator — partner name', () {
+      testWidgets('shows partner username in speaking indicator',
+          (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isPartnerSpeaking).thenReturn(true);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // Guest username is 'Partner' from mockGuest
+        expect(find.text('Partner is speaking...'), findsOneWidget);
+      });
+    });
+
+    group('No back button', () {
+      testWidgets('does not show automatic back button',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // No back arrow icon in AppBar
+        expect(find.byIcon(Icons.arrow_back), findsNothing);
       });
     });
   });

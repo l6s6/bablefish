@@ -83,20 +83,23 @@ class _SessionsPageState extends State<SessionsPage> {
     if (!_hasCheckedToken) {
       _hasCheckedToken = true;
       if (_isTokenExpired()) {
-        // Use addPostFrameCallback to ensure the scaffold is ready
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content:
-                    Text('LT Token is expired. Please update in Settings.'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        });
+        _showTokenExpiredWarning();
       }
     }
+  }
+
+  void _showTokenExpiredWarning() {
+    // Use addPostFrameCallback to ensure the scaffold is ready
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('LT Token is expired. Please update in Settings.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    });
   }
 
   /// Creates a new conversation room with the current user as host.
@@ -104,6 +107,9 @@ class _SessionsPageState extends State<SessionsPage> {
   /// On success, navigates to ConversationPage using pushAndRemoveUntil
   /// to prevent users from accidentally leaving the room via back button.
   void _createRoom() async {
+    if (_isTokenExpired()) {
+      _showTokenExpiredWarning();
+    }
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
     final user = settingsViewModel.user;
@@ -209,6 +215,10 @@ class _SessionsPageState extends State<SessionsPage> {
 
   /// Joins a room with the specified room code from voice command
   void _joinRoomWithCode(String roomCode) async {
+    if (_isTokenExpired()) {
+      _showTokenExpiredWarning();
+    }
+
     final roomViewModel = context.read<RoomViewModel>();
     final settingsViewModel = context.read<SettingsViewModel>();
     final user = settingsViewModel.user;

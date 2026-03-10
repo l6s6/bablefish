@@ -40,10 +40,12 @@ void main() {
     /// Helper: builds a Scaffold with a button that opens showRecordingOptions.
     Widget buildTestWidget(Recording recording) {
       return buildWithProviders(
-        Builder(
-          builder: (context) => ElevatedButton(
-            onPressed: () => showRecordingOptions(context, recording),
-            child: const Text('Open Options'),
+        Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showRecordingOptions(context, recording),
+              child: const Text('Open Options'),
+            ),
           ),
         ),
         recordingViewModel: mockRecordingViewModel,

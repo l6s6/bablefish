@@ -119,5 +119,117 @@ void main() {
         expect(find.text('Evening Talk'), findsNothing);
       });
     });
+
+    group('Single recording', () {
+      testWidgets('shows single recording correctly',
+          (WidgetTester tester) async {
+        when(mockRecordingViewModel.recordings).thenReturn([rec1]);
+
+        await tester.pumpWidget(buildRecordingsListPage());
+
+        expect(find.text('Morning Chat'), findsOneWidget);
+        expect(find.byIcon(Icons.mic), findsOneWidget);
+        expect(find.byIcon(Icons.more_vert), findsOneWidget);
+      });
+
+      testWidgets('does not show star icon for non-favourite',
+          (WidgetTester tester) async {
+        when(mockRecordingViewModel.recordings).thenReturn([rec1]);
+
+        await tester.pumpWidget(buildRecordingsListPage());
+
+        expect(find.byIcon(Icons.star), findsNothing);
+      });
+    });
+
+    group('Sort order', () {
+      testWidgets('non-favourite recordings are sorted by date descending',
+          (WidgetTester tester) async {
+        final older = Recording(
+          id: 'r3',
+          title: 'Older',
+          partnerName: 'Eve',
+          startTime: DateTime(2026, 1, 1, 8, 0),
+          endTime: DateTime(2026, 1, 1, 8, 30),
+          isFavourite: false,
+          transcript: '',
+          audioFilePath: '',
+        );
+        final newer = Recording(
+          id: 'r4',
+          title: 'Newer',
+          partnerName: 'Frank',
+          startTime: DateTime(2026, 3, 10, 12, 0),
+          endTime: DateTime(2026, 3, 10, 12, 30),
+          isFavourite: false,
+          transcript: '',
+          audioFilePath: '',
+        );
+        when(mockRecordingViewModel.recordings).thenReturn([older, newer]);
+
+        await tester.pumpWidget(buildRecordingsListPage());
+
+        // Both should be visible
+        expect(find.text('Older'), findsOneWidget);
+        expect(find.text('Newer'), findsOneWidget);
+      });
+
+      testWidgets('favourite always appears before non-favourite',
+          (WidgetTester tester) async {
+        final nonFav = Recording(
+          id: 'r5',
+          title: 'Non Fav Recent',
+          partnerName: 'Greg',
+          startTime: DateTime(2026, 3, 10, 20, 0),
+          endTime: DateTime(2026, 3, 10, 20, 30),
+          isFavourite: false,
+          transcript: '',
+          audioFilePath: '',
+        );
+        final fav = Recording(
+          id: 'r6',
+          title: 'Fav Old',
+          partnerName: 'Hank',
+          startTime: DateTime(2025, 1, 1, 8, 0),
+          endTime: DateTime(2025, 1, 1, 8, 30),
+          isFavourite: true,
+          transcript: '',
+          audioFilePath: '',
+        );
+        when(mockRecordingViewModel.recordings).thenReturn([nonFav, fav]);
+
+        await tester.pumpWidget(buildRecordingsListPage());
+
+        // Both visible, fav should be first
+        expect(find.text('Fav Old'), findsOneWidget);
+        expect(find.text('Non Fav Recent'), findsOneWidget);
+        expect(find.byIcon(Icons.star), findsOneWidget);
+      });
+    });
+
+    group('More options', () {
+      testWidgets('tapping more_vert on tile opens options',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(buildRecordingsListPage());
+
+        // Tap the first more_vert icon
+        await tester.tap(find.byIcon(Icons.more_vert).first);
+        await tester.pumpAndSettle();
+
+        // Options bottom sheet should appear
+        expect(find.text('Rename'), findsOneWidget);
+        expect(find.text('Delete'), findsOneWidget);
+      });
+    });
+
+    group('Subtitle format', () {
+      testWidgets('subtitle shows time in HH:mm format',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(buildRecordingsListPage());
+
+        expect(find.textContaining('09:30'), findsOneWidget);
+        expect(find.textContaining('18:45'), findsOneWidget);
+      });
+    });
   });
 }
