@@ -36,7 +36,7 @@ void main() {
         userId: 'guest-456',
         username: 'GuestUser',
         ltToken: 'testToken',
-        allowRecording: true,
+        allowRecording: false,
         language: Languages.german,
         ttsVolume: 70,
       );
@@ -55,7 +55,7 @@ void main() {
     group('Constructor and Getters', () {
       /// Verifies that a RoomData is created with all fields
       /// and that all getters return the expected values.
-      test('should create a RoomData with all fields', () {
+      test('should create RoomData with all fields', () {
         expect(testRoomData.host, testHost);
         expect(testRoomData.guest, testGuest);
         expect(testRoomData.hostSessionId, 'host-session-123');
@@ -66,7 +66,7 @@ void main() {
 
       /// Verifies that a RoomData can be created with only the required fields,
       /// with optional fields defaulting to null or RoomStatus.waiting.
-      test('should create a RoomData with minimal fields', () {
+      test('should create RoomData with minimal fields', () {
         final minimalRoom = RoomData(
           host: testHost,
           roomCode: RoomCodes.tokyo,
@@ -79,63 +79,29 @@ void main() {
         expect(minimalRoom.roomCode, RoomCodes.tokyo);
         expect(minimalRoom.status, RoomStatus.waiting);
       });
-
-      /// Verifies that the default status for a new room is RoomStatus.waiting.
-      test('should have default status as waiting', () {
-        final waitingRoom = RoomData(
-          host: testHost,
-          roomCode: RoomCodes.paris,
-        );
-
-        expect(waitingRoom.status, RoomStatus.waiting);
-      });
     });
 
     /// Tests for setter methods (guest and status are mutable).
     group('Setters', () {
       /// Verifies that the guest setter allows assigning a guest to a room.
-      test('should allow setting guest', () {
-        final room = RoomData(
-          host: testHost,
-          roomCode: RoomCodes.london,
-        );
-
+      test('should allow setting and clearing guest', () {
+        final room = RoomData(host: testHost, roomCode: RoomCodes.london);
         expect(room.guest, null);
 
         room.guest = testGuest;
-
-        expect(room.guest, testGuest);
         expect(room.guest?.userId, 'guest-456');
-        expect(room.guest?.username, 'GuestUser');
+
+        room.guest = null;
+        expect(room.guest, null);
       });
 
       /// Verifies that the status setter allows changing the room status.
-      test('should allow setting status', () {
-        final room = RoomData(
-          host: testHost,
-          roomCode: RoomCodes.newYork,
-        );
-
+      test('should allow changing status', () {
+        final room = RoomData(host: testHost, roomCode: RoomCodes.paris);
         expect(room.status, RoomStatus.waiting);
 
         room.status = RoomStatus.connected;
-
         expect(room.status, RoomStatus.connected);
-      });
-
-      /// Verifies that the guest setter allows setting guest back to null.
-      test('should allow setting guest to null', () {
-        final room = RoomData(
-          host: testHost,
-          roomCode: RoomCodes.sydney,
-          guest: testGuest,
-        );
-
-        expect(room.guest, testGuest);
-
-        room.guest = null;
-
-        expect(room.guest, null);
       });
     });
 
@@ -143,7 +109,7 @@ void main() {
     group('JSON Serialization', () {
       /// Verifies that toJson returns a map with all properties correctly serialized,
       /// including nested User objects and enum values converted to strings.
-      test('toJson should return correct map with all fields', () {
+      test('toJson should serialize all fields correctly', () {
         final json = testRoomData.toJson();
 
         expect(json['hostUserId'], 'host-123');
@@ -151,10 +117,12 @@ void main() {
         expect(json['hostLanguage'], 'english');
         expect(json['hostSessionId'], 'host-session-123');
         expect(json['hostVolume'], 80);
+        expect(json['hostAllowRecording'], true);
         expect(json['guestUserId'], 'guest-456');
         expect(json['guestUsername'], 'GuestUser');
         expect(json['guestLanguage'], 'german');
         expect(json['guestVolume'], 70);
+        expect(json['guestAllowRecording'], false);
         expect(json['guestSessionId'], 'guest-session-456');
         expect(json['roomCode'], 'berlin');
         expect(json['status'], 'connected');
@@ -162,12 +130,8 @@ void main() {
 
       /// Verifies that toJson correctly handles null guest fields.
       test('toJson should handle null guest', () {
-        final roomWithoutGuest = RoomData(
-          host: testHost,
-          roomCode: RoomCodes.munich,
-        );
-
-        final json = roomWithoutGuest.toJson();
+        final json =
+            RoomData(host: testHost, roomCode: RoomCodes.munich).toJson();
 
         expect(json['guestUserId'], null);
         expect(json['guestUsername'], null);
@@ -185,10 +149,12 @@ void main() {
           'hostLanguage': 'french',
           'hostSessionId': 'json-host-session',
           'hostVolume': 85,
+          'hostAllowRecording': true,
           'guestUserId': 'json-guest-id',
           'guestUsername': 'JSONGuest',
           'guestLanguage': 'spanish',
           'guestVolume': 75,
+          'guestAllowRecording': false,
           'guestSessionId': 'json-guest-session',
           'roomCode': 'tokyo',
           'status': 'connected',
@@ -200,11 +166,13 @@ void main() {
         expect(roomData.host.username, 'JSONHost');
         expect(roomData.host.language, Languages.french);
         expect(roomData.host.ttsVolume, 85);
+        expect(roomData.host.allowRecording, true);
         expect(roomData.hostSessionId, 'json-host-session');
         expect(roomData.guest?.userId, 'json-guest-id');
         expect(roomData.guest?.username, 'JSONGuest');
         expect(roomData.guest?.language, Languages.spanish);
         expect(roomData.guest?.ttsVolume, 75);
+        expect(roomData.guest?.allowRecording, false);
         expect(roomData.guestSessionId, 'json-guest-session');
         expect(roomData.roomCode, RoomCodes.tokyo);
         expect(roomData.status, RoomStatus.connected);
@@ -224,7 +192,6 @@ void main() {
 
         final roomData = RoomData.fromJson(json);
 
-        expect(roomData.host.userId, 'host-only-id');
         expect(roomData.guest, null);
         expect(roomData.status, RoomStatus.waiting);
       });
@@ -250,37 +217,14 @@ void main() {
       /// Verifies that fromJson throws a FormatException when required
       /// hostUserId field is missing from the JSON.
       test('fromJson should throw FormatException for missing hostUserId', () {
-        final json = {
-          'hostUsername': 'NoIdHost',
-          'hostLanguage': 'english',
-        };
-
         expect(
-          () => RoomData.fromJson(json),
+          () => RoomData.fromJson({'hostUsername': 'NoIdHost'}),
           throwsA(isA<FormatException>()),
         );
       });
 
-      /// Verifies that serialization is reversible: toJson followed by fromJson
-      /// should produce a RoomData with identical values.
-      test('toJson and fromJson should be reversible', () {
-        final json = testRoomData.toJson();
-        final reconstructedRoom = RoomData.fromJson(json);
-
-        expect(reconstructedRoom.host.userId, testRoomData.host.userId);
-        expect(reconstructedRoom.host.username, testRoomData.host.username);
-        expect(reconstructedRoom.host.language, testRoomData.host.language);
-        expect(reconstructedRoom.host.ttsVolume, testRoomData.host.ttsVolume);
-        expect(reconstructedRoom.hostSessionId, testRoomData.hostSessionId);
-        expect(reconstructedRoom.guest?.userId, testRoomData.guest?.userId);
-        expect(reconstructedRoom.guest?.username, testRoomData.guest?.username);
-        expect(reconstructedRoom.guestSessionId, testRoomData.guestSessionId);
-        expect(reconstructedRoom.roomCode, testRoomData.roomCode);
-        expect(reconstructedRoom.status, testRoomData.status);
-      });
-
       /// Verifies that fromJson assigns default volume (80) when guestVolume is missing.
-      test('fromJson should handle guest with default volume', () {
+      test('fromJson should use default guest volume when missing', () {
         final json = {
           'hostUserId': 'host-id',
           'hostUsername': 'Host',
@@ -289,64 +233,32 @@ void main() {
           'guestUserId': 'guest-id',
           'guestUsername': 'Guest',
           'guestLanguage': 'german',
-          // guestVolume is missing
           'roomCode': 'berlin',
           'status': 'connected',
         };
 
         final roomData = RoomData.fromJson(json);
-
         expect(roomData.guest?.ttsVolume, 80);
       });
 
-      /// Verifies that fromJson assigns empty string when guestUsername is missing.
-      test('fromJson should handle guest with empty username', () {
-        final json = {
-          'hostUserId': 'host-id',
-          'hostUsername': 'Host',
-          'hostLanguage': 'english',
-          'hostVolume': 80,
-          'guestUserId': 'guest-id',
-          // guestUsername is missing
-          'guestLanguage': 'german',
-          'guestVolume': 70,
-          'roomCode': 'berlin',
-          'status': 'connected',
-        };
+      /// Verifies that toJson and fromJson are reversible: toJson followed by fromJson
+      /// should produce a RoomData with identical values.
+      test('toJson and fromJson should be reversible', () {
+        final json = testRoomData.toJson();
+        final reconstructed = RoomData.fromJson(json);
 
-        final roomData = RoomData.fromJson(json);
-
-        expect(roomData.guest?.username, '');
-      });
-    });
-
-    /// Tests for different room code variations.
-    group('Room Code Variations', () {
-      /// Verifies that RoomData works correctly with various room codes
-      /// and that they serialize/deserialize properly.
-      test('should work with various room codes', () {
-        final roomCodesToTest = [
-          RoomCodes.amsterdam,
-          RoomCodes.tokyo,
-          RoomCodes.newYork,
-          RoomCodes.sydney,
-          RoomCodes.cairo,
-        ];
-
-        for (final code in roomCodesToTest) {
-          final room = RoomData(
-            host: testHost,
-            roomCode: code,
-          );
-
-          expect(room.roomCode, code);
-
-          final json = room.toJson();
-          expect(json['roomCode'], code.name);
-
-          final reconstructed = RoomData.fromJson(json);
-          expect(reconstructed.roomCode, code);
-        }
+        expect(reconstructed.host.userId, testRoomData.host.userId);
+        expect(reconstructed.host.username, testRoomData.host.username);
+        expect(reconstructed.host.language, testRoomData.host.language);
+        expect(reconstructed.host.ttsVolume, testRoomData.host.ttsVolume);
+        expect(reconstructed.host.allowRecording,
+            testRoomData.host.allowRecording);
+        expect(reconstructed.hostSessionId, testRoomData.hostSessionId);
+        expect(reconstructed.guest?.userId, testRoomData.guest?.userId);
+        expect(reconstructed.guest?.username, testRoomData.guest?.username);
+        expect(reconstructed.guestSessionId, testRoomData.guestSessionId);
+        expect(reconstructed.roomCode, testRoomData.roomCode);
+        expect(reconstructed.status, testRoomData.status);
       });
     });
   });

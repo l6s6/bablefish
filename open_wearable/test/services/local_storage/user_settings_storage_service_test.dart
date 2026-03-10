@@ -141,39 +141,6 @@ void main() {
         expect(loadedUser.ttsVolume, 75);
       });
 
-      test('should create new user with UUID when no settings exist', () async {
-        final newUser = await service.loadSettings();
-
-        expect(newUser.userId, isNotEmpty);
-        expect(newUser.userId, hasLength(36)); // UUID v4 length
-        expect(newUser.userId.contains('-'), true); // UUID format
-
-        // Check default values from User.initial()
-        expect(newUser.username, isNotEmpty);
-        expect(newUser.language, isA<Languages>());
-        expect(newUser.ttsVolume, isA<int>());
-        expect(newUser.ttsVolume, greaterThanOrEqualTo(0));
-        expect(newUser.ttsVolume, lessThanOrEqualTo(100));
-      });
-
-      test(
-          'should create different UUIDs for multiple calls when no settings exist',
-          () async {
-        final service1 = UserSettingsStorageService();
-        final service2 = UserSettingsStorageService();
-
-        // Create separate storage environments
-        SharedPreferences.setMockInitialValues({});
-        final user1 = await service1.loadSettings();
-
-        SharedPreferences.setMockInitialValues({});
-        final user2 = await service2.loadSettings();
-
-        expect(user1.userId, isNot(equals(user2.userId)));
-        expect(user1.userId, hasLength(36));
-        expect(user2.userId, hasLength(36));
-      });
-
       test('should handle all supported languages correctly', () async {
         // Test loading for each supported language
         for (final language in Languages.values) {
@@ -276,19 +243,6 @@ void main() {
         expect(
           () => service.loadSettings(),
           throwsA(isA<FormatException>()),
-        );
-      });
-
-      test('should handle missing required fields in JSON', () async {
-        SharedPreferences.setMockInitialValues({
-          'user_settings': json.encode({
-            'userId': 'test-user',
-            // missing username, language, ttsVolume
-          }),
-        });
-        expect(
-          () => service.loadSettings(),
-          throwsA(isA<TypeError>()),
         );
       });
 

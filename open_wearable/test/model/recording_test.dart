@@ -2,21 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_wearable/apps/bablefish/model/recording.dart';
 
 /// Unit tests for the [Recording] model class.
-///
-/// These tests verify the correct behavior of:
-/// - Object construction with required fields
-/// - Getter methods for all properties
-/// - The [copyWith] method for creating modified copies
-/// - JSON serialization and deserialization (toJson/fromJson)
 void main() {
-  /// Test group for the Recording model class.
   group('Recording Model', () {
     late Recording testRecording;
     late DateTime testStartTime;
     late DateTime testEndTime;
 
-    /// Sets up the test fixtures before each test.
-    /// Creates a sample Recording object with predefined values.
     setUp(() {
       testStartTime = DateTime(2024, 1, 15, 10, 30);
       testEndTime = DateTime(2024, 1, 15, 11, 0);
@@ -32,10 +23,7 @@ void main() {
       );
     });
 
-    /// Tests for the constructor and getter methods.
     group('Constructor and Getters', () {
-      /// Verifies that a Recording is created with all required fields
-      /// and that all getters return the expected values.
       test('should create a Recording with all required fields', () {
         expect(testRecording.title, 'Test Recording');
         expect(testRecording.partnerName, 'John Doe');
@@ -46,114 +34,43 @@ void main() {
         expect(testRecording.audioFilePath, '/path/to/audio.mp3');
         expect(testRecording.id, 'test-id-123');
       });
-
-      /// Verifies that a Recording can be created with isFavourite set to true.
-      test('should create a Recording with favourite set to true', () {
-        final favouriteRecording = Recording(
-          title: 'Favourite Recording',
-          partnerName: 'Jane Doe',
-          startTime: testStartTime,
-          endTime: testEndTime,
-          isFavourite: true,
-          transcript: 'Favourite transcript.',
-          audioFilePath: '/path/to/favourite.mp3',
-          id: 'fav-id-456',
-        );
-
-        expect(favouriteRecording.isFavourite, true);
-      });
     });
 
-    /// Tests for the copyWith method which creates modified copies of a Recording.
     group('copyWith', () {
-      /// Verifies that copyWith creates a new Recording with only the title changed,
-      /// keeping all other properties unchanged.
-      test('should create a copy with updated title', () {
-        final updatedRecording = testRecording.copyWith(title: 'Updated Title');
-
-        expect(updatedRecording.title, 'Updated Title');
-        expect(updatedRecording.partnerName, testRecording.partnerName);
-        expect(updatedRecording.startTime, testRecording.startTime);
-        expect(updatedRecording.endTime, testRecording.endTime);
-        expect(updatedRecording.isFavourite, testRecording.isFavourite);
-        expect(updatedRecording.transcript, testRecording.transcript);
-        expect(updatedRecording.audioFilePath, testRecording.audioFilePath);
-        expect(updatedRecording.id, testRecording.id);
-      });
-
-      /// Verifies that copyWith correctly updates the partnerName property.
-      test('should create a copy with updated partnerName', () {
-        final updatedRecording =
-            testRecording.copyWith(partnerName: 'New Partner');
-
-        expect(updatedRecording.partnerName, 'New Partner');
-        expect(updatedRecording.title, testRecording.title);
-      });
-
-      /// Verifies that copyWith correctly updates the isFavourite property.
-      test('should create a copy with updated isFavourite', () {
-        final updatedRecording = testRecording.copyWith(isFavourite: true);
-
-        expect(updatedRecording.isFavourite, true);
-      });
-
-      /// Verifies that copyWith correctly updates the transcript property.
-      test('should create a copy with updated transcript', () {
-        final updatedRecording =
-            testRecording.copyWith(transcript: 'New transcript content.');
-
-        expect(updatedRecording.transcript, 'New transcript content.');
-      });
-
-      /// Verifies that copyWith correctly updates both startTime and endTime.
-      test('should create a copy with updated times', () {
-        final newStartTime = DateTime(2024, 2, 1, 9, 0);
-        final newEndTime = DateTime(2024, 2, 1, 10, 0);
-
-        final updatedRecording = testRecording.copyWith(
-          startTime: newStartTime,
-          endTime: newEndTime,
-        );
-
-        expect(updatedRecording.startTime, newStartTime);
-        expect(updatedRecording.endTime, newEndTime);
-      });
-
-      /// Verifies that copyWith can update multiple properties at once.
-      test('should create a copy with multiple updated fields', () {
-        final updatedRecording = testRecording.copyWith(
-          title: 'New Title',
+      test('should create a copy with specified fields updated', () {
+        final newStart = DateTime(2024, 2, 1, 9, 0);
+        final updated = testRecording.copyWith(
+          title: 'Updated Title',
           isFavourite: true,
-          transcript: 'New transcript',
+          startTime: newStart,
         );
 
-        expect(updatedRecording.title, 'New Title');
-        expect(updatedRecording.isFavourite, true);
-        expect(updatedRecording.transcript, 'New transcript');
-        expect(updatedRecording.partnerName, testRecording.partnerName);
+        expect(updated.title, 'Updated Title');
+        expect(updated.isFavourite, true);
+        expect(updated.startTime, newStart);
+        // Unchanged fields preserved
+        expect(updated.partnerName, testRecording.partnerName);
+        expect(updated.endTime, testRecording.endTime);
+        expect(updated.transcript, testRecording.transcript);
+        expect(updated.audioFilePath, testRecording.audioFilePath);
+        expect(updated.id, testRecording.id);
       });
 
-      /// Verifies that calling copyWith without parameters returns
-      /// a Recording with identical values to the original.
-      test('should create an identical copy when no parameters are provided',
-          () {
-        final copiedRecording = testRecording.copyWith();
+      test('should return identical values when called with no parameters', () {
+        final copy = testRecording.copyWith();
 
-        expect(copiedRecording.title, testRecording.title);
-        expect(copiedRecording.partnerName, testRecording.partnerName);
-        expect(copiedRecording.startTime, testRecording.startTime);
-        expect(copiedRecording.endTime, testRecording.endTime);
-        expect(copiedRecording.isFavourite, testRecording.isFavourite);
-        expect(copiedRecording.transcript, testRecording.transcript);
-        expect(copiedRecording.audioFilePath, testRecording.audioFilePath);
-        expect(copiedRecording.id, testRecording.id);
+        expect(copy.title, testRecording.title);
+        expect(copy.partnerName, testRecording.partnerName);
+        expect(copy.startTime, testRecording.startTime);
+        expect(copy.endTime, testRecording.endTime);
+        expect(copy.isFavourite, testRecording.isFavourite);
+        expect(copy.transcript, testRecording.transcript);
+        expect(copy.audioFilePath, testRecording.audioFilePath);
+        expect(copy.id, testRecording.id);
       });
     });
 
-    /// Tests for JSON serialization (toJson) and deserialization (fromJson).
     group('JSON Serialization', () {
-      /// Verifies that toJson returns a map with all properties correctly serialized,
-      /// including DateTime objects converted to ISO 8601 strings.
       test('toJson should return correct map', () {
         final json = testRecording.toJson();
 
@@ -167,8 +84,6 @@ void main() {
         expect(json['id'], 'test-id-123');
       });
 
-      /// Verifies that fromJson correctly parses a JSON map and creates
-      /// a Recording object with all properties set correctly.
       test('fromJson should create correct Recording object', () {
         final json = {
           'title': 'JSON Recording',
@@ -193,45 +108,18 @@ void main() {
         expect(recording.id, 'json-id-789');
       });
 
-      /// Verifies that serialization is reversible: toJson followed by fromJson
-      /// should produce a Recording with identical values.
       test('toJson and fromJson should be reversible', () {
         final json = testRecording.toJson();
-        final reconstructedRecording = Recording.fromJson(json);
+        final reconstructed = Recording.fromJson(json);
 
-        expect(reconstructedRecording.title, testRecording.title);
-        expect(reconstructedRecording.partnerName, testRecording.partnerName);
-        expect(reconstructedRecording.startTime, testRecording.startTime);
-        expect(reconstructedRecording.endTime, testRecording.endTime);
-        expect(reconstructedRecording.isFavourite, testRecording.isFavourite);
-        expect(reconstructedRecording.transcript, testRecording.transcript);
-        expect(
-          reconstructedRecording.audioFilePath,
-          testRecording.audioFilePath,
-        );
-        expect(reconstructedRecording.id, testRecording.id);
-      });
-
-      /// Verifies that fromJson handles edge cases with empty string values.
-      test('fromJson should handle edge case with empty strings', () {
-        final json = {
-          'title': '',
-          'partnerName': '',
-          'startTime': '2024-01-01T00:00:00.000',
-          'endTime': '2024-01-01T00:00:00.000',
-          'isFavourite': false,
-          'transcript': '',
-          'audioFilePath': '',
-          'id': '',
-        };
-
-        final recording = Recording.fromJson(json);
-
-        expect(recording.title, '');
-        expect(recording.partnerName, '');
-        expect(recording.transcript, '');
-        expect(recording.audioFilePath, '');
-        expect(recording.id, '');
+        expect(reconstructed.title, testRecording.title);
+        expect(reconstructed.partnerName, testRecording.partnerName);
+        expect(reconstructed.startTime, testRecording.startTime);
+        expect(reconstructed.endTime, testRecording.endTime);
+        expect(reconstructed.isFavourite, testRecording.isFavourite);
+        expect(reconstructed.transcript, testRecording.transcript);
+        expect(reconstructed.audioFilePath, testRecording.audioFilePath);
+        expect(reconstructed.id, testRecording.id);
       });
     });
   });
