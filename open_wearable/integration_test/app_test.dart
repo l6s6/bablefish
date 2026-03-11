@@ -7,13 +7,14 @@ import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
+import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/sessions_view.dart';
 
 import '../test/test_helper.dart';
 import '../test/test_helper.mocks.dart';
 
 void main() {
-  group('Pflichtenheft Scenarios', () {
+  group('Pflichtenheft Scenarios - ', () {
     late MockRoomViewModel mockRoomViewModel;
     late MockSettingsViewModel mockSettingsViewModel;
     late MockConversationViewModel mockConversationViewModel;
@@ -218,6 +219,113 @@ void main() {
 
       // Error snackbar should be visible
       expect(find.textContaining('is already full'), findsOneWidget);
+    });
+
+    testWidgets(
+        'T5.1: Partner speaking indicator is shown while partner speaks',
+        (tester) async {
+      const hostUser = User(
+        userId: 'host-1',
+        username: 'Alice',
+        language: Languages.german,
+        ltToken: 'host-token',
+        allowRecording: true,
+        ttsVolume: 80,
+      );
+
+      final connectedRoom = RoomData(
+        roomCode: RoomCodes.paris,
+        host: hostUser,
+        guest: testUser,
+        status: RoomStatus.connected,
+      );
+
+      // Start with partner speaking
+      when(mockRoomViewModel.currentRoom).thenReturn(connectedRoom);
+      when(mockConversationViewModel.isPartnerSpeaking).thenReturn(true);
+
+      // Set portrait size so portrait header with speaking indicator is shown
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildWithProviders(
+        const ConversationPage(),
+        roomViewModel: mockRoomViewModel,
+        settingsViewModel: mockSettingsViewModel,
+        conversationViewModel: mockConversationViewModel,
+        gestureViewModel: mockGestureViewModel,
+        voiceCommandViewModel: mockVoiceCommandViewModel,
+      ));
+      await tester.pump();
+
+      // Verify ConversationPage is active
+      expect(find.text('Conversation'), findsOneWidget);
+
+      // T5.1: Speaking indicator with loading circle and message should be visible
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.textContaining('is speaking...'), findsOneWidget);
+      // The indicator should show the partner's username
+      expect(find.textContaining('Alice'), findsWidgets);
+    });
+
+    testWidgets(
+        'T5.2: Translated transcript appears after partner finishes speaking',
+        (tester) async {
+      const hostUser = User(
+        userId: 'host-1',
+        username: 'Alice',
+        language: Languages.german,
+        ltToken: 'host-token',
+        allowRecording: true,
+        ttsVolume: 80,
+      );
+
+      final connectedRoom = RoomData(
+        roomCode: RoomCodes.paris,
+        host: hostUser,
+        guest: testUser,
+        status: RoomStatus.connected,
+      );
+
+      when(mockRoomViewModel.currentRoom).thenReturn(connectedRoom);
+      // Partner has finished speaking
+      when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
+      // The translated transcript from the partner is now available
+      when(mockConversationViewModel.transcript)
+          .thenReturn(['Partner: Good morning, this is a translation test.']);
+
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildWithProviders(
+        const ConversationPage(),
+        roomViewModel: mockRoomViewModel,
+        settingsViewModel: mockSettingsViewModel,
+        conversationViewModel: mockConversationViewModel,
+        gestureViewModel: mockGestureViewModel,
+        voiceCommandViewModel: mockVoiceCommandViewModel,
+      ));
+      await tester.pump();
+
+      // T5.2: Speaking indicator should NOT be visible anymore
+      expect(find.textContaining('is speaking...'), findsNothing);
+
+      // The translated transcript should be displayed
+      expect(
+        find.textContaining('Good morning, this is a translation test.'),
+        findsOneWidget,
+      );
+
+      // Partner message should show the translate icon (MT)
+      expect(find.byIcon(Icons.translate), findsOneWidget);
+
+      // "Partner:" prefix is replaced with actual partner username in the view
+      expect(find.textContaining('Alice:'), findsWidgets);
+
+      // Empty state placeholder should NOT be shown
+      expect(find.text('Start speaking...'), findsNothing);
     });
   });
 }
