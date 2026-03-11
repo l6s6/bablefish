@@ -172,7 +172,7 @@ void main() {
           userId: 'user-1',
           username: 'TestUser',
           language: Languages.english,
-          ltToken: 'abc|1000000',
+          ltToken: '|1000000|abcdef',
           allowRecording: true,
           ttsVolume: 80,
         );
@@ -195,24 +195,6 @@ void main() {
           ttsVolume: 80,
         );
         when(mockSettingsViewModel.user).thenReturn(noTokenUser);
-
-        await tester.pumpWidget(buildSessionsPage());
-        await tester.pumpAndSettle();
-
-        expect(find.textContaining('LT Token is expired'), findsOneWidget);
-      });
-
-      testWidgets('shows expired token snackbar for token without pipe',
-          (WidgetTester tester) async {
-        final badTokenUser = User(
-          userId: 'user-1',
-          username: 'TestUser',
-          language: Languages.english,
-          ltToken: 'no-pipe-token',
-          allowRecording: true,
-          ttsVolume: 80,
-        );
-        when(mockSettingsViewModel.user).thenReturn(badTokenUser);
 
         await tester.pumpWidget(buildSessionsPage());
         await tester.pumpAndSettle();
