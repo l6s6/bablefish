@@ -33,7 +33,7 @@ dotenv.loadFromString(
     late MockAudioService mockAudioService;
     late MockLTConnection mockLTConnection;
 
-    // Hilfsfunktion für vollständige User-Objekte
+    // Helper function for complete user objects
     User createTestUser({required String id, required String name, required Languages lang}) {
       return User(
         userId: id,
@@ -57,7 +57,7 @@ dotenv.loadFromString(
 
       when(() => mockAudioService.init()).thenAnswer((_) async {});
       
-      // Stubbing für startSession, da es in initializeTranslation awaited wird
+      // Stubbing for startSession, as it is awaited in initializeTranslation
       when(() => mockLTConnection.startSession(
         sourceLanguage: any(named: 'sourceLanguage'),
         targetLanguage: any(named: 'targetLanguage'),
@@ -78,7 +78,7 @@ dotenv.loadFromString(
           host: host,
           guest: guest,
           roomCode: RoomCodes
-              .amsterdam, // Hier einen beliebigen Wert aus deinem RoomCodes Enum einsetzen
+              .amsterdam,
         ),
         isHost: true,
       );
@@ -100,7 +100,7 @@ dotenv.loadFromString(
           status: RoomStatus.connected,
           host: host,
           guest: host,
-          roomCode: RoomCodes.amsterdam, // Auch hier ergänzen
+          roomCode: RoomCodes.amsterdam,
         ),
         isHost: true,
       );
@@ -126,18 +126,16 @@ dotenv.loadFromString(
       fakeAsync((async) {
         viewModel.clearTranscript();
 
-        // 1. Erster Satz
         viewModel.addTranscriptEntryForTesting('You', 'Hello');
 
-        // 2. Warte 4 Sekunden (länger als der 3s Timeout)
         async.elapse(const Duration(seconds: 10));
 
         async.flushMicrotasks();
 
-        // 3. Gleicher Sprecher, neuer Satz
+        // 3. Same speaker, new sentence
         viewModel.addTranscriptEntryForTesting('You', 'Is anyone there?');
 
-        // Erwartung: 2 Einträge statt Zusammenführung, da Zeit abgelaufen
+        // Expectation: 2 entries instead of merging, as time has expired.
         expect(viewModel.transcript.length, 2);
       });
     });
