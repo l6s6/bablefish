@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:open_wearable/apps/bablefish/view/recordings_list_view.dart';
 import 'package:open_wearable/apps/bablefish/view/sessions_view.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
+import 'package:provider/provider.dart';
 
 /// Main view of the Bablefish app with a tabbed interface.
 ///
 /// Provides navigation between two main sections:
 /// - Sessions: Displays active or past conversation sessions
 /// - Recordings: Shows a list of saved recordings
+///
+/// Manages gesture lifecycle:
+/// - Enables gestures when view is initialized
+/// - Disables gestures when back button is pressed
 class BablefishView extends StatefulWidget {
   const BablefishView({super.key});
 
@@ -24,6 +30,7 @@ class _BablefishViewState extends State<BablefishView> {
   @override
   void initState() {
     super.initState();
+
     // Initialize tab controller with Sessions tab selected by default
     _controller = PlatformTabController(initialIndex: _kDefaultTab);
     // Define the two main tabs/pages
@@ -31,6 +38,14 @@ class _BablefishViewState extends State<BablefishView> {
       SessionsPage(),
       RecordingsListPage(),
     ];
+
+    // Enable gestures when BablefishView is initialized
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<GestureViewModel>().setEnabled(true);
+        debugPrint('BablefishView: Gestures enabled');
+      }
+    });
   }
 
   @override
@@ -41,24 +56,34 @@ class _BablefishViewState extends State<BablefishView> {
 
   @override
   Widget build(BuildContext context) {
-    return PlatformTabScaffold(
-      tabController: _controller,
-      // Use IndexedStack to preserve state of tabs when switching
-      bodyBuilder: (context, index) => IndexedStack(
-        index: index,
-        children: _tabs,
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (bool didPop, dynamic result) {
+        if (didPop) {
+          // Disable gestures when back button is pressed
+          context.read<GestureViewModel>().setEnabled(false);
+          debugPrint('BablefishView: Back button pressed, gestures disabled');
+        }
+      },
+      child: PlatformTabScaffold(
+        tabController: _controller,
+        // Use IndexedStack to preserve state of tabs when switching
+        bodyBuilder: (context, index) => IndexedStack(
+          index: index,
+          children: _tabs,
+        ),
+        // Define bottom navigation items
+        items: [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.people),
+            label: "Sessions",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.chat_bubble_outline),
+            label: "Recordings",
+          ),
+        ],
       ),
-      // Define bottom navigation items
-      items: [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.people),
-          label: "Sessions",
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.chat_bubble_outline),
-          label: "Recordings",
-        ),
-      ],
     );
   }
 }

@@ -66,6 +66,130 @@ void main() {
         expect(gestureViewModel.lastGesture, ButtonGestures.none);
         expect(gestureViewModel.lastGestureTime, isNull);
         expect(gestureViewModel.isWearableConnected, false);
+        expect(gestureViewModel.isEnabled, false); // Gestures disabled by default
+      });
+    });
+
+    group('setEnabled functionality', () {
+      test('should enable gestures when setEnabled(true) is called', () {
+        var notified = false;
+        gestureViewModel.addListener(() => notified = true);
+
+        expect(gestureViewModel.isEnabled, false);
+
+        gestureViewModel.setEnabled(true);
+
+        expect(gestureViewModel.isEnabled, true);
+        expect(notified, true); // Should notify listeners
+      });
+
+      test('should disable gestures when setEnabled(false) is called', () {
+        gestureViewModel.setEnabled(true);
+        expect(gestureViewModel.isEnabled, true);
+
+        var notified = false;
+        gestureViewModel.addListener(() => notified = true);
+
+        gestureViewModel.setEnabled(false);
+
+        expect(gestureViewModel.isEnabled, false);
+        expect(notified, true); // Should notify listeners
+      });
+
+      test('should not notify listeners if state does not change', () {
+        gestureViewModel.setEnabled(false); // Already false by default
+
+        var notifyCount = 0;
+        gestureViewModel.addListener(() => notifyCount++);
+
+        gestureViewModel.setEnabled(false); // Same state
+
+        expect(notifyCount, 0); // Should not notify
+      });
+
+      test('should handle multiple enable/disable toggles', () {
+        var notifyCount = 0;
+        gestureViewModel.addListener(() => notifyCount++);
+
+        gestureViewModel.setEnabled(true);
+        expect(gestureViewModel.isEnabled, true);
+        expect(notifyCount, 1);
+
+        gestureViewModel.setEnabled(false);
+        expect(gestureViewModel.isEnabled, false);
+        expect(notifyCount, 2);
+
+        gestureViewModel.setEnabled(true);
+        expect(gestureViewModel.isEnabled, true);
+        expect(notifyCount, 3);
+      });
+
+      test('should ignore gestures when disabled', () async {
+        var voiceCalled = false;
+
+        gestureViewModel.setupGestureCallbacks(
+          onVoiceCommandTrigger: () async {
+            voiceCalled = true;
+          },
+          onLeaveRoom: () async {},
+          isInRoom: () => false,
+        );
+
+        // Gestures disabled by default
+        expect(gestureViewModel.isEnabled, false);
+
+        gestureController.add(ButtonGestures.singleClick);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(voiceCalled, isFalse); // Should not trigger
+        expect(gestureViewModel.lastGesture, ButtonGestures.none);
+      });
+
+      test('should process gestures when enabled', () async {
+        var voiceCalled = false;
+
+        gestureViewModel.setupGestureCallbacks(
+          onVoiceCommandTrigger: () async {
+            voiceCalled = true;
+          },
+          onLeaveRoom: () async {},
+          isInRoom: () => false,
+        );
+
+        // Enable gestures
+        gestureViewModel.setEnabled(true);
+        expect(gestureViewModel.isEnabled, true);
+
+        gestureController.add(ButtonGestures.singleClick);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(voiceCalled, isTrue); // Should trigger
+        expect(gestureViewModel.lastGesture, ButtonGestures.singleClick);
+      });
+
+      test('should stop processing gestures after disabling', () async {
+        var voiceCallCount = 0;
+
+        gestureViewModel.setupGestureCallbacks(
+          onVoiceCommandTrigger: () async {
+            voiceCallCount++;
+          },
+          onLeaveRoom: () async {},
+          isInRoom: () => false,
+        );
+
+        // Enable and trigger
+        gestureViewModel.setEnabled(true);
+        gestureController.add(ButtonGestures.singleClick);
+        await Future<void>.delayed(Duration.zero);
+        expect(voiceCallCount, 1);
+
+        // Disable and try to trigger
+        gestureViewModel.setEnabled(false);
+        gestureController.add(ButtonGestures.singleClick);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(voiceCallCount, 1); // Should not increment
       });
     });
 
@@ -95,6 +219,9 @@ void main() {
           isInRoom: () => false,
         );
 
+        // Enable gestures to allow processing
+        gestureViewModel.setEnabled(true);
+
         gestureController.add(ButtonGestures.singleClick);
         await Future<void>.delayed(Duration.zero);
 
@@ -114,6 +241,9 @@ void main() {
           onLeaveRoom: () async {},
           isInRoom: () => true,
         );
+
+        // Enable gestures to allow processing
+        gestureViewModel.setEnabled(true);
 
         gestureController.add(ButtonGestures.singleClick);
         await Future<void>.delayed(Duration.zero);
@@ -139,6 +269,9 @@ void main() {
           isInRoom: () => true,
         );
 
+        // Enable gestures to allow processing
+        gestureViewModel.setEnabled(true);
+
         gestureController.add(ButtonGestures.doubleClick);
         await Future<void>.delayed(Duration.zero);
 
@@ -158,6 +291,9 @@ void main() {
           },
           isInRoom: () => false,
         );
+
+        // Enable gestures to allow processing
+        gestureViewModel.setEnabled(true);
 
         gestureController.add(ButtonGestures.doubleClick);
         await Future<void>.delayed(Duration.zero);

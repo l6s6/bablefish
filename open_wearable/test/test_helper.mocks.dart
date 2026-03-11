@@ -574,11 +574,27 @@ class MockGestureViewModel extends _i1.Mock implements _i15.GestureViewModel {
       ) as bool);
 
   @override
+  bool get isEnabled => (super.noSuchMethod(
+        Invocation.getter(#isEnabled),
+        returnValue: false,
+        returnValueForMissingStub: false,
+      ) as bool);
+
+  @override
   bool get hasListeners => (super.noSuchMethod(
         Invocation.getter(#hasListeners),
         returnValue: false,
         returnValueForMissingStub: false,
       ) as bool);
+
+  @override
+  void setEnabled(bool? enabled) => super.noSuchMethod(
+        Invocation.method(
+          #setEnabled,
+          [enabled],
+        ),
+        returnValueForMissingStub: null,
+      );
 
   @override
   void setupGestureCallbacks({

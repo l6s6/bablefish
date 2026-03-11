@@ -35,6 +35,10 @@ class GestureViewModel extends ChangeNotifier {
   ButtonGestures _lastGesture = ButtonGestures.none;
   DateTime? _lastGestureTime;
 
+  // Controls whether gestures should be processed
+  // Gestures are only active when inside the Bablefish mini-app
+  bool _isEnabled = false;
+
   // Stream subscription for earable gestures
   StreamSubscription<ButtonGestures>? _gestureSubscription;
 
@@ -64,6 +68,22 @@ class GestureViewModel extends ChangeNotifier {
 
   /// Returns true if a wearable is currently connected
   bool get isWearableConnected => _earableService.isConnected;
+
+  /// Returns true if gesture processing is enabled
+  bool get isEnabled => _isEnabled;
+
+  /// Enable or disable gesture processing
+  ///
+  /// When disabled, gestures from the wearable will be ignored.
+  /// Call setEnabled(true) when entering the Bablefish mini-app.
+  /// Call setEnabled(false) when leaving the Bablefish mini-app.
+  void setEnabled(bool enabled) {
+    if (_isEnabled != enabled) {
+      _isEnabled = enabled;
+      debugPrint('GestureViewModel: Gestures ${enabled ? "enabled" : "disabled"}');
+      notifyListeners();
+    }
+  }
 
   /// Setup callbacks for gesture-to-action mapping.
   ///
@@ -179,7 +199,13 @@ class GestureViewModel extends ChangeNotifier {
   }
 
   /// Handles earable button gestures and triggers appropriate actions
+  /// Only processes gestures when enabled (inside Bablefish mini-app)
   Future<void> _handleEarableGesture(ButtonGestures gesture) async {
+    if (!_isEnabled) {
+      debugPrint('GestureViewModel: Gesture ignored - gestures disabled (outside mini-app)');
+      return;
+    }
+
     debugPrint('GestureViewModel: Received gesture: $gesture');
 
     final inRoom = _isInRoom?.call() ?? false;
