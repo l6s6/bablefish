@@ -201,6 +201,16 @@ class _ConversationPageState extends State<ConversationPage>
           title: const Text('Conversation'),
           automaticallyImplyLeading: false, // Remove back button
           actions: [
+            // Mute/unmute microphone toggle
+            IconButton(
+              onPressed: () {
+                conversationViewModel.toggleMute();
+              },
+              icon: Icon(
+                conversationViewModel.isMuted ? Icons.mic_off : Icons.mic,
+              ),
+              tooltip: conversationViewModel.isMuted ? 'Unmute' : 'Mute',
+            ),
             IconButton(
               onPressed: () async {
                 _leaveRoom(true);

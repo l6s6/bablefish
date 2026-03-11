@@ -34,6 +34,7 @@ void main() {
       when(mockConversationViewModel.hasTranslationError).thenReturn(false);
       when(mockConversationViewModel.isTranslationActive).thenReturn(false);
       when(mockConversationViewModel.isRecording).thenReturn(false);
+      when(mockConversationViewModel.isMuted).thenReturn(false);
       when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
       when(mockConversationViewModel.translationStatus)
           .thenReturn(TranslatorStatus.ready);
@@ -602,6 +603,69 @@ void main() {
         await tester.pump();
 
         expect(find.text('Not recording'), findsOneWidget);
+      });
+    });
+
+    group('Mute button', () {
+      testWidgets('shows mic icon when not muted', (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isMuted).thenReturn(false);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // mic icon in AppBar (not the one in empty transcript)
+        expect(find.byIcon(Icons.mic), findsWidgets);
+        expect(find.byIcon(Icons.mic_off), findsNothing);
+      });
+
+      testWidgets('shows mic_off icon when muted', (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isMuted).thenReturn(true);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byIcon(Icons.mic_off), findsOneWidget);
+      });
+
+      testWidgets('calls toggleMute when mic button is tapped',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isMuted).thenReturn(false);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // Find the mic IconButton in the AppBar (first one)
+        final micButtons = find.byIcon(Icons.mic);
+        // Tap the first mic icon (the one in the AppBar)
+        await tester.tap(micButtons.first);
+        await tester.pump();
+
+        verify(mockConversationViewModel.toggleMute()).called(1);
+      });
+
+      testWidgets('shows Unmute tooltip when muted',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isMuted).thenReturn(true);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byTooltip('Unmute'), findsOneWidget);
+      });
+
+      testWidgets('shows Mute tooltip when not muted',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isMuted).thenReturn(false);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.byTooltip('Mute'), findsOneWidget);
       });
     });
   });

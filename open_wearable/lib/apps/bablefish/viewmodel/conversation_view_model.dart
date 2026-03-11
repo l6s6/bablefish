@@ -29,6 +29,7 @@ class ConversationViewModel extends ChangeNotifier {
   String? _cachedPartnerName;
   bool _isRecordingSaved = false;
   bool _bothAllowRecording = false;
+  bool _isMuted = false;
 
   // Callback to notify RoomViewModel when session ID is created
   Function(String sessionId)? onSessionIdCreated;
@@ -50,7 +51,21 @@ class ConversationViewModel extends ChangeNotifier {
   TranslatorStatus get translationStatus => _translatorViewModel.status;
   String? get mySessionId => _mySessionId;
   bool get isRecording => _bothAllowRecording;
+  bool get isMuted => _isMuted;
   TranslatorViewModel get translatorService => _translatorViewModel;
+
+  /// Toggle microphone mute state.
+  /// When muted, no audio data is sent to the LT server.
+  void toggleMute() {
+    _isMuted = !_isMuted;
+    if (_isMuted) {
+      _translatorViewModel.pauseAudio();
+    } else {
+      _translatorViewModel.unpauseAudio();
+    }
+    debugPrint('ConversationViewModel: Muted: $_isMuted');
+    notifyListeners();
+  }
 
   /// Setup callbacks for the TranslatorViewModel
   void _setupTranslatorCallbacks() {

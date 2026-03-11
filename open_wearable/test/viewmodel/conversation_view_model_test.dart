@@ -537,5 +537,37 @@ void main() {
         verify(() => mockTranslatorViewModel.dispose()).called(1);
       });
     });
+
+    /// Tests for mute functionality
+    group('Mute toggle', () {
+      test('should initially not be muted', () {
+        expect(conversationViewModel.isMuted, isFalse);
+      });
+
+      test('toggleMute should mute and call pauseAudio', () {
+        conversationViewModel.toggleMute();
+
+        expect(conversationViewModel.isMuted, isTrue);
+        verify(() => mockTranslatorViewModel.pauseAudio()).called(1);
+      });
+
+      test('toggleMute twice should unmute and call unpauseAudio', () {
+        conversationViewModel.toggleMute(); // mute
+        conversationViewModel.toggleMute(); // unmute
+
+        expect(conversationViewModel.isMuted, isFalse);
+        verify(() => mockTranslatorViewModel.pauseAudio()).called(1);
+        verify(() => mockTranslatorViewModel.unpauseAudio()).called(1);
+      });
+
+      test('toggleMute should notify listeners', () {
+        bool notified = false;
+        conversationViewModel.addListener(() => notified = true);
+
+        conversationViewModel.toggleMute();
+
+        expect(notified, isTrue);
+      });
+    });
   });
 }
