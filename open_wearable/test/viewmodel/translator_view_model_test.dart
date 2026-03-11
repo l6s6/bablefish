@@ -11,9 +11,11 @@ import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/lt_connection.dart';
+import 'package:record/record.dart';
 
 class MockAudioService extends Mock implements AudioService {}
 class MockLTConnection extends Mock implements LTConnection {}
+class MockInputDevice extends Mock implements InputDevice {}
 
 void main() {
   setUpAll(() async {
@@ -45,24 +47,74 @@ dotenv.loadFromString(
       );
     }
 
-    setUp(() async{
+setUp(() async {
+  mockAudioService = MockAudioService();
+  mockLTConnection = MockLTConnection();
 
-      mockAudioService = MockAudioService();
-      mockLTConnection = MockLTConnection();
+  viewModel = TranslatorViewModel(
+    audioService: mockAudioService,
+    connectionFactory: ({required url, required token, required audioService}) => mockLTConnection,
+  );
 
-      viewModel = TranslatorViewModel(
-        audioService: mockAudioService,
-        connectionFactory: ({required url, required token, required audioService}) => mockLTConnection,
-      );
+  when(() => mockAudioService.init()).thenAnswer((_) async {});
+  when(() => mockAudioService.stopTtsPlayback()).thenAnswer((_) async {});
+  
+  when(() => mockLTConnection.startSession(
+    sourceLanguage: any(named: 'sourceLanguage'),
+    targetLanguage: any(named: 'targetLanguage'),
+  )).thenAnswer((_) async => 'fake_session_id');
+  
+  // Standard stub for the microphone,
+  // so that the other tests don't crash
+  final mockMic = MockInputDevice();
+  when(() => mockAudioService.getCurrentMicrophone()).thenReturn(mockMic);
+  when(() => mockLTConnection.endSession()).thenAnswer((_) async {});
+});
 
-      when(() => mockAudioService.init()).thenAnswer((_) async {});
-      
-      // Stubbing for startSession, as it is awaited in initializeTranslation
-      when(() => mockLTConnection.startSession(
-        sourceLanguage: any(named: 'sourceLanguage'),
-        targetLanguage: any(named: 'targetLanguage'),
-      )).thenAnswer((_) async => 'fake_session_id');
-    });
+test('Full Lifecycle: Start, Partner Interaction, Recording and Stop', () async {
+  final host = createTestUser(id: '1', name: 'Host', lang: Languages.german);
+  final room = RoomData(
+    status: RoomStatus.connected,
+    host: host,
+    guest: host,
+    roomCode: RoomCodes.amsterdam,
+  );
+
+  // Stubs for Recording
+  when(() => mockAudioService.startConversationRecording()).thenAnswer((_) async => 'path/to/rec.wav');
+  when(() => mockAudioService.stopConversationRecording()).thenAnswer((_) async => 'path/to/rec.wav');
+
+  // Act: Start
+  await viewModel.initializeTranslation(
+    currentUser: host,
+    roomData: room,
+    isHost: true,
+  );
+  
+  // Simulate partner input
+  viewModel.addTranscriptEntryForTesting('Partner', 'Hallo'); 
+  
+  // Recording
+  await viewModel.startConversationRecording();
+  expect(viewModel.conversationRecordingPath, 'path/to/rec.wav');
+  await viewModel.stopConversationRecording();
+
+  // ASR Logi (Progressive Update)
+  viewModel.addTranscriptEntryForTesting('You', 'Ich bin');
+  viewModel.addTranscriptEntryForTesting('You', 'Ich bin ein Berliner'); 
+  
+  // Prüfung: "Ich bin" sollte durch "Ich bin ein Berliner" ersetzt worden sein
+  // Erwartet: [Partner: Hallo, You: Ich bin ein Berliner] -> Länge 2
+  expect(viewModel.transcript.length, 2);
+  expect(viewModel.transcript.last, contains('Berliner'));
+
+  // Act: Stop
+  await viewModel.stopTranslation();
+
+  // Verify
+  expect(viewModel.status, TranslatorStatus.ended);
+  verify(() => mockLTConnection.endSession()).called(1);
+});
 
     test('pauseAudio should update status to muted and notify connection', () async {
       // 1. Mock environment variables
