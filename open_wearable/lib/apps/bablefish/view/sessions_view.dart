@@ -151,16 +151,16 @@ class _SessionsPageState extends State<SessionsPage> {
     String? token = settingsViewModel.user.ltToken;
 
     if (token == null) {
-      // return true to avoid showing error message
-      return true;
+      // return false to avoid showing error message
+      return false;
     }
     try {
       // Split by Pipeline
       final parts = token.split('|');
 
       if (parts.length < 2) {
-        // return true to avoid showing error message
-        return true;
+        // return false to avoid showing error message
+        return false;
       }
 
       // Timestamp is second element
@@ -179,7 +179,7 @@ class _SessionsPageState extends State<SessionsPage> {
       return now.isAfter(expiryDate);
     } catch (e) {
       print('Error parsing token: $e');
-      return true; // Bei Fehler als abgelaufen behandeln
+      return false; // Bei Fehler als abgelaufen behandeln
     }
   }
 
