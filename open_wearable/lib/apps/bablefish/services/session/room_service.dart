@@ -11,8 +11,8 @@ import 'package:open_wearable/apps/bablefish/model/user.dart';
 /// A service to handle the room logic using Firebase and the Lecture Translator API.
 class RoomService {
   late final FirebaseDatabase _database;
-
-  RoomService() {
+  ///testingDB parameter is here just for the purpose of unit testing.
+  RoomService({FirebaseDatabase? testingDB}) {
     String? databaseUrl;
     try {
       if (dotenv.isInitialized) {
@@ -22,10 +22,10 @@ class RoomService {
       print('Error initializing dotenv: $e');
     }
 
-    if (databaseUrl == null) {
+    if (databaseUrl == null && testingDB == null) {
       throw Exception('FIREBASE_DATABASE_URL not loaded from env');
     }
-    _database = FirebaseDatabase.instanceFor(
+    _database = testingDB ?? FirebaseDatabase.instanceFor(
       app: Firebase.app(),
       databaseURL: databaseUrl,
     );
