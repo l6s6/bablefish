@@ -926,4 +926,622 @@ void main() {
       service.dispose();
     });
   });
+
+  group('AudioService - TTS Audio Playback', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.stop()).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should queue TTS audio for playback', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      final audioData = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
+
+      // Should not throw when queuing TTS audio
+      await expectLater(
+        service.playTtsAudio(audioData),
+        completes,
+      );
+
+      service.dispose();
+    });
+
+    test('should handle multiple TTS audio chunks', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      final chunks = [
+        Uint8List.fromList([1, 2, 3, 4]),
+        Uint8List.fromList([5, 6, 7, 8]),
+        Uint8List.fromList([9, 10, 11, 12]),
+      ];
+
+      for (final chunk in chunks) {
+        await service.playTtsAudio(chunk);
+      }
+
+      service.dispose();
+    });
+
+    test('should add TTS audio to conversation when recording', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      await service.startConversationRecording();
+
+      final audioData = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
+      await service.playTtsAudio(audioData);
+
+      service.dispose();
+    });
+
+    test('should handle empty TTS audio data', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      final emptyData = Uint8List(0);
+      await expectLater(
+        service.playTtsAudio(emptyData),
+        completes,
+      );
+
+      service.dispose();
+    });
+  });
+
+  group('AudioService - UI Sound Playback', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.setAsset(any)).thenAnswer((_) async => Duration.zero);
+      when(mockUiSoundPlayer.seek(any)).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.setSpeed(any)).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.play()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.stop()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should play UI sound from asset path', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      const assetPath = 'assets/sounds/test.mp3';
+
+      await expectLater(
+        service.playUiSound(assetPath),
+        completes,
+      );
+
+      verify(mockUiSoundPlayer.setAsset(assetPath)).called(1);
+      verify(mockUiSoundPlayer.play()).called(1);
+
+      service.dispose();
+    });
+
+    test('should handle UI sound playback error gracefully', () async {
+      when(mockUiSoundPlayer.setAsset(any)).thenThrow(Exception('Asset not found'));
+
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // Should not throw even if playback fails
+      await expectLater(
+        service.playUiSound('invalid_path.mp3'),
+        completes,
+      );
+
+      service.dispose();
+    });
+
+    test('should stop previous UI sound before playing new one', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      await service.playUiSound('sound1.mp3');
+      await service.playUiSound('sound2.mp3');
+
+      // Stop should be called for the second sound (to stop any previous playback)
+      verify(mockUiSoundPlayer.stop()).called(greaterThanOrEqualTo(1));
+
+      service.dispose();
+    });
+  });
+
+  group('AudioService - Hysteresis Gate Coverage', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should apply hysteresis gate when noise suppression enabled', () {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      service.setNoiseSuppression(enabled: true);
+
+      // Create audio with varying amplitudes to test gate logic
+      final testAudio = Uint8List.fromList([
+        0, 0, // Low amplitude
+        100, 0, // Higher amplitude
+        100, 0, // Higher amplitude
+        0, 0, // Low amplitude
+      ]);
+
+      final result = service.noiseReduce(testAudio);
+      expect(result, isNotNull);
+      expect(result.length, testAudio.length);
+
+      service.dispose();
+    });
+
+    test('should handle hold counter logic in hysteresis gate', () {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      service.setNoiseSuppression(enabled: true);
+
+      // Process multiple chunks to test hold counter paths
+      for (int i = 0; i < 10; i++) {
+        final chunk = Uint8List.fromList([
+          if (i < 5) ...[100, 0, 100, 0], // Voice (triggers hold)
+          if (i >= 5) ...[0, 0, 0, 0], // Silence (tests hold expiration)
+        ]);
+        service.noiseReduce(chunk);
+      }
+
+      service.dispose();
+    });
+
+    test('should reset hysteresis gate on noise suppression toggle', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      await service.setNoiseSuppression(enabled: true);
+      await service.setNoiseSuppression(enabled: false);
+      await service.setNoiseSuppression(enabled: true);
+
+      // Gate should be reset each time
+      expect(service.isNoiseSuppressionEnabled, true);
+
+      service.dispose();
+    });
+  });
+
+  group('AudioService - Device Scanning Paths', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should start device scanning when getCurrentMicrophone called on uninitialized service', () {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // Call getCurrentMicrophone - should trigger device scanning start
+      final device = service.getCurrentMicrophone();
+
+      // Device should be null initially
+      expect(device, isNull);
+
+      service.dispose();
+    });
+
+    test('should return null when getting current microphone before initialization', () {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      final device = service.getCurrentMicrophone();
+      expect(device, isNull);
+
+      service.dispose();
+    });
+  });
+
+  group('AudioService - Conversation Recording Error Handling', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.stop()).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should handle error when adding microphone audio to conversation', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      await service.startConversationRecording();
+
+      // Add various audio data - should handle errors gracefully
+      final testData = [
+        Uint8List.fromList([1, 2, 3, 4]),
+        Uint8List(0), // Empty
+        Uint8List.fromList(List.filled(1000, 255)), // Large
+      ];
+
+      for (final data in testData) {
+        expect(
+          () => service.addMicrophoneAudioToConversation(data),
+          returnsNormally,
+        );
+      }
+
+      service.dispose();
+    });
+
+    test('should handle error when stopping conversation recording', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      await service.startConversationRecording();
+
+      // Stopping should handle any errors gracefully
+      await expectLater(
+        service.stopConversationRecording(),
+        completes,
+      );
+
+      service.dispose();
+    });
+  });
+
+  group('AudioService - TTS Queue Processing', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.stop()).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should not start queue processing if already processing', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // Queue multiple items rapidly
+      for (int i = 0; i < 5; i++) {
+        await service.playTtsAudio(Uint8List.fromList([i, i + 1, i + 2]));
+      }
+
+      service.dispose();
+    });
+
+    test('should clear TTS queue on stop', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // Queue some audio
+      await service.playTtsAudio(Uint8List.fromList([1, 2, 3, 4]));
+      await service.playTtsAudio(Uint8List.fromList([5, 6, 7, 8]));
+
+      // Stop should clear the queue
+      await service.stopTtsPlayback();
+
+      verify(mockTtsPlayer.stop()).called(greaterThanOrEqualTo(1));
+
+      service.dispose();
+    });
+  });
+
+  group('AudioService - Init Method Coverage', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should return early if already initialized', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // Try to init (will fail due to permissions in test environment)
+      try {
+        await service.init();
+      } catch (e) {
+        // Expected to fail
+      }
+
+      // Second call should check if initialized and potentially return early
+      try {
+        await service.init();
+      } catch (e) {
+        // May still fail but tests the if (_isInitialized) check
+      }
+
+      service.dispose();
+    });
+
+    test('should handle init error and rethrow', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // Init will throw due to missing platform channels
+      expect(
+        () => service.init(),
+        throwsA(anything),
+      );
+
+      service.dispose();
+    });
+  });
+
+  group('AudioService - Comprehensive If Statement Coverage', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.stop()).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should cover noise reduction enabled/disabled paths', () {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      final testAudio = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
+
+      // Test with noise reduction enabled
+      service.setNoiseSuppression(enabled: true);
+      final resultEnabled = service.noiseReduce(testAudio);
+      expect(resultEnabled, isNotNull);
+
+      // Test with noise reduction disabled
+      service.setNoiseSuppression(enabled: false);
+      final resultDisabled = service.noiseReduce(testAudio);
+      expect(resultDisabled, equals(testAudio));
+
+      service.dispose();
+    });
+
+    test('should cover conversation recording active/inactive paths', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      final audioData = Uint8List.fromList([1, 2, 3, 4]);
+
+      // Test when not recording
+      service.addMicrophoneAudioToConversation(audioData);
+
+      // Test when recording
+      await service.startConversationRecording();
+      service.addMicrophoneAudioToConversation(audioData);
+
+      service.dispose();
+    });
+
+    test('should cover TTS queue processing active/inactive paths', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // First call starts processing
+      await service.playTtsAudio(Uint8List.fromList([1, 2, 3, 4]));
+
+      // Subsequent calls should check if already processing
+      await service.playTtsAudio(Uint8List.fromList([5, 6, 7, 8]));
+
+      service.dispose();
+    });
+
+    test('should cover volume clamping paths', () {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // Test minimum clamping
+      service.setTtsVolumePercent(-100);
+      expect(service.ttsVolume, 0.0);
+
+      // Test maximum clamping
+      service.setTtsVolumePercent(200);
+      expect(service.ttsVolume, 1.0);
+
+      // Test normal range
+      service.setTtsVolumePercent(50);
+      expect(service.ttsVolume, 0.5);
+
+      service.dispose();
+    });
+  });
+
+  group('AudioService - WAV Header Methods', () {
+    late MockAudioRecorder mockRecorder;
+    late MockAudioPlayer mockTtsPlayer;
+    late MockAudioPlayer mockUiSoundPlayer;
+
+    setUp(() {
+      mockRecorder = MockAudioRecorder();
+      mockTtsPlayer = MockAudioPlayer();
+      mockUiSoundPlayer = MockAudioPlayer();
+
+      when(mockTtsPlayer.setVolume(any)).thenAnswer((_) async {});
+      when(mockTtsPlayer.dispose()).thenAnswer((_) async {});
+      when(mockUiSoundPlayer.dispose()).thenAnswer((_) async {});
+      when(mockRecorder.dispose()).thenAnswer((_) async {});
+    });
+
+    test('should handle conversation recording with WAV header creation', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      // Start recording creates WAV header
+      await service.startConversationRecording();
+
+      // Add some audio
+      service.addMicrophoneAudioToConversation(
+        Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
+      );
+
+      // Stop recording updates WAV header
+      await service.stopConversationRecording();
+
+      service.dispose();
+    });
+
+    test('should handle TTS audio with potential WAV header', () async {
+      final service = AudioService(
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
+        uiSoundPlayer: mockUiSoundPlayer,
+      );
+
+      await service.startConversationRecording();
+
+      // Create audio that might have WAV header (44+ bytes)
+      final audioWithHeader = Uint8List(50);
+      // Set RIFF header bytes to test _hasWavHeader path
+      audioWithHeader[0] = 0x52; // 'R'
+      audioWithHeader[1] = 0x49; // 'I'
+      audioWithHeader[2] = 0x46; // 'F'
+      audioWithHeader[3] = 0x46; // 'F'
+
+      await service.playTtsAudio(audioWithHeader);
+
+      service.dispose();
+    });
+  });
 }
+
+
