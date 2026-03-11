@@ -97,8 +97,9 @@ class VoiceCommandService {
 
   VoiceCommandService({
     required AudioService audioService,
+    AudioRecorder? recorder,
   }) : _audioService = audioService {
-    _recorder = AudioRecorder();
+    _recorder = recorder ?? AudioRecorder();
     _voiceCommandKeywords = _buildVoiceCommandKeywords();
     _roomCodeKeywords = _buildRoomCodeKeywords();
 
