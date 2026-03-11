@@ -505,6 +505,48 @@ class _ConversationPageState extends State<ConversationPage>
               ],
             ),
           ),
+        // Recording status indicator
+        if (conversationViewModel.isTranslationActive)
+          Padding(
+            padding: EdgeInsets.only(top: _kSpacingSmall),
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: _kBadgeHorizontal,
+                vertical: _kBadgeVertical,
+              ),
+              decoration: BoxDecoration(
+                color: conversationViewModel.isRecording
+                    ? Colors.red.withValues(alpha: _kColorTransparencyAlpha)
+                    : Colors.grey.withValues(alpha: _kColorTransparencyAlpha),
+                borderRadius: BorderRadius.circular(_kBadgeRadius),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    conversationViewModel.isRecording
+                        ? Icons.fiber_manual_record
+                        : Icons.fiber_manual_record_outlined,
+                    size: _kIconSizeSmall,
+                    color: conversationViewModel.isRecording
+                        ? Colors.red
+                        : Colors.grey,
+                  ),
+                  SizedBox(width: _kSpacingXSmall),
+                  Text(
+                    conversationViewModel.isRecording
+                        ? 'Recording'
+                        : 'Not recording',
+                    style: TextStyle(
+                      color: conversationViewModel.isRecording
+                          ? Colors.red
+                          : Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         // Partner speaking indicator
         Container(
           height: _kSpeakingIndicatorHeight,
@@ -680,6 +722,49 @@ class _ConversationPageState extends State<ConversationPage>
                     ),
                   ),
                 ],
+              ),
+            ),
+          // Recording status indicator
+          if (conversationViewModel.isTranslationActive)
+            Padding(
+              padding: EdgeInsets.only(left: _kSpacingSmall),
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: _kSpacingSmall,
+                  vertical: _kSpacingXSmall,
+                ),
+                decoration: BoxDecoration(
+                  color: conversationViewModel.isRecording
+                      ? Colors.red.withValues(alpha: _kColorTransparencyAlpha)
+                      : Colors.grey.withValues(alpha: _kColorTransparencyAlpha),
+                  borderRadius: BorderRadius.circular(_kBadgeRadius),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      conversationViewModel.isRecording
+                          ? Icons.fiber_manual_record
+                          : Icons.fiber_manual_record_outlined,
+                      size: _kIconSizeSmall,
+                      color: conversationViewModel.isRecording
+                          ? Colors.red
+                          : Colors.grey,
+                    ),
+                    SizedBox(width: _kSpacingXSmall),
+                    Text(
+                      conversationViewModel.isRecording
+                          ? 'Recording'
+                          : 'Not recording',
+                      style: TextStyle(
+                        color: conversationViewModel.isRecording
+                            ? Colors.red
+                            : Colors.grey,
+                        fontSize: _kFontSizeSmall,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],

@@ -49,6 +49,7 @@ class ConversationViewModel extends ChangeNotifier {
   bool get hasTranslationError => _hasTranslationError;
   TranslatorStatus get translationStatus => _translatorViewModel.status;
   String? get mySessionId => _mySessionId;
+  bool get isRecording => _bothAllowRecording;
   TranslatorViewModel get translatorService => _translatorViewModel;
 
   /// Setup callbacks for the TranslatorViewModel
