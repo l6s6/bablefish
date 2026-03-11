@@ -69,8 +69,46 @@ void main(){
       test('Initial values correct', () {
         expect(roomViewModel.currentUser, isNull);
         expect(roomViewModel.currentRoom, isNull);
+        expect(roomViewModel.conversationViewModel, mockConversationViewModel);
         expect(roomViewModel.isLoading, false);
         expect(roomViewModel.isInRoom, false);
+      });
+
+      test('should update session ID in roomService when conversationViewModel triggers callback', () async {
+        void Function(String)? capturedCallback;
+
+        when(() => mockConversationViewModel.onSessionIdCreated = any())
+            .thenAnswer((invocation) {
+          capturedCallback = invocation.positionalArguments[0] as void Function(String)?;
+          return null;
+        });
+
+        roomViewModel = RoomViewModel(
+          roomService: mockRoomService,
+          conversationViewModel: mockConversationViewModel,
+        );
+
+        when(() => mockRoomService.createRoom(any())).thenAnswer((_) async => testRoomData);
+        when(() => mockRoomService.listenToRoom(any())).thenAnswer((_) => const Stream.empty());
+        when(() => mockRoomService.updateSessionId(
+          roomCode: any(named: 'roomCode'),
+          userId: any(named: 'userId'),
+          sessionId: any(named: 'sessionId'),
+          isHost: any(named: 'isHost'),
+        ),).thenAnswer((_) async => {});
+
+        await roomViewModel.createRoom(testUser);
+
+        const String newSessionId = 'session-xyz';
+        expect(capturedCallback, isNotNull, reason: 'Callback not set in constructor');
+        capturedCallback!(newSessionId);
+
+        verify(() => mockRoomService.updateSessionId(
+          roomCode: testRoomData.roomCode,
+          userId: testUser.userId,
+          sessionId: newSessionId,
+          isHost: true,
+        ),).called(1);
       });
     });
     /// Tests for the createRoom method.
@@ -178,8 +216,61 @@ void main(){
 
         await controller.close();
       });
+
+      test('should stop conversation and clear transcript when partner leaves (connected -> waiting)', () async {
+        final controller = StreamController<RoomData?>();
+
+        when(() => mockRoomService.listenToRoom(any())).thenAnswer((_) => controller.stream);
+        when(() => mockRoomService.createRoom(any())).thenAnswer((_) async => testRoomData);
+
+        when(() => mockConversationViewModel.startConversation(
+          currentUser: any(named: 'currentUser'),
+          roomData: any(named: 'roomData'),
+          isHost: any(named: 'isHost'),
+          partnerName: any(named: 'partnerName'),
+        ),).thenAnswer((_) async => 'fake-session-id');
+
+        when(() => mockConversationViewModel.isTranslationActive).thenReturn(true);
+        when(() => mockConversationViewModel.stopConversation()).thenAnswer((_) async => {});
+        when(() => mockConversationViewModel.mySessionId).thenReturn('my-id');
+
+        await roomViewModel.createRoom(testUser);
+
+        final connectedRoom = RoomData(
+          roomCode: RoomCodes.heidelberg,
+          host: testUser,
+          guest: const User(
+              userId: 'guest',
+              username: 'Guest',
+              ltToken: '',
+              language: Languages.german,
+              ttsVolume: 80,
+              allowRecording: false,
+          ),
+          status: RoomStatus.connected,
+        );
+
+        controller.add(connectedRoom);
+
+        await Future.delayed(Duration.zero);
+
+        final waitingRoom = RoomData(
+          roomCode: RoomCodes.heidelberg,
+          host: testUser,
+          status: RoomStatus.waiting,
+        );
+
+        controller.add(waitingRoom);
+        await Future.delayed(Duration.zero);
+
+        verify(() => mockConversationViewModel.stopConversation()).called(1);
+        verify(() => mockConversationViewModel.clearTranscript()).called(1);
+        expect(roomViewModel.currentRoom!.status, RoomStatus.waiting);
+
+        await controller.close();
+      });
     });
-    /// Test for Error handling
+    /// Test for Error handling.
     group('Error Handling', () {
       test('should set isLoading to false when not able to joinRoom', () async {
         when(() => mockRoomService.joinRoom(any(), any())).thenThrow(Exception('Network Error'));
@@ -188,6 +279,32 @@ void main(){
         } catch (_) {}
 
         expect(roomViewModel.isLoading, false);
+      });
+    });
+
+    /// Test for the dispose method.
+    group('Dispose', () {
+      test('should cancel room subscription when disposed', () async {
+        final controller = StreamController<RoomData?>();
+        when(() => mockRoomService.listenToRoom(any())).thenAnswer((_) => controller.stream);
+        when(() => mockRoomService.createRoom(any())).thenAnswer((_) async => testRoomData);
+
+        await roomViewModel.createRoom(testUser);
+
+        roomViewModel.dispose();
+
+        final connectedRoom = RoomData(
+          roomCode: testRoomData.roomCode,
+          host: testUser,
+          status: RoomStatus.connected,
+        );
+        controller.add(connectedRoom);
+
+        await Future.delayed(Duration.zero);
+
+        expect(roomViewModel.currentRoom!.status, RoomStatus.waiting);
+
+        await controller.close();
       });
     });
   });

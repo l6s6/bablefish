@@ -363,6 +363,13 @@ class MockConversationViewModel extends _i1.Mock
       ) as bool);
 
   @override
+  bool get isMuted => (super.noSuchMethod(
+        Invocation.getter(#isMuted),
+        returnValue: false,
+        returnValueForMissingStub: false,
+      ) as bool);
+
+  @override
   _i4.TranslatorViewModel get translatorService => (super.noSuchMethod(
         Invocation.getter(#translatorService),
         returnValue: _FakeTranslatorViewModel_2(
@@ -390,6 +397,15 @@ class MockConversationViewModel extends _i1.Mock
         returnValue: false,
         returnValueForMissingStub: false,
       ) as bool);
+
+  @override
+  void toggleMute() => super.noSuchMethod(
+        Invocation.method(
+          #toggleMute,
+          [],
+        ),
+        returnValueForMissingStub: null,
+      );
 
   @override
   void setConnected(bool? value) => super.noSuchMethod(
