@@ -76,9 +76,9 @@ class AudioService {
   int _holdCounter = 0;
 
   // Attributes
-  final AudioRecorder _recorder = AudioRecorder();
-  final ja.AudioPlayer _ttsPlayer = ja.AudioPlayer();
-  final ja.AudioPlayer _uiSoundPlayer = ja.AudioPlayer();
+  final AudioRecorder _recorder;
+  final ja.AudioPlayer _ttsPlayer;
+  final ja.AudioPlayer _uiSoundPlayer;
 
   bool _isInitialized = false;
   bool _noiseSuppressionEnabled = true;
@@ -117,7 +117,13 @@ class AudioService {
   InputDevice? get selectedDevice => _selectedDevice;
   bool get devicesLoaded => _devicesLoaded;
 
-  AudioService() {
+  AudioService({
+    AudioRecorder? recorder,
+    ja.AudioPlayer? ttsPlayer,
+    ja.AudioPlayer? uiSoundPlayer,
+  })  : _recorder = recorder ?? AudioRecorder(),
+        _ttsPlayer = ttsPlayer ?? ja.AudioPlayer(),
+        _uiSoundPlayer = uiSoundPlayer ?? ja.AudioPlayer() {
     _initInBackground();
   }
 
