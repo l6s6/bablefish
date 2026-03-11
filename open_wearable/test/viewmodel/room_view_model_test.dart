@@ -270,7 +270,7 @@ void main(){
         await controller.close();
       });
     });
-    /// Test for Error handling
+    /// Test for Error handling.
     group('Error Handling', () {
       test('should set isLoading to false when not able to joinRoom', () async {
         when(() => mockRoomService.joinRoom(any(), any())).thenThrow(Exception('Network Error'));
@@ -282,7 +282,7 @@ void main(){
       });
     });
 
-    /// Test for the dispose method
+    /// Test for the dispose method.
     group('Dispose', () {
       test('should cancel room subscription when disposed', () async {
         final controller = StreamController<RoomData?>();
