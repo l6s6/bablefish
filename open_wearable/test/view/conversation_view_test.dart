@@ -33,6 +33,7 @@ void main() {
       when(mockConversationViewModel.transcript).thenReturn([]);
       when(mockConversationViewModel.hasTranslationError).thenReturn(false);
       when(mockConversationViewModel.isTranslationActive).thenReturn(false);
+      when(mockConversationViewModel.isRecording).thenReturn(false);
       when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
       when(mockConversationViewModel.translationStatus)
           .thenReturn(TranslatorStatus.ready);
@@ -518,6 +519,89 @@ void main() {
 
         // No back arrow icon in AppBar
         expect(find.byIcon(Icons.arrow_back), findsNothing);
+      });
+    });
+
+    group('Recording indicator', () {
+      testWidgets('shows "Recording" badge when recording is active',
+          (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+        when(mockConversationViewModel.isRecording).thenReturn(true);
+        when(mockConversationViewModel.translationStatus)
+            .thenReturn(TranslatorStatus.translating);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Recording'), findsOneWidget);
+        expect(find.byIcon(Icons.fiber_manual_record), findsOneWidget);
+      });
+
+      testWidgets('shows "Not recording" badge when recording is not allowed',
+          (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+        when(mockConversationViewModel.isRecording).thenReturn(false);
+        when(mockConversationViewModel.translationStatus)
+            .thenReturn(TranslatorStatus.translating);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Not recording'), findsOneWidget);
+        expect(find.byIcon(Icons.fiber_manual_record_outlined), findsOneWidget);
+      });
+
+      testWidgets('does not show recording badge when translation is inactive',
+          (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isTranslationActive).thenReturn(false);
+        when(mockConversationViewModel.isRecording).thenReturn(false);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Recording'), findsNothing);
+        expect(find.text('Not recording'), findsNothing);
+      });
+
+      testWidgets('shows recording badge in landscape mode',
+          (WidgetTester tester) async {
+        setLandscapeSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+        when(mockConversationViewModel.isRecording).thenReturn(true);
+        when(mockConversationViewModel.translationStatus)
+            .thenReturn(TranslatorStatus.translating);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Recording'), findsOneWidget);
+      });
+
+      testWidgets('shows not recording badge in landscape mode',
+          (WidgetTester tester) async {
+        setLandscapeSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+        when(mockConversationViewModel.isRecording).thenReturn(false);
+        when(mockConversationViewModel.translationStatus)
+            .thenReturn(TranslatorStatus.translating);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Not recording'), findsOneWidget);
       });
     });
   });
