@@ -356,6 +356,13 @@ class MockConversationViewModel extends _i1.Mock
       ) as _i12.TranslatorStatus);
 
   @override
+  bool get isRecording => (super.noSuchMethod(
+        Invocation.getter(#isRecording),
+        returnValue: false,
+        returnValueForMissingStub: false,
+      ) as bool);
+
+  @override
   _i4.TranslatorViewModel get translatorService => (super.noSuchMethod(
         Invocation.getter(#translatorService),
         returnValue: _FakeTranslatorViewModel_2(
