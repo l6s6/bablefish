@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart'; // For controlling time in tests
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
@@ -9,6 +10,13 @@ import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_servi
 
 import '../model/translator_status.dart';
 import '../services/translator_service/lt_connection.dart';
+
+// Factory type definition for LTConnection, allowing injection of a mock in tests
+typedef LTConnectionFactory = LTConnection Function({
+  required String url,
+  required String token,
+  required AudioService audioService,
+});
 
 /// ViewModel that manages the simultaneous translation between two users.
 ///
@@ -22,6 +30,7 @@ class TranslatorViewModel extends ChangeNotifier {
   LTConnection? _ltConnection;
   LTConnection? _ownSessionListener;
   final AudioService _audioService;
+  final LTConnectionFactory _connectionFactory; // Factory for creating LTConnection instances, injected for testability
 
   String? _mySessionId;
   String? _partnerSessionId;
@@ -56,8 +65,13 @@ class TranslatorViewModel extends ChangeNotifier {
   List<String> get transcript => List.unmodifiable(_transcript);
   bool get isPartnerSpeaking => _isPartnerSpeaking;
 
-  TranslatorViewModel({AudioService? audioService})
-      : _audioService = audioService ?? AudioService();
+  TranslatorViewModel({
+    AudioService? audioService, 
+    LTConnectionFactory? connectionFactory,
+  })  : _audioService = audioService ?? AudioService(),
+        _connectionFactory = connectionFactory ??
+            (({required url, required token, required audioService}) =>
+                LTConnection(url: url, token: token, audioService: audioService));
 
   /// Initialize translation for a room.
   /// Call this when both users are in the room (RoomStatus.connected).
@@ -110,7 +124,7 @@ class TranslatorViewModel extends ChangeNotifier {
       throw Exception('LT_TOKEN not configured');
     }
 
-    _ltConnection = LTConnection(
+    _ltConnection = _connectionFactory(
       url: ltUrl,
       token: ltToken,
       audioService: _audioService,
@@ -180,7 +194,7 @@ class TranslatorViewModel extends ChangeNotifier {
     } catch (e) {
       debugPrint('TranslatorViewModel: Error loading .env file: $e');
     }
-    _ownSessionListener = LTConnection(
+    _ownSessionListener = _connectionFactory(
       url: ltUrl,
       token: ltToken!,
       audioService: _audioService,
@@ -273,7 +287,7 @@ class TranslatorViewModel extends ChangeNotifier {
   /// - After a long pause (timeout), a new entry is created even for the same speaker
   /// - If the new text is a superset of the existing text, we replace it instead of appending
   void _addToTranscript(String speaker, String text) {
-    final now = DateTime.now();
+    final now = clock.now(); // Use clock package to allow time control in tests
     final trimmedText = text.trim();
 
     if (trimmedText.isEmpty) return;
@@ -386,6 +400,11 @@ class TranslatorViewModel extends ChangeNotifier {
     _status = newStatus;
     onStatusChanged?.call(newStatus);
     debugPrint('TranslatorViewModel: Status: ${newStatus.displayName}');
+  }
+
+  @visibleForTesting
+  void addTranscriptEntryForTesting(String speaker, String text) {
+    _addToTranscript(speaker, text);
   }
 
   @override
