@@ -15,7 +15,6 @@ class MockEarableService extends Mock implements EarableService {}
 class MockWearablesProvider extends Mock implements WearablesProvider {}
 
 /// Fake Wearable for tests
-// TODO: Replace with real FakeWearable class with required properties (name, etc.) if compilation fails
 class FakeWearable extends Fake implements Wearable {}
 
 void main() {
