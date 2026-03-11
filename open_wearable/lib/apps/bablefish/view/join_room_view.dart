@@ -124,7 +124,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
       // Show error message and allow re-scanning
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('This Room does not exists.'),
+          content: Text('This Room does not exists or is already full.'),
           backgroundColor: Colors.red,
         ),
       );

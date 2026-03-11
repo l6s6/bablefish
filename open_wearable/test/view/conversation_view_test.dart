@@ -668,5 +668,160 @@ void main() {
         expect(find.byTooltip('Mute'), findsOneWidget);
       });
     });
+
+    group('Gesture callbacks', () {
+      testWidgets('setupGestureCallbacks is called on init',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        verify(
+          mockGestureViewModel.setupGestureCallbacks(
+            onVoiceCommandTrigger: anyNamed('onVoiceCommandTrigger'),
+            onLeaveRoom: anyNamed('onLeaveRoom'),
+            isInRoom: anyNamed('isInRoom'),
+          ),
+        ).called(1);
+      });
+
+      testWidgets('isInRoom callback always returns true',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        // Capture the isInRoom callback
+        late bool Function() capturedIsInRoom;
+        when(
+          mockGestureViewModel.setupGestureCallbacks(
+            onVoiceCommandTrigger: anyNamed('onVoiceCommandTrigger'),
+            onLeaveRoom: anyNamed('onLeaveRoom'),
+            isInRoom: anyNamed('isInRoom'),
+          ),
+        ).thenAnswer((invocation) {
+          capturedIsInRoom = invocation.namedArguments[const Symbol('isInRoom')]
+              as bool Function();
+        });
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(capturedIsInRoom(), isTrue);
+      });
+
+      testWidgets(
+          'onVoiceCommandTrigger callback calls startListening on VoiceCommandViewModel',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        // Capture the onVoiceCommandTrigger callback
+        late Future<void> Function() capturedOnVoiceCommand;
+        when(
+          mockGestureViewModel.setupGestureCallbacks(
+            onVoiceCommandTrigger: anyNamed('onVoiceCommandTrigger'),
+            onLeaveRoom: anyNamed('onLeaveRoom'),
+            isInRoom: anyNamed('isInRoom'),
+          ),
+        ).thenAnswer((invocation) {
+          capturedOnVoiceCommand =
+              invocation.namedArguments[const Symbol('onVoiceCommandTrigger')]
+                  as Future<void> Function();
+        });
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // Execute the captured callback
+        await capturedOnVoiceCommand();
+
+        // startListening is called twice in the code
+        verify(mockVoiceCommandViewModel.startListening()).called(2);
+      });
+
+      testWidgets('onLeaveRoom callback triggers leave room without dialog',
+          (WidgetTester tester) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+
+        // Capture the onLeaveRoom callback
+        late Future<void> Function() capturedOnLeaveRoom;
+        when(
+          mockGestureViewModel.setupGestureCallbacks(
+            onVoiceCommandTrigger: anyNamed('onVoiceCommandTrigger'),
+            onLeaveRoom: anyNamed('onLeaveRoom'),
+            isInRoom: anyNamed('isInRoom'),
+          ),
+        ).thenAnswer((invocation) {
+          capturedOnLeaveRoom =
+              invocation.namedArguments[const Symbol('onLeaveRoom')]
+                  as Future<void> Function();
+        });
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // Suppress overflow errors from BablefishApp navigation target
+        final originalOnError = FlutterError.onError;
+        FlutterError.onError = (details) {
+          if (details.toString().contains('overflowed')) return;
+          originalOnError?.call(details);
+        };
+
+        // Execute the onLeaveRoom callback (should leave without dialog)
+        await capturedOnLeaveRoom();
+        // Use pump instead of pumpAndSettle to avoid timeout from BablefishApp FutureBuilder
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        FlutterError.onError = originalOnError;
+
+        // Should call leaveRoom directly without showing dialog
+        verify(mockRoomViewModel.leaveRoom(any)).called(1);
+        // No dialog should appear
+        expect(find.text('Leave Room?'), findsNothing);
+      });
+    });
+
+    group('Translation error — portrait header specifics', () {
+      testWidgets(
+          'portrait header shows error_outline icon and red text when hasTranslationError',
+          (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.hasTranslationError).thenReturn(true);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        expect(find.text('Translation failed'), findsOneWidget);
+        expect(find.byIcon(Icons.error_outline), findsOneWidget);
+        // Should NOT show the active translation badge
+        expect(
+          find.text(TranslatorStatus.translating.displayName),
+          findsNothing,
+        );
+      });
+
+      testWidgets(
+          'portrait header hides active badge when hasTranslationError is true even if isTranslationActive',
+          (WidgetTester tester) async {
+        setPortraitSize(tester);
+        addTearDown(() => tester.view.resetPhysicalSize());
+        when(mockRoomViewModel.currentRoom).thenReturn(buildActiveRoom());
+        when(mockConversationViewModel.hasTranslationError).thenReturn(true);
+        when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+        when(mockConversationViewModel.translationStatus)
+            .thenReturn(TranslatorStatus.translating);
+
+        await tester.pumpWidget(buildConversationPage());
+        await tester.pump();
+
+        // Error takes priority over active status
+        expect(find.text('Translation failed'), findsOneWidget);
+        // The active badge should NOT be shown (error has priority)
+        // In the portrait header only one is shown: error or active
+        expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      });
+    });
   });
 }

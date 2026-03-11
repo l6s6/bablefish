@@ -90,22 +90,32 @@ class BablefishApp extends StatelessWidget {
   Widget _buildErrorView(BuildContext context, Object error) {
     return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.error,
-              color: Colors.red,
-              size: _kErrorIconSize,
-            ),
-            const SizedBox(height: _kErrorMessageSpacing),
-            Text('$_kInitializationFailedMessage: $error'),
-            const SizedBox(height: _kErrorButtonSpacing),
-            ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text(_kGoBackButtonLabel),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error,
+                color: Colors.red,
+                size: _kErrorIconSize,
+              ),
+              const SizedBox(height: _kErrorMessageSpacing),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: _kErrorMessageSpacing),
+                child: Text(
+                  '$_kInitializationFailedMessage: $error',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: _kErrorButtonSpacing),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text(_kGoBackButtonLabel),
+              ),
+            ],
+          ),
         ),
       ),
     );

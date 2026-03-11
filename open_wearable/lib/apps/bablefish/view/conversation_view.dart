@@ -203,9 +203,7 @@ class _ConversationPageState extends State<ConversationPage>
           actions: [
             // Mute/unmute microphone toggle
             IconButton(
-              onPressed: () {
-                conversationViewModel.toggleMute();
-              },
+              onPressed: conversationViewModel.toggleMute,
               icon: Icon(
                 conversationViewModel.isMuted ? Icons.mic_off : Icons.mic,
               ),

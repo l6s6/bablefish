@@ -94,6 +94,10 @@ class RoomViewModel extends ChangeNotifier {
       debugPrint('RoomViewModel: Room code not found: $roomCode');
     }
 
+    if (currentRoom == null) {
+      return false;
+    }
+
     _isLoading = false;
     notifyListeners();
 
