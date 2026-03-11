@@ -215,4 +215,348 @@ void main() {
       expect(names.length, roomCodes.length);
     });
   });
+
+  group('VoiceCommandService - Error Handling', () {
+    late MockAudioService mockAudioService;
+    late MockAudioRecorder mockAudioRecorder;
+
+    setUp(() {
+      mockAudioService = MockAudioService();
+      mockAudioRecorder = MockAudioRecorder();
+
+      when(mockAudioService.isInitialized).thenReturn(true);
+      when(mockAudioService.getCurrentMicrophone()).thenReturn(null);
+      when(mockAudioService.noiseReduce(any)).thenAnswer((inv) {
+        return inv.positionalArguments[0] as Uint8List;
+      });
+    });
+
+    test('should handle null keywords gracefully', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      final result = service.voiceCommandFromKeyword('');
+      expect(result, null);
+
+      service.dispose();
+    });
+
+    test('should handle whitespace-only keywords', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      final result = service.voiceCommandFromKeyword('   ');
+      expect(result, null);
+
+      service.dispose();
+    });
+
+    test('should handle very long keywords', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      final longKeyword = 'this is a very long keyword that should not match ' * 10;
+      final result = service.voiceCommandFromKeyword(longKeyword);
+      expect(result, null);
+
+      service.dispose();
+    });
+
+    test('should handle special characters in keywords', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      final result1 = service.voiceCommandFromKeyword('create@room#');
+      expect(result1, null);
+
+      final result2 = service.voiceCommandFromKeyword('join-room!');
+      expect(result2, null);
+
+      service.dispose();
+    });
+
+    test('should handle numbers in keywords', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      final result = service.voiceCommandFromKeyword('create room 123');
+      expect(result, null);
+
+      service.dispose();
+    });
+  });
+
+  group('VoiceCommandService - Edge Cases', () {
+    late MockAudioService mockAudioService;
+    late MockAudioRecorder mockAudioRecorder;
+
+    setUp(() {
+      mockAudioService = MockAudioService();
+      mockAudioRecorder = MockAudioRecorder();
+
+      when(mockAudioService.isInitialized).thenReturn(true);
+      when(mockAudioService.getCurrentMicrophone()).thenReturn(null);
+      when(mockAudioService.noiseReduce(any)).thenAnswer((inv) {
+        return inv.positionalArguments[0] as Uint8List;
+      });
+    });
+
+    test('should handle mixed case with punctuation', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      final result1 = service.voiceCommandFromKeyword('CREATE ROOM.');
+      expect(result1, null); // Punctuation not handled in normalization
+
+      final result2 = service.roomCodeFromKeyword('LONDON,');
+      expect(result2, null); // Punctuation not handled
+
+      service.dispose();
+    });
+
+    test('should handle partial matches correctly', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      // Partial matches should not work
+      final result1 = service.voiceCommandFromKeyword('create');
+      expect(result1, null);
+
+      final result2 = service.voiceCommandFromKeyword('room');
+      expect(result2, null);
+
+      service.dispose();
+    });
+
+    test('should handle room codes with different capitalizations', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      expect(service.roomCodeFromKeyword('London'), RoomCodes.london);
+      expect(service.roomCodeFromKeyword('PARIS'), RoomCodes.paris);
+      expect(service.roomCodeFromKeyword('ToKyO'), RoomCodes.tokyo);
+      expect(service.roomCodeFromKeyword('new YORK'), RoomCodes.newYork);
+      expect(service.roomCodeFromKeyword('LOS angeles'), RoomCodes.losAngeles);
+
+      service.dispose();
+    });
+
+    test('should handle all room codes correctly', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      // Test a sampling of room codes from the actual enum
+      final testCases = {
+        'amsterdam': RoomCodes.amsterdam,
+        'athens': RoomCodes.athens,
+        'berlin': RoomCodes.berlin,
+        'brussels': RoomCodes.brussels,
+        'budapest': RoomCodes.budapest,
+        'dublin': RoomCodes.dublin,
+        'hamburg': RoomCodes.hamburg,
+        'helsinki': RoomCodes.helsinki,
+        'lisbon': RoomCodes.lisbon,
+        'london': RoomCodes.london,
+        'madrid': RoomCodes.madrid,
+        'moscow': RoomCodes.moscow,
+        'munich': RoomCodes.munich,
+        'oslo': RoomCodes.oslo,
+        'paris': RoomCodes.paris,
+        'stockholm': RoomCodes.stockholm,
+        'vienna': RoomCodes.vienna,
+        'zurich': RoomCodes.zurich,
+        'heidelberg': RoomCodes.heidelberg,
+        'chicago': RoomCodes.chicago,
+        'havana': RoomCodes.havana,
+        'lima': RoomCodes.lima,
+        'los angeles': RoomCodes.losAngeles,
+        'mexico city': RoomCodes.mexicoCity,
+        'new york': RoomCodes.newYork,
+        'rio': RoomCodes.rio,
+        'santiago': RoomCodes.santiago,
+        'toronto': RoomCodes.toronto,
+        'washington': RoomCodes.washington,
+        'bangkok': RoomCodes.bangkok,
+        'dubai': RoomCodes.dubai,
+        'istanbul': RoomCodes.istanbul,
+        'jakarta': RoomCodes.jakarta,
+        'mumbai': RoomCodes.mumbai,
+        'singapore': RoomCodes.singapore,
+        'tokyo': RoomCodes.tokyo,
+        'cairo': RoomCodes.cairo,
+        'lagos': RoomCodes.lagos,
+        'nairobi': RoomCodes.nairobi,
+        'auckland': RoomCodes.auckland,
+        'melbourne': RoomCodes.melbourne,
+        'sydney': RoomCodes.sydney,
+      };
+
+      for (final entry in testCases.entries) {
+        final result = service.roomCodeFromKeyword(entry.key);
+        expect(result, entry.value,
+            reason: 'Failed to match "${entry.key}" to ${entry.value}');
+      }
+
+      service.dispose();
+    });
+
+    test('should not match similar but different room names', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      // These should NOT match
+      expect(service.roomCodeFromKeyword('londonderry'), null);
+      expect(service.roomCodeFromKeyword('new orleans'), null);
+      expect(service.roomCodeFromKeyword('york'), null);
+      expect(service.roomCodeFromKeyword('angeles'), null);
+
+      service.dispose();
+    });
+
+    test('should handle consecutive spaces in room codes', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      // Multiple consecutive spaces are NOT normalized in the current implementation
+      // So these should NOT match and return null
+      expect(service.roomCodeFromKeyword('new    york'), null);
+      expect(service.roomCodeFromKeyword('los     angeles'), null);
+
+      // Single spaces work correctly
+      expect(service.roomCodeFromKeyword('new york'), RoomCodes.newYork);
+      expect(service.roomCodeFromKeyword('los angeles'), RoomCodes.losAngeles);
+
+      service.dispose();
+    });
+
+    test('should handle tabs and other whitespace', () {
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      expect(service.voiceCommandFromKeyword('\tcreate room\t'),
+          VoiceCommands.createRoom);
+      expect(service.voiceCommandFromKeyword('\njoin room\n'),
+          VoiceCommands.joinRoom);
+      expect(service.roomCodeFromKeyword('\tlondon\n'), RoomCodes.london);
+
+      service.dispose();
+    });
+  });
+
+  group('VoiceCommandService - Multiple Disposals', () {
+    test('should handle multiple dispose calls safely', () {
+      final mockAudioService = MockAudioService();
+      final mockAudioRecorder = MockAudioRecorder();
+
+      when(mockAudioService.isInitialized).thenReturn(true);
+      when(mockAudioService.getCurrentMicrophone()).thenReturn(null);
+      when(mockAudioService.noiseReduce(any)).thenAnswer((inv) {
+        return inv.positionalArguments[0] as Uint8List;
+      });
+
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      // Should not throw on multiple disposals
+      expect(() => service.dispose(), returnsNormally);
+      expect(() => service.dispose(), returnsNormally);
+      expect(() => service.dispose(), returnsNormally);
+    });
+  });
+
+  group('VoiceCommandService - Initialization', () {
+    test('should initialize service on construction', () {
+      final mockAudioService = MockAudioService();
+      final mockAudioRecorder = MockAudioRecorder();
+
+      when(mockAudioService.isInitialized).thenReturn(true);
+      when(mockAudioService.getCurrentMicrophone()).thenReturn(null);
+      when(mockAudioService.noiseReduce(any)).thenAnswer((inv) {
+        return inv.positionalArguments[0] as Uint8List;
+      });
+
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      // Service should be created successfully
+      expect(service, isNotNull);
+
+      service.dispose();
+    });
+
+    test('should build voice command keywords on initialization', () {
+      final mockAudioService = MockAudioService();
+      final mockAudioRecorder = MockAudioRecorder();
+
+      when(mockAudioService.isInitialized).thenReturn(true);
+      when(mockAudioService.getCurrentMicrophone()).thenReturn(null);
+      when(mockAudioService.noiseReduce(any)).thenAnswer((inv) {
+        return inv.positionalArguments[0] as Uint8List;
+      });
+
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      // Verify keywords are loaded by testing conversions
+      expect(service.voiceCommandFromKeyword('create room'),
+          VoiceCommands.createRoom);
+      expect(service.voiceCommandFromKeyword('join room'),
+          VoiceCommands.joinRoom);
+
+      service.dispose();
+    });
+
+    test('should build room code keywords on initialization', () {
+      final mockAudioService = MockAudioService();
+      final mockAudioRecorder = MockAudioRecorder();
+
+      when(mockAudioService.isInitialized).thenReturn(true);
+      when(mockAudioService.getCurrentMicrophone()).thenReturn(null);
+      when(mockAudioService.noiseReduce(any)).thenAnswer((inv) {
+        return inv.positionalArguments[0] as Uint8List;
+      });
+
+      final service = VoiceCommandService(
+        audioService: mockAudioService,
+        recorder: mockAudioRecorder,
+      );
+
+      // Verify room codes are loaded
+      expect(service.roomCodeFromKeyword('london'), RoomCodes.london);
+      expect(service.roomCodeFromKeyword('paris'), RoomCodes.paris);
+      expect(service.roomCodeFromKeyword('tokyo'), RoomCodes.tokyo);
+
+      service.dispose();
+    });
+  });
 }
