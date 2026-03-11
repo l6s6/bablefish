@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
+import 'package:open_wearable/apps/bablefish/model/recording.dart';
 import 'package:open_wearable/apps/bablefish/model/room_codes.dart';
 import 'package:open_wearable/apps/bablefish/model/room_data.dart';
 import 'package:open_wearable/apps/bablefish/model/room_status.dart';
 import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
+import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
+import 'package:open_wearable/apps/bablefish/view/recordings_list_view.dart';
 import 'package:open_wearable/apps/bablefish/view/sessions_view.dart';
 
 import '../test/test_helper.dart';
@@ -326,6 +329,297 @@ void main() {
 
       // Empty state placeholder should NOT be shown
       expect(find.text('Start speaking...'), findsNothing);
+    });
+
+    // ====================================================================
+    // T7: Recording Features
+    // ====================================================================
+
+    testWidgets(
+        'T7.1: Leaving session calls stopConversation which saves recording',
+        (tester) async {
+      const hostUser = User(
+        userId: 'host-1',
+        username: 'Alice',
+        language: Languages.german,
+        ltToken: 'host-token',
+        allowRecording: true,
+        ttsVolume: 80,
+      );
+
+      final connectedRoom = RoomData(
+        roomCode: RoomCodes.paris,
+        host: hostUser,
+        guest: testUser,
+        status: RoomStatus.connected,
+      );
+
+      when(mockRoomViewModel.currentRoom).thenReturn(connectedRoom);
+      when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+      when(mockConversationViewModel.isRecording).thenReturn(true);
+      when(mockConversationViewModel.transcript)
+          .thenReturn(['You: Hello', 'Partner: Hallo']);
+
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildWithProviders(
+        const ConversationPage(),
+        roomViewModel: mockRoomViewModel,
+        settingsViewModel: mockSettingsViewModel,
+        conversationViewModel: mockConversationViewModel,
+        gestureViewModel: mockGestureViewModel,
+        voiceCommandViewModel: mockVoiceCommandViewModel,
+      ));
+      await tester.pump();
+
+      // Verify active conversation with transcript
+      expect(find.text('Conversation'), findsOneWidget);
+      expect(find.textContaining('Hello'), findsOneWidget);
+      expect(find.textContaining('Hallo'), findsOneWidget);
+
+      // Verify recording indicator is shown
+      expect(find.byIcon(Icons.fiber_manual_record), findsOneWidget);
+
+      // Leave the room
+      await tester.tap(find.byIcon(Icons.call_end));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Leave Room?'), findsOneWidget);
+
+      when(mockRoomViewModel.leaveRoom(any)).thenAnswer((_) async {
+        when(mockRoomViewModel.currentRoom).thenReturn(null);
+      });
+
+      await tester.tap(find.text('Confirm'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Verify leaveRoom was called — this triggers stopConversation
+      // which saves the transcript and audio as a Recording
+      verify(mockRoomViewModel.leaveRoom(any)).called(1);
+    });
+
+    testWidgets(
+        'T7.2: History tab shows recordings with favourites sorted first',
+        (tester) async {
+      late MockRecordingViewModel mockRecordingViewModel;
+      mockRecordingViewModel = MockRecordingViewModel();
+
+      final favRecording = Recording(
+        id: 'r1',
+        title: 'Important Chat',
+        partnerName: 'Alice',
+        startTime: DateTime(2026, 3, 8, 10, 0),
+        endTime: DateTime(2026, 3, 8, 10, 30),
+        isFavourite: true,
+        transcript: 'You: Hello\nPartner: Hallo',
+        audioFilePath: '',
+      );
+
+      final recentRecording = Recording(
+        id: 'r2',
+        title: 'Recent Talk',
+        partnerName: 'Bob',
+        startTime: DateTime(2026, 3, 10, 14, 0),
+        endTime: DateTime(2026, 3, 10, 14, 45),
+        isFavourite: false,
+        transcript: 'You: Hi\nPartner: Hey',
+        audioFilePath: '',
+      );
+
+      final olderRecording = Recording(
+        id: 'r3',
+        title: 'Old Conversation',
+        partnerName: 'Carol',
+        startTime: DateTime(2026, 3, 5, 9, 0),
+        endTime: DateTime(2026, 3, 5, 9, 15),
+        isFavourite: false,
+        transcript: 'You: Morning',
+        audioFilePath: '',
+      );
+
+      // Return recordings unsorted — the view sorts them
+      when(mockRecordingViewModel.recordings)
+          .thenReturn([olderRecording, favRecording, recentRecording]);
+
+      await tester.pumpWidget(buildWithProviders(
+        const RecordingsListPage(),
+        recordingViewModel: mockRecordingViewModel,
+        settingsViewModel: mockSettingsViewModel,
+      ));
+      await tester.pump();
+
+      // Verify all recordings are displayed
+      expect(find.text('Important Chat'), findsOneWidget);
+      expect(find.text('Recent Talk'), findsOneWidget);
+      expect(find.text('Old Conversation'), findsOneWidget);
+
+      // Verify favourite star icon is shown for the favourite recording
+      expect(find.byIcon(Icons.star), findsOneWidget);
+
+      // Verify sort order: favourite first, then newest date first
+      // Collect vertical positions of each title
+      final favCenter =
+          tester.getCenter(find.text('Important Chat')); // favourite
+      final recentCenter =
+          tester.getCenter(find.text('Recent Talk')); // newer non-fav
+      final olderCenter =
+          tester.getCenter(find.text('Old Conversation')); // older non-fav
+
+      // Favourite should be above all non-favourites
+      expect(favCenter.dy, lessThan(recentCenter.dy));
+      expect(favCenter.dy, lessThan(olderCenter.dy));
+      // Recent non-fav should be above older non-fav
+      expect(recentCenter.dy, lessThan(olderCenter.dy));
+    });
+
+    testWidgets('T7.3: Selecting and deleting a recording removes it',
+        (tester) async {
+      late MockRecordingViewModel mockRecordingViewModel;
+      mockRecordingViewModel = MockRecordingViewModel();
+
+      final recordingToDelete = Recording(
+        id: 'r1',
+        title: 'Chat to delete',
+        partnerName: 'Alice',
+        startTime: DateTime(2026, 3, 10, 14, 0),
+        endTime: DateTime(2026, 3, 10, 14, 30),
+        isFavourite: false,
+        transcript: 'You: Hello',
+        audioFilePath: '',
+      );
+
+      when(mockRecordingViewModel.recordings).thenReturn([recordingToDelete]);
+
+      await tester.pumpWidget(buildWithProviders(
+        const RecordingsListPage(),
+        recordingViewModel: mockRecordingViewModel,
+        settingsViewModel: mockSettingsViewModel,
+      ));
+      await tester.pump();
+
+      // Verify recording is shown
+      expect(find.text('Chat to delete'), findsOneWidget);
+
+      // Tap the more options button
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+
+      // Verify bottom sheet with options is shown
+      expect(find.text('Delete'), findsOneWidget);
+
+      // Tap Delete
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      // Confirmation dialog should appear
+      expect(find.text('Confirm Deletion'), findsOneWidget);
+
+      // Confirm deletion
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      // Verify deleteRecording was called
+      verify(mockRecordingViewModel.deleteRecording('r1')).called(1);
+    });
+
+    testWidgets('T7.4: Export recording calls exportRecording on ViewModel',
+        (tester) async {
+      late MockRecordingViewModel mockRecordingViewModel;
+      mockRecordingViewModel = MockRecordingViewModel();
+
+      final recordingToExport = Recording(
+        id: 'r1',
+        title: 'Chat to export',
+        partnerName: 'Alice',
+        startTime: DateTime(2026, 3, 10, 14, 0),
+        endTime: DateTime(2026, 3, 10, 14, 30),
+        isFavourite: false,
+        transcript: 'You: Hello\nPartner: Hallo',
+        audioFilePath: '/path/to/audio.wav',
+      );
+
+      when(mockRecordingViewModel.recordings).thenReturn([recordingToExport]);
+
+      await tester.pumpWidget(buildWithProviders(
+        const RecordingsListPage(),
+        recordingViewModel: mockRecordingViewModel,
+        settingsViewModel: mockSettingsViewModel,
+      ));
+      await tester.pump();
+
+      // Tap the more options button
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+
+      // Tap Export
+      expect(find.text('Export'), findsOneWidget);
+      await tester.tap(find.text('Export'));
+      await tester.pumpAndSettle();
+
+      // Verify exportRecording was called with the recording
+      verify(mockRecordingViewModel.exportRecording(recordingToExport))
+          .called(1);
+    });
+
+    testWidgets('T7.5: Opening recording shows play button and transcript',
+        (tester) async {
+      late MockRecordingViewModel mockRecordingViewModel;
+      mockRecordingViewModel = MockRecordingViewModel();
+
+      final recordingToPlay = Recording(
+        id: 'rec-1',
+        title: 'Conversation with Alice',
+        partnerName: 'Alice',
+        startTime: DateTime(2026, 3, 10, 14, 0),
+        endTime: DateTime(2026, 3, 10, 14, 30),
+        isFavourite: false,
+        transcript: 'You: Hello world\nPartner: Guten Tag',
+        audioFilePath: '',
+      );
+
+      when(mockRecordingViewModel.recordings).thenReturn([recordingToPlay]);
+
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      // Build RecordingPage directly (as if user tapped on a recording)
+      await tester.pumpWidget(buildWithProviders(
+        RecordingPage(recording: recordingToPlay),
+        recordingViewModel: mockRecordingViewModel,
+      ));
+      await tester.pump();
+
+      // Verify recording title is shown
+      expect(find.text('Conversation with Alice'), findsOneWidget);
+
+      // Verify partner name is shown
+      expect(find.text('Partner: Alice'), findsOneWidget);
+
+      // Verify play button is visible (shows play_arrow when not playing)
+      expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+
+      // Verify seek controls are visible
+      expect(find.byIcon(Icons.replay_10), findsOneWidget);
+      expect(find.byIcon(Icons.forward_10), findsOneWidget);
+
+      // Verify transcript section header is shown
+      expect(find.text('Transcript'), findsOneWidget);
+
+      // Verify transcript content is displayed
+      // "You:" stays as-is, "Partner:" is replaced with "Alice:"
+      expect(find.textContaining('Hello world'), findsOneWidget);
+      expect(find.textContaining('Guten Tag'), findsOneWidget);
+
+      // Verify correct icons for ASR (mic) and MT (translate)
+      expect(find.byIcon(Icons.mic), findsWidgets);
+      expect(find.byIcon(Icons.translate), findsOneWidget);
+
+      // Verify slider for seeking is present
+      expect(find.byType(Slider), findsOneWidget);
     });
   });
 }
