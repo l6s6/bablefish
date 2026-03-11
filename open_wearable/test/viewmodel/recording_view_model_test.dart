@@ -6,8 +6,13 @@ import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart
 
 /// Mock class for the RecordingStorageService
 class MockRecordingStorageService extends Mock implements RecordingStorageService {}
+class FakeRecording extends Fake implements Recording {}
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(FakeRecording());
+    registerFallbackValue(<Recording>[]); 
+  });
   group('RecordingViewModel', () {
     late MockRecordingStorageService mockStorageService;
     late RecordingViewModel viewModel;
