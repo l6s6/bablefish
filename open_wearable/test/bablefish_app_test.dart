@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:open_wearable/apps/bablefish/bablefish_app.dart';
 import 'package:open_wearable/view_models/wearables_provider.dart';
@@ -8,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bablefish_app_test.mocks.dart';
 
+@GenerateNiceMocks([MockSpec<WearablesProvider>()])
 void main() {
   group('BablefishApp', () {
     late MockWearablesProvider mockWearablesProvider;
