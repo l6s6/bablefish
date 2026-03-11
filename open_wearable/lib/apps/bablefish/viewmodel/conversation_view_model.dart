@@ -28,6 +28,7 @@ class ConversationViewModel extends ChangeNotifier {
   DateTime? _startTime;
   String? _cachedPartnerName;
   bool _isRecordingSaved = false;
+  bool _bothAllowRecording = false;
 
   // Callback to notify RoomViewModel when session ID is created
   Function(String sessionId)? onSessionIdCreated;
@@ -48,6 +49,7 @@ class ConversationViewModel extends ChangeNotifier {
   bool get hasTranslationError => _hasTranslationError;
   TranslatorStatus get translationStatus => _translatorViewModel.status;
   String? get mySessionId => _mySessionId;
+  bool get isRecording => _bothAllowRecording;
   TranslatorViewModel get translatorService => _translatorViewModel;
 
   /// Setup callbacks for the TranslatorViewModel
@@ -116,6 +118,15 @@ class ConversationViewModel extends ChangeNotifier {
       _cachedPartnerName = partnerName;
       _startTime = DateTime.now();
       _isRecordingSaved = false;
+
+      // Check if both users allow recording
+      final partner = isHost ? roomData.guest : roomData.host;
+      _bothAllowRecording =
+          currentUser.allowRecording && (partner?.allowRecording ?? false);
+      debugPrint(
+        'ConversationViewModel: Recording allowed by both: $_bothAllowRecording '
+        '(me: ${currentUser.allowRecording}, partner: ${partner?.allowRecording})',
+      );
 
       notifyListeners();
       return _mySessionId;
@@ -192,14 +203,30 @@ class ConversationViewModel extends ChangeNotifier {
     return _translatorViewModel.transcript.join('\n');
   }
 
-  /// Start conversation recording.
+  /// Start conversation recording only if both users allow it.
   Future<void> _startRecording() async {
     if (_cachedPartnerName == null) return;
+    if (!_bothAllowRecording) {
+      debugPrint(
+        'ConversationViewModel: Recording skipped - not both users allow recording',
+      );
+      return;
+    }
     await _translatorViewModel.startConversationRecording();
   }
 
   /// Stop recording and save to storage.
+  /// Only saves if both users allowed recording.
   Future<void> _stopAndSaveRecording() async {
+    if (!_bothAllowRecording) {
+      debugPrint(
+        'ConversationViewModel: Recording not saved - not both users allow recording',
+      );
+      _startTime = null;
+      _cachedPartnerName = null;
+      return;
+    }
+
     if (_isRecordingSaved || _startTime == null || _cachedPartnerName == null) {
       return;
     }

@@ -110,6 +110,7 @@ flutter:
     - lib/apps/bablefish/assets/
     - lib/apps/bablefish/assets/sounds/voice_command_start_sound.mp3
     - lib/apps/bablefish/assets/sounds/voice_command_end_sound.mp3
+    - test/assets/test_audio.mp3
 
 
   config:
