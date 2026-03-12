@@ -157,6 +157,39 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('changes screen on join', (WidgetTester tester) async {
+      when(mockRoomViewModel.joinRoom(any, any)).thenAnswer((_) async => true);
+      when(mockConversationViewModel.transcript).thenReturn([]);
+      when(mockConversationViewModel.hasTranslationError).thenReturn(false);
+      when(mockConversationViewModel.isTranslationActive).thenReturn(false);
+      when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
+      when(mockGestureViewModel.setupGestureCallbacks(
+        onVoiceCommandTrigger: anyNamed('onVoiceCommandTrigger'),
+        onLeaveRoom: anyNamed('onLeaveRoom'),
+        isInRoom: anyNamed('isInRoom'),
+      )).thenReturn(null);
+      when(mockRoomViewModel.currentRoom).thenReturn(null);
+
+      await tester.pumpWidget(buildJoinRoomPage());
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField), 'BERLIN');
+      await tester.pump();
+
+      await tester.scrollUntilVisible(
+        find.byType(CustomButton),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+
+      await tester.tap(find.byType(CustomButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Conversation'), findsOneWidget);
+    });
+
     testWidgets('QR scanner container is present', (WidgetTester tester) async {
       await tester.pumpWidget(buildJoinRoomPage());
 

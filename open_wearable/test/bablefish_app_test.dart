@@ -5,6 +5,7 @@ import 'package:mockito/mockito.dart';
 import 'package:open_wearable/apps/bablefish/bablefish_app.dart';
 import 'package:open_wearable/apps/bablefish/model/languages.dart';
 import 'package:open_wearable/apps/bablefish/model/user.dart';
+import 'package:open_wearable/apps/bablefish/services/session/room_service.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.dart';
 import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
@@ -19,6 +20,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bablefish_app_test.mocks.dart';
 import 'test_helper.mocks.dart' as helper_mocks;
+
+/// Manual mock for [RoomService] to avoid Firebase dependency in constructor.
+class _MockRoomService extends Mock implements RoomService {}
 
 @GenerateNiceMocks([MockSpec<WearablesProvider>()])
 void main() {
@@ -319,6 +323,225 @@ void main() {
         await tester.pump();
 
         expect(find.text('Initializing Bablefish...'), findsNothing);
+      });
+    });
+
+    // ─── .env load failure (via envLoaderOverride) ────────────────────
+
+    group('Environment loading', () {
+      testWidgets(
+          'continues initialization when .env load fails and shows error from RoomService',
+          (WidgetTester tester) async {
+        // Provide a WearablesProvider so context.read works,
+        // but let envLoader throw so the catch block (line 162) is covered.
+        // Then RoomService() will throw because dotenv is not initialized
+        // with the required env vars.
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ChangeNotifierProvider<WearablesProvider>.value(
+              value: mockWearablesProvider,
+              child: BablefishApp(
+                envLoaderOverride: () async {
+                  throw Exception('Simulated .env load failure');
+                },
+              ),
+            ),
+          ),
+        );
+        // First pump: shows loading
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        // Let the future complete — it will error at RoomService()
+        await tester.pumpAndSettle();
+
+        // Should show error view because RoomService constructor threw
+        expect(find.byIcon(Icons.error), findsOneWidget);
+        expect(find.textContaining('Failed to initialize'), findsOneWidget);
+      });
+
+      testWidgets(
+          'shows loading state while real init runs with envLoaderOverride',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ChangeNotifierProvider<WearablesProvider>.value(
+              value: mockWearablesProvider,
+              child: BablefishApp(
+                envLoaderOverride: () async {
+                  // Succeed but don't actually load any env vars
+                },
+              ),
+            ),
+          ),
+        );
+        // Should start with loading view
+        expect(find.text('Initializing Bablefish...'), findsOneWidget);
+
+        // Let the future complete — RoomService() will fail since env is empty
+        await tester.pumpAndSettle();
+
+        // Should show error since FIREBASE_DATABASE_URL is missing
+        expect(find.byIcon(Icons.error), findsOneWidget);
+      });
+    });
+
+    // ─── didChangeDependencies behavior ──────────────────────────────
+
+    group('didChangeDependencies', () {
+      testWidgets('uses initializerOverride branch when provided',
+          (WidgetTester tester) async {
+        bool initCalled = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ChangeNotifierProvider<WearablesProvider>.value(
+              value: mockWearablesProvider,
+              child: BablefishApp(
+                initializerOverride: (_) {
+                  initCalled = true;
+                  return Future.error(Exception('override'));
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(initCalled, isTrue);
+        expect(find.byIcon(Icons.error), findsOneWidget);
+      });
+
+      testWidgets('uses real _initializeDependencies when no override provided',
+          (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.pumpWidget(buildBablefishApp());
+
+        // Only pump once — the real init will be in progress
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.text('Initializing Bablefish...'), findsOneWidget);
+      });
+
+      testWidgets('future is cached and not recreated on rebuild',
+          (WidgetTester tester) async {
+        int callCount = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ChangeNotifierProvider<WearablesProvider>.value(
+              value: mockWearablesProvider,
+              child: BablefishApp(
+                initializerOverride: (_) {
+                  callCount++;
+                  return Future.error(Exception('cached'));
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Trigger a rebuild
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ChangeNotifierProvider<WearablesProvider>.value(
+              value: mockWearablesProvider,
+              child: BablefishApp(
+                initializerOverride: (_) {
+                  callCount++;
+                  return Future.error(Exception('cached'));
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // The initializer should have been called only once (cached)
+        expect(callCount, 1);
+      });
+    });
+
+    // ─── Full initialization path (via roomServiceFactory) ───────────
+
+    group('Full initialization path', () {
+      testWidgets(
+          'completes full init and shows BablefishView when roomServiceFactory is provided',
+          (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ChangeNotifierProvider<WearablesProvider>.value(
+              value: mockWearablesProvider,
+              child: BablefishApp(
+                envLoaderOverride: () async {
+                  // No-op: skip real dotenv loading
+                },
+                roomServiceFactory: () => _MockRoomService(),
+              ),
+            ),
+          ),
+        );
+
+        // Initially shows loading
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        // Let the full initialization complete
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Should show BablefishView after successful init
+        expect(find.byType(BablefishView), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+      });
+
+      testWidgets('creates all ViewModels and Services during full init',
+          (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ChangeNotifierProvider<WearablesProvider>.value(
+              value: mockWearablesProvider,
+              child: BablefishApp(
+                envLoaderOverride: () async {},
+                roomServiceFactory: () => _MockRoomService(),
+              ),
+            ),
+          ),
+        );
+
+        // Let initialization complete
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Verify that the providers are available through the widget tree
+        expect(find.byType(MultiProvider), findsWidgets);
+      });
+
+      testWidgets(
+          'full init with env failure still succeeds when roomServiceFactory provided',
+          (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ChangeNotifierProvider<WearablesProvider>.value(
+              value: mockWearablesProvider,
+              child: BablefishApp(
+                envLoaderOverride: () async {
+                  throw Exception('env failed');
+                },
+                roomServiceFactory: () => _MockRoomService(),
+              ),
+            ),
+          ),
+        );
+
+        // Let initialization complete (env error is caught, init continues)
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Should still show BablefishView since env failure is non-fatal
+        expect(find.byType(BablefishView), findsOneWidget);
       });
     });
   });

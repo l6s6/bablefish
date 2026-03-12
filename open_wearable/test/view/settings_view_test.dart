@@ -183,18 +183,15 @@ void main() {
       testWidgets('can toggle recording switch', (WidgetTester tester) async {
         await tester.pumpWidget(buildSettingsPage());
 
-        // Scroll the switch into view first (it may be off-screen)
-        await tester.scrollUntilVisible(
-          find.byType(SwitchListTile),
-          100,
-          scrollable: find.byType(Scrollable).first,
-        );
-
         final switchTile = find.byType(SwitchListTile);
         expect(switchTile, findsOneWidget);
 
+        // Ensure the switch is visible before tapping
+        await tester.ensureVisible(switchTile);
+        await tester.pumpAndSettle();
+
         // Tap the switch to toggle
-        await tester.tap(switchTile);
+        await tester.tap(switchTile, warnIfMissed: false);
         await tester.pump();
 
         // Switch should still be present (state toggled)

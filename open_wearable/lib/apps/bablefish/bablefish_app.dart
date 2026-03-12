@@ -35,7 +35,20 @@ class BablefishApp extends StatefulWidget {
   @visibleForTesting
   final DependencyInitializer? initializerOverride;
 
-  const BablefishApp({super.key, this.initializerOverride});
+  /// Optional override for the environment loader (used in tests).
+  @visibleForTesting
+  final Future<void> Function()? envLoaderOverride;
+
+  /// Optional factory for RoomService (used in tests to avoid Firebase).
+  @visibleForTesting
+  final RoomService Function()? roomServiceFactory;
+
+  const BablefishApp({
+    super.key,
+    this.initializerOverride,
+    this.envLoaderOverride,
+    this.roomServiceFactory,
+  });
 
   @override
   State<BablefishApp> createState() => _BablefishAppState();
@@ -156,7 +169,11 @@ class _BablefishAppState extends State<BablefishApp> {
 
     // Load environment configuration for external service credentials
     try {
-      await dotenv.load(fileName: _kEnvFilePath);
+      if (widget.envLoaderOverride != null) {
+        await widget.envLoaderOverride!();
+      } else {
+        await dotenv.load(fileName: _kEnvFilePath);
+      }
       debugPrint('Environment loaded');
     } catch (e) {
       debugPrint('.env load failed: $e');
@@ -175,7 +192,9 @@ class _BablefishAppState extends State<BablefishApp> {
       audioService: audioService,
     );
 
-    final roomService = RoomService();
+    final roomService = widget.roomServiceFactory != null
+        ? widget.roomServiceFactory!()
+        : RoomService();
 
     final user = await userSettingsStorage.loadSettings();
 
