@@ -39,7 +39,7 @@ void main() {
       gestureController = StreamController<ButtonGestures>.broadcast();
       connectionController = StreamController<Wearable?>.broadcast();
 
-      // Default stubs for EarableService
+      // Default stubs for EarableService and WearablesProvider
       when(() => mockEarableService.isConnected).thenReturn(false);
       when(() => mockEarableService.gestureStream)
           .thenAnswer((_) => gestureController.stream);
@@ -47,8 +47,6 @@ void main() {
           .thenAnswer((_) => connectionController.stream);
       when(() => mockEarableService.startButtonListener())
           .thenAnswer((_) async {});
-
-      // Default stubs for WearablesProvider
       when(() => mockWearablesProvider.wearables).thenReturn(<Wearable>[]);
 
       gestureViewModel = GestureViewModel(
@@ -69,7 +67,9 @@ void main() {
         expect(gestureViewModel.lastGestureTime, isNull);
         expect(gestureViewModel.isWearableConnected, false);
         expect(
-            gestureViewModel.isEnabled, false,); // Gestures disabled by default
+          gestureViewModel.isEnabled,
+          false,
+        );
       });
     });
 
@@ -83,7 +83,7 @@ void main() {
         gestureViewModel.setEnabled(true);
 
         expect(gestureViewModel.isEnabled, true);
-        expect(notified, true); // Should notify listeners
+        expect(notified, true);
       });
 
       test('should disable gestures when setEnabled(false) is called', () {
@@ -96,18 +96,18 @@ void main() {
         gestureViewModel.setEnabled(false);
 
         expect(gestureViewModel.isEnabled, false);
-        expect(notified, true); // Should notify listeners
+        expect(notified, true);
       });
 
       test('should not notify listeners if state does not change', () {
-        gestureViewModel.setEnabled(false); // Already false by default
+        gestureViewModel.setEnabled(false);
 
         var notifyCount = 0;
         gestureViewModel.addListener(() => notifyCount++);
 
-        gestureViewModel.setEnabled(false); // Same state
+        gestureViewModel.setEnabled(false);
 
-        expect(notifyCount, 0); // Should not notify
+        expect(notifyCount, 0);
       });
 
       test('should handle multiple enable/disable toggles', () {
@@ -138,13 +138,12 @@ void main() {
           isInRoom: () => false,
         );
 
-        // Gestures disabled by default
         expect(gestureViewModel.isEnabled, false);
 
         gestureController.add(ButtonGestures.singleClick);
         await Future<void>.delayed(Duration.zero);
 
-        expect(voiceCalled, isFalse); // Should not trigger
+        expect(voiceCalled, isFalse);
         expect(gestureViewModel.lastGesture, ButtonGestures.none);
       });
 
@@ -159,14 +158,13 @@ void main() {
           isInRoom: () => false,
         );
 
-        // Enable gestures
         gestureViewModel.setEnabled(true);
         expect(gestureViewModel.isEnabled, true);
 
         gestureController.add(ButtonGestures.singleClick);
         await Future<void>.delayed(Duration.zero);
 
-        expect(voiceCalled, isTrue); // Should trigger
+        expect(voiceCalled, isTrue);
         expect(gestureViewModel.lastGesture, ButtonGestures.singleClick);
       });
 
@@ -181,18 +179,16 @@ void main() {
           isInRoom: () => false,
         );
 
-        // Enable and trigger
         gestureViewModel.setEnabled(true);
         gestureController.add(ButtonGestures.singleClick);
         await Future<void>.delayed(Duration.zero);
         expect(voiceCallCount, 1);
 
-        // Disable and try to trigger
         gestureViewModel.setEnabled(false);
         gestureController.add(ButtonGestures.singleClick);
         await Future<void>.delayed(Duration.zero);
 
-        expect(voiceCallCount, 1); // Should not increment
+        expect(voiceCallCount, 1);
       });
     });
 
@@ -222,7 +218,6 @@ void main() {
           isInRoom: () => false,
         );
 
-        // Enable gestures to allow processing
         gestureViewModel.setEnabled(true);
 
         gestureController.add(ButtonGestures.singleClick);
@@ -245,7 +240,6 @@ void main() {
           isInRoom: () => true,
         );
 
-        // Enable gestures to allow processing
         gestureViewModel.setEnabled(true);
 
         gestureController.add(ButtonGestures.singleClick);
@@ -272,7 +266,6 @@ void main() {
           isInRoom: () => true,
         );
 
-        // Enable gestures to allow processing
         gestureViewModel.setEnabled(true);
 
         gestureController.add(ButtonGestures.doubleClick);
@@ -295,7 +288,6 @@ void main() {
           isInRoom: () => false,
         );
 
-        // Enable gestures to allow processing
         gestureViewModel.setEnabled(true);
 
         gestureController.add(ButtonGestures.doubleClick);
@@ -408,6 +400,10 @@ void main() {
         when(() => mockEarableService.startButtonListener())
             .thenAnswer((_) async {});
 
+        final vm = GestureViewModel(
+          earableService: mockEarableService,
+          wearablesProvider: mockWearablesProvider,
+        );
         await Future.delayed(Duration.zero);
 
         verify(() => mockEarableService.connectToWearable(mockWearable))
@@ -425,6 +421,10 @@ void main() {
         when(() => mockEarableService.connectToWearable(any()))
             .thenAnswer((_) async => true);
 
+        final vm = GestureViewModel(
+          earableService: mockEarableService,
+          wearablesProvider: mockWearablesProvider,
+        );
         await Future.delayed(Duration.zero);
 
         verify(() => mockEarableService.connectToWearable(mockWearable))
@@ -458,7 +458,7 @@ void main() {
       });
     });
 
-// Getter Test
+    // Getter Test
     test('earableService getter should return the service', () {
       expect(gestureViewModel.earableService, mockEarableService);
     });

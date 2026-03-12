@@ -62,13 +62,13 @@ class _SessionsPageState extends State<SessionsPage> {
 
       gestureViewModel.setupGestureCallbacks(
         onVoiceCommandTrigger: () async {
-          debugPrint('🎤 SessionsPage: Starting voice command via gesture');
+          debugPrint('SessionsPage: Starting voice command via gesture');
           await voiceCommandViewModel.startListening();
         },
         onLeaveRoom: () async {
           // Not applicable in SessionsPage since user is not in a room
           debugPrint(
-            '🚪 SessionsPage: Leave room gesture ignored (not in room)',
+            'SessionsPage: Leave room gesture ignored (not in room)',
           );
         },
         isInRoom: () => false, // Always false when in SessionsPage
