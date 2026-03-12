@@ -231,7 +231,12 @@ class TranslatorViewModel extends ChangeNotifier {
     debugPrint('TranslatorViewModel: Stopping translation...');
 
     _isTranslating = false;
-    await _audioService.stopTtsPlayback();
+    // try catch to ensure we attempt to stop audio even if LT connection is already closed, for test cleanup robustness.
+    try {
+        await _audioService.stopTtsPlayback();
+    } catch (e) {
+        debugPrint('TranslatorViewModel: Error stopping playback: $e');
+    } 
 
     if (_ownSessionListener != null) {
       await _ownSessionListener!.endSession();
