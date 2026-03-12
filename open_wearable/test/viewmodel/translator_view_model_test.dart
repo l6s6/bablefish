@@ -12,6 +12,7 @@ import 'package:open_wearable/apps/bablefish/model/translator_status.dart';
 import 'package:open_wearable/apps/bablefish/services/audio_hardware/audio_service.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/lt_connection.dart';
 import 'package:record/record.dart';
+import 'dart:typed_data';
 
 class MockAudioService extends Mock implements AudioService {}
 class MockLTConnection extends Mock implements LTConnection {}
@@ -28,6 +29,7 @@ dotenv.loadFromString(
     registerFallbackValue(Languages.english);
     registerFallbackValue(RoomStatus.waiting);
     registerFallbackValue(TranslatorStatus.ready);
+    registerFallbackValue(Uint8List(0));
   });
 
   group('TranslatorViewModel - Extended Tests', () {
@@ -304,6 +306,174 @@ test('setTTSVolume should update audio service and notify', () {
   viewModel.setTTSVolume(90);
   // Verify, dass der AudioService aufgerufen wurde
   // verify(() => mockAudioService.setTtsVolumePercent(90)).called(1);
+});
+test('Partner Speaking Logic: should handle start, stop and timeout', () {
+  fakeAsync((async) {
+    bool? partnerSpeakingStatus;
+    viewModel.onPartnerSpeakingChanged = (status) => partnerSpeakingStatus = status;
+
+    final host = createTestUser(id: '1', name: 'Host', lang: Languages.german);
+    
+    // Wir müssen die Initialisierung abwarten
+    viewModel.initializeTranslation(
+      currentUser: host,
+      roomData: RoomData(
+        status: RoomStatus.connected,
+        host: host,
+        guest: host,
+        roomCode: RoomCodes.amsterdam,
+      ),
+      isHost: true,
+    );
+
+    // WICHTIG: Da initializeTranslation asynchron ist, müssen wir im fakeAsync 
+    // kurz warten, bis die Zuweisungen im ViewModel passiert sind.
+    async.flushMicrotasks();
+
+    // Jetzt fangen wir den Callback ab, der dem Mock zugewiesen wurde
+    final captured = verify(() => mockLTConnection.onPartnerActivity = captureAny()).captured;
+    final Function(bool) handleSpeaking = captured.first;
+
+    // 1. Start sprechen
+    handleSpeaking(true);
+    expect(viewModel.isPartnerSpeaking, true);
+    expect(partnerSpeakingStatus, true);
+
+    // 2. Stop sprechen (via Signal)
+    handleSpeaking(false);
+    expect(viewModel.isPartnerSpeaking, false);
+    expect(partnerSpeakingStatus, false);
+
+    // 3. Timeout testen
+    handleSpeaking(true);
+    expect(viewModel.isPartnerSpeaking, true);
+    
+    // 1.5 Sekunden vorspulen (Timer im ViewModel ist auf 1500ms)
+    async.elapse(const Duration(milliseconds: 1501));
+    
+    expect(viewModel.isPartnerSpeaking, false);
+    expect(partnerSpeakingStatus, false);
+  });
+});
+test('dispose should cancel timer and dispose services', () async {
+  final host = createTestUser(id: '1', name: 'Host', lang: Languages.german);
+  
+  // Stubs für die Entsorgung hinzufügen (wichtig!)
+  when(() => mockLTConnection.dispose()).thenAnswer((_) async {});
+  when(() => mockAudioService.dispose()).thenAnswer((_) async {});
+
+  await viewModel.initializeTranslation(
+    currentUser: host,
+    roomData: RoomData(
+      status: RoomStatus.connected,
+      host: host,
+      guest: host,
+      roomCode: RoomCodes.amsterdam,
+    ),
+    isHost: true,
+  );
+
+  // Timer aktivieren
+  final captured = verify(() => mockLTConnection.onPartnerActivity = captureAny()).captured;
+  final Function(bool) handleSpeaking = captured.first;
+  handleSpeaking(true); 
+
+  // Act
+  viewModel.dispose();
+
+  // Verify
+  verify(() => mockAudioService.dispose()).called(1);
+  verify(() => mockLTConnection.dispose()).called(1);
+});
+test('Getter coverage: should return correct values for session and paths', () async {
+  final host = createTestUser(id: '1', name: 'Host', lang: Languages.german);
+  
+  // Stubs für startTranslation vorbereiten
+  when(() => mockLTConnection.startListening(any())).thenAnswer((_) async {});
+  when(() => mockLTConnection.setMessageFilter(any())).thenReturn(null);
+  when(() => mockLTConnection.startRecording(any())).thenAnswer((_) async {});
+  when(() => mockAudioService.startConversationRecording()).thenAnswer((_) async => 'path/to/record.wav');
+
+  // Initialisieren
+  await viewModel.initializeTranslation(
+    currentUser: host,
+    roomData: RoomData(
+      status: RoomStatus.connected,
+      host: host,
+      guest: host,
+      roomCode: RoomCodes.amsterdam,
+    ),
+    isHost: true,
+  );
+
+  // Start Translation (setzt Session IDs)
+  await viewModel.startTranslation('partner_id_123', 'fake_token');
+  await viewModel.startConversationRecording();
+
+  // JETZT die Getter aufrufen (das macht die Zeilen GRÜN)
+  expect(viewModel.mySessionId, 'fake_session_id');
+  expect(viewModel.partnerSessionId, 'partner_id_123');
+  expect(viewModel.conversationRecordingPath, 'path/to/record.wav');
+});
+test('Callback coverage: should handle text, audio and session updates', () async {
+  final host = createTestUser(id: '1', name: 'Host', lang: Languages.german);
+
+  when(() => mockAudioService.playTtsAudio(any())).thenAnswer((_) async {});
+  
+  // 1. Initialisieren
+  await viewModel.initializeTranslation(
+    currentUser: host,
+    roomData: RoomData(
+      status: RoomStatus.connected, host: host, guest: host, roomCode: RoomCodes.amsterdam,
+    ),
+    isHost: true,
+  );
+
+  // 2. Callbacks aus dem Mock fischen (Capture)
+  final onTextReceived = verify(() => mockLTConnection.onTextReceived = captureAny()).captured.first as Function(String);
+  final onTtsReceived = verify(() => mockLTConnection.onTtsAudioReceived = captureAny()).captured.first as Function(Uint8List);
+  final onSessionReceived = verify(() => mockLTConnection.onSessionIdReceived = captureAny()).captured.first as Function(String);
+
+  // 3. ACT: Partner-Text simulieren (macht debugPrint grün)
+  onTextReceived('Test Partner Message');
+  
+  // 4. ACT: TTS-Audio simulieren (macht playTtsAudio grün)
+  final fakeAudio = Uint8List.fromList([0, 1, 2]);
+  onTtsReceived(fakeAudio);
+  verify(() => mockAudioService.playTtsAudio(fakeAudio)).called(1);
+
+  // 5. ACT: Session ID simulieren (macht _mySessionId Zuweisung grün)
+  onSessionReceived('new_session_id');
+  expect(viewModel.mySessionId, 'new_session_id');
+});
+group('Initialization Error Paths', () {
+  test('should throw if room is not connected', () async {
+    final host = createTestUser(id: '1', name: 'Host', lang: Languages.german);
+    final disconnectedRoom = RoomData(
+      status: RoomStatus.waiting, // Nicht connected!
+      host: host,
+      guest: null,
+      roomCode: RoomCodes.amsterdam,
+    );
+
+    expect(
+      () => viewModel.initializeTranslation(currentUser: host, roomData: disconnectedRoom, isHost: true),
+      throwsA(isA<Exception>().having((e) => e.toString(), 'msg', contains('Wait for partner'))),
+    );
+  });
+
+  test('should throw if LT_URL is missing', () async {
+    // Dotenv ohne URL laden
+    dotenv.loadFromString(envString: 'LT_TOKEN=abc'); 
+    
+    final host = createTestUser(id: '1', name: 'Host', lang: Languages.german);
+    final room = RoomData(status: RoomStatus.connected, host: host, guest: host, roomCode: RoomCodes.amsterdam);
+
+    expect(
+      () => viewModel.initializeTranslation(currentUser: host, roomData: room, isHost: true),
+      throwsA(isA<Exception>().having((e) => e.toString(), 'msg', contains('LT_URL not configured'))),
+    );
+  });
 });
 });
   });

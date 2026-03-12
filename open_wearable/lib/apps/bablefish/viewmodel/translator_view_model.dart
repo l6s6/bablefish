@@ -112,18 +112,6 @@ class TranslatorViewModel extends ChangeNotifier {
     debugPrint('TranslatorViewModel: Token available: ${ltToken.isNotEmpty}');
     debugPrint('TranslatorViewModel: Token length: ${ltToken.length}');
 
-    if (ltToken.isEmpty) {
-      throw Exception('LT_TOKEN not configured');
-    }
-
-    debugPrint('TranslatorViewModel: Using LT URL: $ltUrl');
-    debugPrint('TranslatorViewModel: Token available: ${ltToken.isNotEmpty}');
-    debugPrint('TranslatorViewModel: Token length: ${ltToken.length}');
-
-    if (ltToken.isEmpty) {
-      throw Exception('LT_TOKEN not configured');
-    }
-
     _ltConnection = _connectionFactory(
       url: ltUrl,
       token: ltToken,
