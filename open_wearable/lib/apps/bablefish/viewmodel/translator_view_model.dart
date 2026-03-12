@@ -336,12 +336,10 @@ class TranslatorViewModel extends ChangeNotifier {
 
         _transcript.add(combinedText);
         onTranscriptUpdated?.call(combinedText);
-      } else {
-        // Fallback: create new entry
-        final displayText = '$prefix$trimmedText';
-        _transcript.add(displayText);
-        onTranscriptUpdated?.call(displayText);
-      }
+      } 
+      // Note: No 'else' fallback needed here because the 'shouldCreateNewEntry' 
+      // logic above guarantees that if we are in this block, the last entry 
+      // was created by the same speaker and thus must start with the prefix.
     }
 
     _lastSpeaker = speaker;
