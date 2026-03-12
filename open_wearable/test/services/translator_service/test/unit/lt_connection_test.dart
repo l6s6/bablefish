@@ -317,8 +317,8 @@ void main() {
     // --- startSession ---
     test('startSession sets sessionId and streamId on success', () async {
       _stubSessionStart(mockHttpClient, 'sess-1 stream-1');
-      _stubControl(mockHttpClient); // START
-      _stubControl(mockHttpClient); // INFORMATION
+      _stubControl(mockHttpClient);
+      _stubControl(mockHttpClient);
 
       final sessionId = await connection.startSession(
         sourceLanguage: Languages.english,
