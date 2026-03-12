@@ -10,13 +10,6 @@ import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart'
 import 'package:provider/provider.dart';
 
 /// List view displaying all saved conversation recordings.
-///
-/// Recordings are sorted with favorites at the top, then by date (newest first).
-/// Each recording tile shows:
-/// - Title and end date/time
-/// - Favorite indicator (star icon)
-/// - More options button (rename, favorite, export, delete)
-///
 /// Tapping a recording opens the detail view for playback.
 class RecordingsListPage extends StatelessWidget {
   const RecordingsListPage({super.key});
@@ -33,10 +26,7 @@ class RecordingsListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Use watch instead of read so UI rebuilds when recordings change
     final recordingsViewModel = context.watch<RecordingViewModel>();
-
-    // Create a mutable copy of the recordings to sort them
     final sortedRecordings =
         List<Recording>.from(recordingsViewModel.recordings);
 
@@ -45,12 +35,11 @@ class RecordingsListPage extends StatelessWidget {
     // 2. Within groups, items are sorted by date, with the newest first
     sortedRecordings.sort((a, b) {
       if (a.isFavourite && !b.isFavourite) {
-        return _kSortBefore; // a (favourite) comes before b (not favourite)
+        return _kSortBefore;
       }
       if (!a.isFavourite && b.isFavourite) {
-        return _kSortAfter; // b (favourite) comes before a (not favourite)
+        return _kSortAfter;
       }
-      // If both are favourites or both are not, sort by date descending
       return b.endTime.compareTo(a.endTime);
     });
 
@@ -61,9 +50,7 @@ class RecordingsListPage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
-              // Get the current providers to pass them to the settings page
               final settingsViewModel = context.read<SettingsViewModel>();
-
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
@@ -107,11 +94,7 @@ class RecordingsListPage extends StatelessWidget {
 class _RecordingTile extends StatelessWidget {
   final Recording _recording;
   final VoidCallback _onMorePressed;
-
-  // Layout constants
   static const double _kTilePaddingLeft = 15.0;
-
-  // Color shade constant
   static const int _kSubtitleColorShade = 600;
 
   const _RecordingTile({
@@ -143,7 +126,6 @@ class _RecordingTile extends StatelessWidget {
         ],
       ),
       onTap: () {
-        // Get the RecordingViewModel to pass it to the RecordingPage
         final recordingViewModel = context.read<RecordingViewModel>();
 
         Navigator.push(

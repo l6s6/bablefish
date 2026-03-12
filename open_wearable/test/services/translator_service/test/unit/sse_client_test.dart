@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,9 +11,7 @@ import 'sse_client_test.mocks.dart';
 
 @GenerateMocks([SSEHandler])
 
-// ---------------------------------------------------------------------------
 // TestSseServer — a minimal real HTTP server that speaks SSE.
-// ---------------------------------------------------------------------------
 class TestSseServer {
   final HttpServer _server;
   final _requests = <HttpRequest>[];
@@ -51,9 +48,7 @@ class TestSseServer {
   Future<void> close() => _server.close(force: true);
 }
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 void main() {
   late MockSSEHandler mockHandler;
   late TestSseServer server;
@@ -71,13 +66,11 @@ void main() {
   });
 
   SSEClient buildClient() => SSEClient(
-    url: server.url,
-    eventHandler: mockHandler,
-  );
+        url: server.url,
+        eventHandler: mockHandler,
+      );
 
-  // ---------------------------------------------------------------------------
   // disconnect()
-  // ---------------------------------------------------------------------------
   group('disconnect()', () {
     test('calls onSSEConnectionClosed', () {
       final client = buildClient();
@@ -108,30 +101,28 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // initSse() / _connect()
-  // ---------------------------------------------------------------------------
   group('initSse() / _connect()', () {
     test('sends GET request to the correct endpoint with required headers',
-            () async {
-          final completer = Completer<HttpRequest>();
-          server.listen(completer.complete);
+        () async {
+      final completer = Completer<HttpRequest>();
+      server.listen(completer.complete);
 
-          final client = buildClient();
-          client.initSse(token: testToken, sessionId: testSessionId);
+      final client = buildClient();
+      client.initSse(token: testToken, sessionId: testSessionId);
 
-          final req = await completer.future;
+      final req = await completer.future;
 
-          expect(req.method, 'GET');
-          expect(req.uri.path, '/webapi/stream');
-          expect(req.uri.queryParameters['channel'], testSessionId);
-          expect(req.headers.value('Accept'), 'text/event-stream');
-          expect(req.headers.value('Cache-Control'), 'no-cache');
-          expect(req.headers.value('Cookie'), '_forward_auth=$testToken');
+      expect(req.method, 'GET');
+      expect(req.uri.path, '/webapi/stream');
+      expect(req.uri.queryParameters['channel'], testSessionId);
+      expect(req.headers.value('Accept'), 'text/event-stream');
+      expect(req.headers.value('Cache-Control'), 'no-cache');
+      expect(req.headers.value('Cookie'), '_forward_auth=$testToken');
 
-          client.disconnect();
-          await req.response.close();
-        });
+      client.disconnect();
+      await req.response.close();
+    });
 
     test('reconnects automatically when the stream ends', () async {
       int connectionCount = 0;
@@ -153,7 +144,7 @@ void main() {
 
     test('calls onSSEConnectionClosed when stream ends', () async {
       final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
+      server.listen(completer.complete);
 
       final client = buildClient();
       client.initSse(token: testToken, sessionId: testSessionId);
@@ -163,20 +154,17 @@ void main() {
 
       await Future.delayed(const Duration(milliseconds: 200));
 
-      verify(mockHandler.onSSEConnectionClosed()).called(greaterThanOrEqualTo(1));
+      verify(mockHandler.onSSEConnectionClosed())
+          .called(greaterThanOrEqualTo(1));
       client.disconnect();
     });
   });
 
-  // ---------------------------------------------------------------------------
   // _handleLine() — SSE parsing
-  // ---------------------------------------------------------------------------
   group('_handleLine() event parsing', () {
-
-
     test('ignores blank and whitespace-only lines', () async {
       final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
+      server.listen(completer.complete);
 
       final client = buildClient();
       client.initSse(token: testToken, sessionId: testSessionId);
@@ -195,7 +183,7 @@ void main() {
 
     test('ignores data lines with an empty payload', () async {
       final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
+      server.listen(completer.complete);
 
       final client = buildClient();
       client.initSse(token: testToken, sessionId: testSessionId);

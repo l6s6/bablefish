@@ -109,7 +109,10 @@ void main() {
   // Noise Reduction
   group('AudioService - Noise Reduction', () {
     late AudioService svc;
-    setUp(() { initBasicMocks(withStop: true); svc = makeBasic(); });
+    setUp(() {
+      initBasicMocks(withStop: true);
+      svc = makeBasic();
+    });
     tearDown(() => svc.dispose());
 
     test('default noise suppression enabled', () {
@@ -137,7 +140,8 @@ void main() {
 
     test('processes audio when enabled', () {
       svc.setNoiseSuppression(enabled: true);
-      final audio = Uint8List.fromList([0, 0, 0, 0, 100, 0, 100, 0, 0, 0, 0, 0]);
+      final audio =
+          Uint8List.fromList([0, 0, 0, 0, 100, 0, 100, 0, 0, 0, 0, 0]);
       final result = svc.noiseReduce(audio);
       expect(result, isNotNull);
       expect(result.length, audio.length);
@@ -170,13 +174,27 @@ void main() {
 
     test('handles silent, loud, and alternating patterns', () {
       expect(svc.noiseReduce(Uint8List(100)), isNotNull);
-      expect(svc.noiseReduce(Uint8List.fromList(List.filled(100, 255))), isNotNull);
-      expect(svc.noiseReduce(Uint8List.fromList(List.generate(100, (i) => i % 2 == 0 ? 0 : 255))), isNotNull);
+      expect(
+        svc.noiseReduce(Uint8List.fromList(List.filled(100, 255))),
+        isNotNull,
+      );
+      expect(
+        svc.noiseReduce(
+          Uint8List.fromList(
+            List.generate(100, (i) => i % 2 == 0 ? 0 : 255),
+          ),
+        ),
+        isNotNull,
+      );
     });
 
     test('various chunk sizes preserved', () {
       for (final size in [0, 10, 100, 1000, 10000]) {
-        expect(svc.noiseReduce(Uint8List(size)).length, size, reason: 'size=$size');
+        expect(
+          svc.noiseReduce(Uint8List(size)).length,
+          size,
+          reason: 'size=$size',
+        );
       }
     });
   });
@@ -184,13 +202,25 @@ void main() {
   // TTS Volume Control
   group('AudioService - TTS Volume Control', () {
     late AudioService svc;
-    setUp(() { initBasicMocks(withStop: true); svc = makeBasic(); });
+    setUp(() {
+      initBasicMocks(withStop: true);
+      svc = makeBasic();
+    });
     tearDown(() => svc.dispose());
 
     test('default TTS volume 0.8', () => expect(svc.ttsVolume, 0.8));
 
     test('set from percentage', () {
-      for (final e in {0: 0.0, 10: 0.1, 25: 0.25, 50: 0.5, 75: 0.75, 80: 0.8, 90: 0.9, 100: 1.0}.entries) {
+      for (final e in {
+        0: 0.0,
+        10: 0.1,
+        25: 0.25,
+        50: 0.5,
+        75: 0.75,
+        80: 0.8,
+        90: 0.9,
+        100: 1.0,
+      }.entries) {
         svc.setTtsVolumePercent(e.key);
         expect(svc.ttsVolume, closeTo(e.value, 0.001), reason: '${e.key}%');
       }
@@ -213,7 +243,7 @@ void main() {
 
   // State, Init, Device Management (merged 5 groups)
   group('AudioService - State & Init', () {
-    setUp(() => initBasicMocks());
+    setUp(initBasicMocks);
 
     test('not recording initially', () {
       final s = makeBasic();
@@ -244,7 +274,7 @@ void main() {
     test('multiple disposal safe', () {
       final s = makeBasic();
       s.dispose();
-      expect(() => s.dispose(), returnsNormally);
+      expect(s.dispose, returnsNormally);
     });
 
     test('isInitialized getter', () {
@@ -277,17 +307,25 @@ void main() {
   // Audio Data Processing
   group('AudioService - Audio Data Processing', () {
     late AudioService svc;
-    setUp(() { initBasicMocks(); svc = makeBasic(); });
+    setUp(() {
+      initBasicMocks();
+      svc = makeBasic();
+    });
     tearDown(() => svc.dispose());
 
     test('add conversation audio when not recording', () {
-      expect(() => svc.addMicrophoneAudioToConversation(Uint8List.fromList([1, 2, 3, 4])), returnsNormally);
+      expect(
+        () => svc.addMicrophoneAudioToConversation(
+          Uint8List.fromList([1, 2, 3, 4]),
+        ),
+        returnsNormally,
+      );
     });
   });
 
   // Edge Cases
   group('AudioService - Edge Cases', () {
-    setUp(() => initBasicMocks());
+    setUp(initBasicMocks);
 
     test('rapid noise suppression toggle', () async {
       final s = makeBasic();
@@ -321,7 +359,7 @@ void main() {
 
   // TTS Callbacks
   group('AudioService - TTS Callbacks', () {
-    setUp(() => initBasicMocks());
+    setUp(initBasicMocks);
 
     test('set/clear playback started callback', () {
       final s = makeBasic();
@@ -393,20 +431,34 @@ void main() {
     test('add audio when recording', () async {
       final s = makeBasic();
       await s.startConversationRecording();
-      expect(() => s.addMicrophoneAudioToConversation(Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8])), returnsNormally);
+      expect(
+        () => s.addMicrophoneAudioToConversation(
+          Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
+        ),
+        returnsNormally,
+      );
       s.dispose();
     });
 
     test('add audio when not recording', () {
       final s = makeBasic();
-      expect(() => s.addMicrophoneAudioToConversation(Uint8List.fromList([1, 2, 3, 4])), returnsNormally);
+      expect(
+        () => s.addMicrophoneAudioToConversation(
+          Uint8List.fromList([1, 2, 3, 4]),
+        ),
+        returnsNormally,
+      );
       s.dispose();
     });
 
     test('error handling - various data sizes', () async {
       final s = makeBasic();
       await s.startConversationRecording();
-      for (final data in [Uint8List.fromList([1, 2, 3, 4]), Uint8List(0), Uint8List.fromList(List.filled(1000, 255))]) {
+      for (final data in [
+        Uint8List.fromList([1, 2, 3, 4]),
+        Uint8List(0),
+        Uint8List.fromList(List.filled(1000, 255)),
+      ]) {
         expect(() => s.addMicrophoneAudioToConversation(data), returnsNormally);
       }
       s.dispose();
@@ -465,7 +517,11 @@ void main() {
 
     test('process multiple items', () async {
       final s = makeBasic();
-      for (final item in [Uint8List.fromList([1, 2, 3, 4]), Uint8List.fromList([5, 6, 7, 8]), Uint8List.fromList([9, 10, 11, 12])]) {
+      for (final item in [
+        Uint8List.fromList([1, 2, 3, 4]),
+        Uint8List.fromList([5, 6, 7, 8]),
+        Uint8List.fromList([9, 10, 11, 12]),
+      ]) {
         await s.playTtsAudio(item);
       }
       await Future.delayed(Duration(milliseconds: 100));
@@ -484,7 +540,8 @@ void main() {
   group('AudioService - UI Sound Playback', () {
     setUp(() {
       initBasicMocks();
-      when(mockUiSoundPlayer.setAsset(any)).thenAnswer((_) async => Duration.zero);
+      when(mockUiSoundPlayer.setAsset(any))
+          .thenAnswer((_) async => Duration.zero);
       when(mockUiSoundPlayer.seek(any)).thenAnswer((_) async {});
       when(mockUiSoundPlayer.setSpeed(any)).thenAnswer((_) async {});
       when(mockUiSoundPlayer.play()).thenAnswer((_) async {});
@@ -500,7 +557,8 @@ void main() {
     });
 
     test('error handled gracefully', () async {
-      when(mockUiSoundPlayer.setAsset(any)).thenThrow(Exception('Asset not found'));
+      when(mockUiSoundPlayer.setAsset(any))
+          .thenThrow(Exception('Asset not found'));
       final s = makeBasic();
       await expectLater(s.playUiSound('invalid_path.mp3'), completes);
       s.dispose();
@@ -517,7 +575,7 @@ void main() {
 
   // Hysteresis Gate
   group('AudioService - Hysteresis Gate', () {
-    setUp(() => initBasicMocks());
+    setUp(initBasicMocks);
 
     test('apply gate when enabled', () {
       final s = makeBasic();
@@ -554,18 +612,22 @@ void main() {
 
   // Init Method
   group('AudioService - Init Method', () {
-    setUp(() => initBasicMocks());
+    setUp(initBasicMocks);
 
     test('init retry', () async {
       final s = makeBasic();
-      try { await s.init(); } catch (_) {}
-      try { await s.init(); } catch (_) {}
+      try {
+        await s.init();
+      } catch (_) {}
+      try {
+        await s.init();
+      } catch (_) {}
       s.dispose();
     });
 
     test('init error rethrow', () {
       final s = makeBasic();
-      expect(() => s.init(), throwsA(anything));
+      expect(s.init, throwsA(anything));
       s.dispose();
     });
   });
@@ -619,7 +681,9 @@ void main() {
     test('conversation recording with WAV header', () async {
       final s = makeBasic();
       await s.startConversationRecording();
-      s.addMicrophoneAudioToConversation(Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]));
+      s.addMicrophoneAudioToConversation(
+        Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
+      );
       await s.stopConversationRecording();
       s.dispose();
     });
@@ -628,7 +692,10 @@ void main() {
       final s = makeBasic();
       await s.startConversationRecording();
       final h = Uint8List(50);
-      h[0] = 0x52; h[1] = 0x49; h[2] = 0x46; h[3] = 0x46;
+      h[0] = 0x52;
+      h[1] = 0x49;
+      h[2] = 0x46;
+      h[3] = 0x46;
       await s.playTtsAudio(h);
       s.dispose();
     });
@@ -637,7 +704,10 @@ void main() {
       final s = makeBasic();
       await s.startConversationRecording();
       final wh = Uint8List(50);
-      wh[0] = 0x52; wh[1] = 0x49; wh[2] = 0x46; wh[3] = 0x46;
+      wh[0] = 0x52;
+      wh[1] = 0x49;
+      wh[2] = 0x46;
+      wh[3] = 0x46;
       await s.playTtsAudio(wh);
       final noH = Uint8List(50);
       await s.playTtsAudio(noH);
@@ -657,7 +727,9 @@ void main() {
       final s = makeBasic();
       final path = await s.startConversationRecording();
       if (path != null) {
-        s.addMicrophoneAudioToConversation(Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]));
+        s.addMicrophoneAudioToConversation(
+          Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
+        );
         await s.stopConversationRecording();
       }
       s.dispose();
@@ -667,8 +739,13 @@ void main() {
       final s = makeBasic();
       await s.startConversationRecording();
       final t = Uint8List(100);
-      t[0] = 0x52; t[1] = 0x49; t[2] = 0x46; t[3] = 0x46;
-      for (int i = 4; i < 100; i++) t[i] = i % 256;
+      t[0] = 0x52;
+      t[1] = 0x49;
+      t[2] = 0x46;
+      t[3] = 0x46;
+      for (int i = 4; i < 100; i++) {
+        t[i] = i % 256;
+      }
       await s.playTtsAudio(t);
       s.dispose();
     });
@@ -677,7 +754,9 @@ void main() {
       final s = makeBasic();
       await s.startConversationRecording();
       final t = Uint8List(100);
-      for (int i = 0; i < 100; i++) t[i] = i % 256;
+      for (int i = 0; i < 100; i++) {
+        t[i] = i % 256;
+      }
       await s.playTtsAudio(t);
       s.dispose();
     });
@@ -686,7 +765,10 @@ void main() {
       final s = makeBasic();
       await s.startConversationRecording();
       final e = Uint8List(44);
-      e[0] = 0x52; e[1] = 0x49; e[2] = 0x46; e[3] = 0x46;
+      e[0] = 0x52;
+      e[1] = 0x49;
+      e[2] = 0x46;
+      e[3] = 0x46;
       await s.playTtsAudio(e);
       s.dispose();
     });
@@ -694,11 +776,11 @@ void main() {
 
   // Permission handling
   group('AudioService - Permission', () {
-    setUp(() => initBasicMocks());
+    setUp(initBasicMocks);
 
     test('permission check during init', () {
       final s = makeBasic();
-      expect(() => s.init(), throwsA(anything));
+      expect(s.init, throwsA(anything));
       s.dispose();
     });
 
@@ -712,7 +794,7 @@ void main() {
 
   // Platform DI Coverage
   group('AudioService - Platform DI', () {
-    setUp(() => initFullMocks());
+    setUp(initFullMocks);
 
     test('init with granted permissions', () async {
       final s = makeFull();
@@ -724,7 +806,10 @@ void main() {
     test('denied then granted', () async {
       var n = 0;
       final s = makeFull(
-        permissionStatusProvider: () async { n++; return n == 1 ? PermissionStatus.denied : PermissionStatus.granted; },
+        permissionStatusProvider: () async {
+          n++;
+          return n == 1 ? PermissionStatus.denied : PermissionStatus.granted;
+        },
       );
       await waitInit();
       expect(s.isInitialized, true);
@@ -735,9 +820,17 @@ void main() {
       var n = 0;
       var opened = false;
       final s = makeFull(
-        permissionStatusProvider: () async { n++; if (n == 1) return PermissionStatus.denied; if (n == 2) return PermissionStatus.permanentlyDenied; return PermissionStatus.granted; },
+        permissionStatusProvider: () async {
+          n++;
+          if (n == 1) return PermissionStatus.denied;
+          if (n == 2) return PermissionStatus.permanentlyDenied;
+          return PermissionStatus.granted;
+        },
         permissionRequester: () async => PermissionStatus.permanentlyDenied,
-        appSettingsOpener: () async { opened = true; return true; },
+        appSettingsOpener: () async {
+          opened = true;
+          return true;
+        },
       );
       await waitInit(800);
       expect(opened, true);
@@ -752,10 +845,15 @@ void main() {
     });
 
     test('activate session during TTS playback', () async {
-      when(mockTtsPlayer.setFilePath(any)).thenAnswer((_) async => Duration.zero);
+      when(mockTtsPlayer.setFilePath(any))
+          .thenAnswer((_) async => Duration.zero);
       when(mockTtsPlayer.play()).thenAnswer((_) async {});
-      when(mockTtsPlayer.playerState).thenReturn(ja.PlayerState(false, ja.ProcessingState.completed));
-      when(mockTtsPlayer.playerStateStream).thenAnswer((_) => Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)));
+      when(mockTtsPlayer.playerState)
+          .thenReturn(ja.PlayerState(false, ja.ProcessingState.completed));
+      when(mockTtsPlayer.playerStateStream).thenAnswer(
+        (_) =>
+            Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)),
+      );
       final s = makeFull();
       await waitInit();
       await s.playTtsAudio(Uint8List.fromList([1, 2, 3, 4]));
@@ -765,7 +863,8 @@ void main() {
     });
 
     test('session config error handled', () async {
-      when(mockAudioSession.configure(any)).thenThrow(Exception('config failed'));
+      when(mockAudioSession.configure(any))
+          .thenThrow(Exception('config failed'));
       final s = makeFull();
       await waitInit();
       expect(s.isInitialized, true);
@@ -773,11 +872,17 @@ void main() {
     });
 
     test('headphone routing error handled', () async {
-      when(mockAudioSession.setActive(any)).thenThrow(Exception('SetActive failed'));
-      when(mockTtsPlayer.setFilePath(any)).thenAnswer((_) async => Duration.zero);
+      when(mockAudioSession.setActive(any))
+          .thenThrow(Exception('SetActive failed'));
+      when(mockTtsPlayer.setFilePath(any))
+          .thenAnswer((_) async => Duration.zero);
       when(mockTtsPlayer.play()).thenAnswer((_) async {});
-      when(mockTtsPlayer.playerState).thenReturn(ja.PlayerState(false, ja.ProcessingState.completed));
-      when(mockTtsPlayer.playerStateStream).thenAnswer((_) => Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)));
+      when(mockTtsPlayer.playerState)
+          .thenReturn(ja.PlayerState(false, ja.ProcessingState.completed));
+      when(mockTtsPlayer.playerStateStream).thenAnswer(
+        (_) =>
+            Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)),
+      );
       final s = makeFull();
       await waitInit();
       await s.playTtsAudio(Uint8List.fromList([1, 2, 3, 4]));
@@ -789,7 +894,10 @@ void main() {
     test('retry permission in while loop', () async {
       var n = 0;
       final s = makeFull(
-        permissionStatusProvider: () async { n++; return n <= 3 ? PermissionStatus.denied : PermissionStatus.granted; },
+        permissionStatusProvider: () async {
+          n++;
+          return n <= 3 ? PermissionStatus.denied : PermissionStatus.granted;
+        },
         permissionRequester: () async => PermissionStatus.denied,
       );
       await waitInit(2000);
@@ -820,16 +928,20 @@ void main() {
       final s = makeFull();
       await waitInit();
       await s.startConversationRecording();
-      s.addMicrophoneAudioToConversation(Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]));
+      s.addMicrophoneAudioToConversation(
+        Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]),
+      );
       await s.stopConversationRecording();
       s.dispose();
     });
 
     test('startDeviceScanning and loadInputDevices', () async {
-      when(mockRecorder.listInputDevices()).thenAnswer((_) async => [
-        InputDevice(id: '1', label: 'Built-in Microphone'),
-        InputDevice(id: '2', label: 'Bluetooth Headset'),
-      ]);
+      when(mockRecorder.listInputDevices()).thenAnswer(
+        (_) async => [
+          InputDevice(id: '1', label: 'Built-in Microphone'),
+          InputDevice(id: '2', label: 'Bluetooth Headset'),
+        ],
+      );
       final s = makeFull();
       await waitInit(500);
       expect(s.devicesLoaded, true);
@@ -839,10 +951,12 @@ void main() {
     });
 
     test('findHeadsetMicrophone with only internal', () async {
-      when(mockRecorder.listInputDevices()).thenAnswer((_) async => [
-        InputDevice(id: '1', label: 'Built-in Microphone'),
-        InputDevice(id: '2', label: 'Internal Mic'),
-      ]);
+      when(mockRecorder.listInputDevices()).thenAnswer(
+        (_) async => [
+          InputDevice(id: '1', label: 'Built-in Microphone'),
+          InputDevice(id: '2', label: 'Internal Mic'),
+        ],
+      );
       final s = makeFull();
       await waitInit(500);
       expect(s.devicesLoaded, true);
@@ -851,13 +965,17 @@ void main() {
     });
 
     test('resetAudioAfterPlayback listener', () async {
-      when(mockUiSoundPlayer.setAsset(any)).thenAnswer((_) async => Duration.zero);
+      when(mockUiSoundPlayer.setAsset(any))
+          .thenAnswer((_) async => Duration.zero);
       when(mockUiSoundPlayer.seek(any)).thenAnswer((_) async {});
       when(mockUiSoundPlayer.setSpeed(any)).thenAnswer((_) async {});
       when(mockUiSoundPlayer.play()).thenAnswer((_) async {});
       when(mockUiSoundPlayer.stop()).thenAnswer((_) async {});
       when(mockUiSoundPlayer.playing).thenReturn(false);
-      when(mockUiSoundPlayer.playerStateStream).thenAnswer((_) => Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)));
+      when(mockUiSoundPlayer.playerStateStream).thenAnswer(
+        (_) =>
+            Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)),
+      );
       final s = makeFull();
       await waitInit();
       await s.playUiSound('assets/test.mp3');
@@ -866,12 +984,14 @@ void main() {
     });
 
     test('getCurrentMicrophone 2nd if block', () async {
-      when(mockRecorder.listInputDevices()).thenAnswer((_) async => [InputDevice(id: '1', label: 'Test Mic')]);
+      when(mockRecorder.listInputDevices())
+          .thenAnswer((_) async => [InputDevice(id: '1', label: 'Test Mic')]);
       final s = makeFull();
       await waitInit();
       s.dispose();
       final s2 = AudioService(
-        recorder: mockRecorder, ttsPlayer: mockTtsPlayer,
+        recorder: mockRecorder,
+        ttsPlayer: mockTtsPlayer,
         uiSoundPlayer: MockAudioPlayer(),
         audioSessionProvider: () async => mockAudioSession,
         permissionStatusProvider: () async => PermissionStatus.granted,
@@ -910,7 +1030,9 @@ void main() {
 
     test('stop updates WAV header and returns path', () async {
       final sp = await service.startConversationRecording();
-      service.addMicrophoneAudioToConversation(Uint8List.fromList(List.generate(100, (i) => i % 256)));
+      service.addMicrophoneAudioToConversation(
+        Uint8List.fromList(List.generate(100, (i) => i % 256)),
+      );
       final stopP = await service.stopConversationRecording();
       expect(stopP, isNotNull);
       expect(stopP, equals(sp));
@@ -923,12 +1045,22 @@ void main() {
 
     test('add audio writes when recording', () async {
       await service.startConversationRecording();
-      expect(() => service.addMicrophoneAudioToConversation(Uint8List.fromList(List.generate(200, (i) => i % 256))), returnsNormally);
+      expect(
+        () => service.addMicrophoneAudioToConversation(
+          Uint8List.fromList(List.generate(200, (i) => i % 256)),
+        ),
+        returnsNormally,
+      );
       await service.stopConversationRecording();
     });
 
     test('add audio no-op when not recording', () {
-      expect(() => service.addMicrophoneAudioToConversation(Uint8List.fromList([1, 2, 3, 4])), returnsNormally);
+      expect(
+        () => service.addMicrophoneAudioToConversation(
+          Uint8List.fromList([1, 2, 3, 4]),
+        ),
+        returnsNormally,
+      );
     });
 
     test('multiple start/stop cycles', () async {
@@ -956,7 +1088,10 @@ void main() {
     test('strips WAV header when recording', () async {
       await service.startConversationRecording();
       final t = Uint8List(100);
-      t[0] = 0x52; t[1] = 0x49; t[2] = 0x46; t[3] = 0x46;
+      t[0] = 0x52;
+      t[1] = 0x49;
+      t[2] = 0x46;
+      t[3] = 0x46;
       await service.playTtsAudio(t);
       await service.stopConversationRecording();
     });
@@ -970,7 +1105,10 @@ void main() {
     test('no strip when <= 44 bytes', () async {
       await service.startConversationRecording();
       final s = Uint8List(44);
-      s[0] = 0x52; s[1] = 0x49; s[2] = 0x46; s[3] = 0x46;
+      s[0] = 0x52;
+      s[1] = 0x49;
+      s[2] = 0x46;
+      s[3] = 0x46;
       await service.playTtsAudio(s);
       await service.stopConversationRecording();
     });
@@ -985,10 +1123,15 @@ void main() {
     late AudioService service;
     setUp(() async {
       initFullMocks();
-      when(mockTtsPlayer.setFilePath(any)).thenAnswer((_) async => Duration.zero);
+      when(mockTtsPlayer.setFilePath(any))
+          .thenAnswer((_) async => Duration.zero);
       when(mockTtsPlayer.play()).thenAnswer((_) async {});
-      when(mockTtsPlayer.playerState).thenReturn(ja.PlayerState(false, ja.ProcessingState.completed));
-      when(mockTtsPlayer.playerStateStream).thenAnswer((_) => Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)));
+      when(mockTtsPlayer.playerState)
+          .thenReturn(ja.PlayerState(false, ja.ProcessingState.completed));
+      when(mockTtsPlayer.playerStateStream).thenAnswer(
+        (_) =>
+            Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)),
+      );
       service = makeFull();
       await waitInit();
     });
@@ -1020,14 +1163,17 @@ void main() {
     });
 
     test('playback error handled', () async {
-      when(mockTtsPlayer.setFilePath(any)).thenThrow(Exception('File path error'));
+      when(mockTtsPlayer.setFilePath(any))
+          .thenThrow(Exception('File path error'));
       await service.playTtsAudio(Uint8List.fromList([1, 2, 3, 4]));
       await Future.delayed(Duration(milliseconds: 300));
     });
 
     test('playback timeout path', () async {
-      when(mockTtsPlayer.playerStateStream).thenAnswer((_) => Stream<ja.PlayerState>.empty());
-      when(mockTtsPlayer.playerState).thenReturn(ja.PlayerState(false, ja.ProcessingState.idle));
+      when(mockTtsPlayer.playerStateStream)
+          .thenAnswer((_) => Stream<ja.PlayerState>.empty());
+      when(mockTtsPlayer.playerState)
+          .thenReturn(ja.PlayerState(false, ja.ProcessingState.idle));
       await service.playTtsAudio(Uint8List.fromList([1, 2, 3, 4]));
       await Future.delayed(Duration(milliseconds: 200));
     });
@@ -1039,11 +1185,15 @@ void main() {
       initFullMocks();
       when(mockUiSoundPlayer.stop()).thenAnswer((_) async {});
       when(mockUiSoundPlayer.setSpeed(any)).thenAnswer((_) async {});
-      when(mockUiSoundPlayer.setAsset(any)).thenAnswer((_) async => Duration.zero);
+      when(mockUiSoundPlayer.setAsset(any))
+          .thenAnswer((_) async => Duration.zero);
       when(mockUiSoundPlayer.seek(any)).thenAnswer((_) async {});
       when(mockUiSoundPlayer.play()).thenAnswer((_) async {});
       when(mockUiSoundPlayer.playing).thenReturn(false);
-      when(mockUiSoundPlayer.playerStateStream).thenAnswer((_) => Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)));
+      when(mockUiSoundPlayer.playerStateStream).thenAnswer(
+        (_) =>
+            Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)),
+      );
     });
 
     test('playUiSound calls stopUiSound first', () async {
@@ -1056,8 +1206,14 @@ void main() {
 
     test('stopUiSound error handled', () async {
       var n = 0;
-      when(mockUiSoundPlayer.stop()).thenAnswer((_) async { n++; if (n == 1) throw Exception('stop error'); });
-      when(mockUiSoundPlayer.playerStateStream).thenAnswer((_) => Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)));
+      when(mockUiSoundPlayer.stop()).thenAnswer((_) async {
+        n++;
+        if (n == 1) throw Exception('stop error');
+      });
+      when(mockUiSoundPlayer.playerStateStream).thenAnswer(
+        (_) =>
+            Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)),
+      );
       final s = makeFull();
       await waitInit();
       await s.playUiSound('assets/test.mp3');
@@ -1071,7 +1227,9 @@ void main() {
   group('AudioService - Full Init: Microphone', () {
     setUp(() {
       initFullMocks();
-      when(mockRecorder.listInputDevices()).thenAnswer((_) async => [InputDevice(id: '1', label: 'Bluetooth Earable')]);
+      when(mockRecorder.listInputDevices()).thenAnswer(
+        (_) async => [InputDevice(id: '1', label: 'Bluetooth Earable')],
+      );
     });
 
     test('returns selected device when initialized', () async {
@@ -1098,9 +1256,13 @@ void main() {
       service.setNoiseSuppression(enabled: true);
       final loud = _createSamples([500, 500, 500, 500]);
       expect(service.noiseReduce(loud), equals(loud));
-      for (int i = 0; i < 200; i++) service.noiseReduce(_createSamples([1, 1, 1, 1]));
+      for (int i = 0; i < 200; i++) {
+        service.noiseReduce(_createSamples([1, 1, 1, 1]));
+      }
       final r = service.noiseReduce(_createSamples([1, 1, 1, 1]));
-      for (final s in Int16List.view(r.buffer)) expect(s, 0);
+      for (final s in Int16List.view(r.buffer)) {
+        expect(s, 0);
+      }
     });
 
     test('gate holds during hold phase', () {
@@ -1144,11 +1306,13 @@ void main() {
     test('selects external over internal', () async {
       final mr = MockAudioRecorder();
       when(mr.dispose()).thenAnswer((_) async {});
-      when(mr.listInputDevices()).thenAnswer((_) async => [
-        InputDevice(id: '1', label: 'Built-in Microphone'),
-        InputDevice(id: '2', label: 'Bottom Mic'),
-        InputDevice(id: '3', label: 'OpenEarable BLE'),
-      ]);
+      when(mr.listInputDevices()).thenAnswer(
+        (_) async => [
+          InputDevice(id: '1', label: 'Built-in Microphone'),
+          InputDevice(id: '2', label: 'Bottom Mic'),
+          InputDevice(id: '3', label: 'OpenEarable BLE'),
+        ],
+      );
       mockRecorder = mr;
       final s = makeFull();
       await waitInit(500);
@@ -1159,11 +1323,13 @@ void main() {
     test('falls back to first when all internal', () async {
       final mr = MockAudioRecorder();
       when(mr.dispose()).thenAnswer((_) async {});
-      when(mr.listInputDevices()).thenAnswer((_) async => [
-        InputDevice(id: '1', label: 'Built-in Microphone'),
-        InputDevice(id: '2', label: 'Internal Mic'),
-        InputDevice(id: '3', label: 'Phone Mic'),
-      ]);
+      when(mr.listInputDevices()).thenAnswer(
+        (_) async => [
+          InputDevice(id: '1', label: 'Built-in Microphone'),
+          InputDevice(id: '2', label: 'Internal Mic'),
+          InputDevice(id: '3', label: 'Phone Mic'),
+        ],
+      );
       mockRecorder = mr;
       final s = makeFull();
       await waitInit(500);
@@ -1186,7 +1352,9 @@ void main() {
       final p = await service.startConversationRecording();
       expect(p, isNotNull);
       for (int i = 0; i < 10; i++) {
-        service.addMicrophoneAudioToConversation(Uint8List.fromList(List.generate(50, (j) => j)));
+        service.addMicrophoneAudioToConversation(
+          Uint8List.fromList(List.generate(50, (j) => j)),
+        );
       }
       expect(await service.stopConversationRecording(), isNotNull);
     });
@@ -1199,7 +1367,8 @@ void main() {
 
     test('hasWavHeader false when not RIFF', () async {
       await service.startConversationRecording();
-      final n = Uint8List(60); n[0] = 0x00;
+      final n = Uint8List(60);
+      n[0] = 0x00;
       await service.playTtsAudio(n);
       await service.stopConversationRecording();
     });
@@ -1207,7 +1376,10 @@ void main() {
     test('hasWavHeader true for valid RIFF', () async {
       await service.startConversationRecording();
       final r = Uint8List(60);
-      r[0] = 0x52; r[1] = 0x49; r[2] = 0x46; r[3] = 0x46;
+      r[0] = 0x52;
+      r[1] = 0x49;
+      r[2] = 0x46;
+      r[3] = 0x46;
       await service.playTtsAudio(r);
       await service.stopConversationRecording();
     });
@@ -1217,7 +1389,8 @@ void main() {
   group('AudioService - Full Init: Reset After Playback', () {
     setUp(() {
       initFullMocks();
-      when(mockUiSoundPlayer.setAsset(any)).thenAnswer((_) async => Duration.zero);
+      when(mockUiSoundPlayer.setAsset(any))
+          .thenAnswer((_) async => Duration.zero);
       when(mockUiSoundPlayer.seek(any)).thenAnswer((_) async {});
       when(mockUiSoundPlayer.setSpeed(any)).thenAnswer((_) async {});
       when(mockUiSoundPlayer.play()).thenAnswer((_) async {});
@@ -1226,7 +1399,10 @@ void main() {
     });
 
     test('resets on completed state', () async {
-      when(mockUiSoundPlayer.playerStateStream).thenAnswer((_) => Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)));
+      when(mockUiSoundPlayer.playerStateStream).thenAnswer(
+        (_) =>
+            Stream.value(ja.PlayerState(false, ja.ProcessingState.completed)),
+      );
       final s = makeFull();
       await waitInit();
       await s.playUiSound('assets/test.mp3');
@@ -1237,7 +1413,9 @@ void main() {
     });
 
     test('ignores non-completed states', () async {
-      when(mockUiSoundPlayer.playerStateStream).thenAnswer((_) => Stream.value(ja.PlayerState(true, ja.ProcessingState.buffering)));
+      when(mockUiSoundPlayer.playerStateStream).thenAnswer(
+        (_) => Stream.value(ja.PlayerState(true, ja.ProcessingState.buffering)),
+      );
       final s = makeFull();
       await waitInit();
       await s.playUiSound('assets/test.mp3');

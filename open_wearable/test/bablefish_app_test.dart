@@ -68,8 +68,7 @@ void main() {
       );
     }
 
-    // ─── Loading state ───────────────────────────────────────────────
-
+    // Loading state
     group('Loading state', () {
       testWidgets('shows CircularProgressIndicator while initializing',
           (WidgetTester tester) async {
@@ -108,8 +107,7 @@ void main() {
       });
     });
 
-    // ─── Widget structure ────────────────────────────────────────────
-
+    // Widget structure
     group('Widget structure', () {
       testWidgets('BablefishApp is in widget tree',
           (WidgetTester tester) async {
@@ -146,8 +144,7 @@ void main() {
       });
     });
 
-    // ─── Error state (via initializerOverride) ───────────────────────
-
+    // Error state (via initializerOverride)
     group('Error state', () {
       testWidgets('shows error icon when initialization fails',
           (WidgetTester tester) async {
@@ -261,7 +258,7 @@ void main() {
       });
     });
 
-    // ─── Success state (via initializerOverride) ─────────────────────
+    // Success state (via initializerOverride)
 
     group('Success state', () {
       /// Creates the list of mock providers that BablefishView needs.
@@ -273,29 +270,31 @@ void main() {
         final mockVoiceCommand = helper_mocks.MockVoiceCommandViewModel();
         final mockRecording = helper_mocks.MockRecordingViewModel();
 
-        // Stub recording list for RecordingsListPage
         when(mockRecording.recordings).thenReturn([]);
-
-        // Stub user for SessionsPage._isTokenExpired
-        when(mockSettings.user).thenReturn(User(
-          userId: 'test-id',
-          username: 'Test',
-          language: Languages.english,
-          ltToken: 'token',
-          allowRecording: true,
-          ttsVolume: 80,
-        ));
+        when(mockSettings.user).thenReturn(
+          User(
+            userId: 'test-id',
+            username: 'Test',
+            language: Languages.english,
+            ltToken: 'token',
+            allowRecording: true,
+            ttsVolume: 80,
+          ),
+        );
 
         return [
           ChangeNotifierProvider<GestureViewModel>.value(value: mockGesture),
           ChangeNotifierProvider<SettingsViewModel>.value(value: mockSettings),
           ChangeNotifierProvider<RoomViewModel>.value(value: mockRoom),
           ChangeNotifierProvider<ConversationViewModel>.value(
-              value: mockConversation),
+            value: mockConversation,
+          ),
           ChangeNotifierProvider<VoiceCommandViewModel>.value(
-              value: mockVoiceCommand),
+            value: mockVoiceCommand,
+          ),
           ChangeNotifierProvider<RecordingViewModel>.value(
-              value: mockRecording),
+            value: mockRecording,
+          ),
         ];
       }
 
@@ -326,8 +325,7 @@ void main() {
       });
     });
 
-    // ─── .env load failure (via envLoaderOverride) ────────────────────
-
+    // .env load failure (via envLoaderOverride)
     group('Environment loading', () {
       testWidgets(
           'continues initialization when .env load fails and shows error from RoomService',
@@ -374,19 +372,13 @@ void main() {
             ),
           ),
         );
-        // Should start with loading view
         expect(find.text('Initializing Bablefish...'), findsOneWidget);
-
-        // Let the future complete — RoomService() will fail since env is empty
         await tester.pumpAndSettle();
-
-        // Should show error since FIREBASE_DATABASE_URL is missing
         expect(find.byIcon(Icons.error), findsOneWidget);
       });
     });
 
-    // ─── didChangeDependencies behavior ──────────────────────────────
-
+    // didChangeDependencies behavior
     group('didChangeDependencies', () {
       testWidgets('uses initializerOverride branch when provided',
           (WidgetTester tester) async {
@@ -415,7 +407,6 @@ void main() {
         SharedPreferences.setMockInitialValues({});
         await tester.pumpWidget(buildBablefishApp());
 
-        // Only pump once — the real init will be in progress
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
         expect(find.text('Initializing Bablefish...'), findsOneWidget);
       });
@@ -459,8 +450,7 @@ void main() {
       });
     });
 
-    // ─── Full initialization path (via roomServiceFactory) ───────────
-
+    // Full initialization path (via roomServiceFactory)
     group('Full initialization path', () {
       testWidgets(
           'completes full init and shows BablefishView when roomServiceFactory is provided',
@@ -475,20 +465,16 @@ void main() {
                 envLoaderOverride: () async {
                   // No-op: skip real dotenv loading
                 },
-                roomServiceFactory: () => _MockRoomService(),
+                roomServiceFactory: _MockRoomService.new,
               ),
             ),
           ),
         );
 
-        // Initially shows loading
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
-
-        // Let the full initialization complete
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        // Should show BablefishView after successful init
         expect(find.byType(BablefishView), findsOneWidget);
         expect(find.byType(CircularProgressIndicator), findsNothing);
       });
@@ -503,17 +489,15 @@ void main() {
               value: mockWearablesProvider,
               child: BablefishApp(
                 envLoaderOverride: () async {},
-                roomServiceFactory: () => _MockRoomService(),
+                roomServiceFactory: _MockRoomService.new,
               ),
             ),
           ),
         );
 
-        // Let initialization complete
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        // Verify that the providers are available through the widget tree
         expect(find.byType(MultiProvider), findsWidgets);
       });
 
@@ -530,7 +514,7 @@ void main() {
                 envLoaderOverride: () async {
                   throw Exception('env failed');
                 },
-                roomServiceFactory: () => _MockRoomService(),
+                roomServiceFactory: _MockRoomService.new,
               ),
             ),
           ),

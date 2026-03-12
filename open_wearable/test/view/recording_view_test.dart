@@ -40,7 +40,7 @@ Future<String> getTestAudioPath() async {
   header.setUint16(22, numChannels, Endian.little);
   header.setUint32(24, sampleRate, Endian.little);
   header.setUint32(
-      28, sampleRate * numChannels * (bitsPerSample ~/ 8), Endian.little);
+      28, sampleRate * numChannels * (bitsPerSample ~/ 8), Endian.little,);
   header.setUint16(32, numChannels * (bitsPerSample ~/ 8), Endian.little);
   header.setUint16(34, bitsPerSample, Endian.little);
   // data sub-chunk
@@ -137,7 +137,6 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(testRecording));
         await tester.pump();
 
-        // Date line: "Mar 10, 2026 14:00 - 14:30"
         expect(find.textContaining('Mar 10, 2026'), findsOneWidget);
       });
     });
@@ -199,10 +198,7 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(fakeAudioFilePath));
         await tester.pump();
 
-        // Shows Recording Page
         expect(find.text('Test Recording'), findsOneWidget);
-
-        // No Crash
         expect(tester.takeException(), isNull);
       });
     });
@@ -213,12 +209,10 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(testRecording));
         await tester.pump();
 
-        // No slider or play buttons when audioFilePath is empty
         expect(find.byType(Slider), findsNothing);
         expect(find.byIcon(Icons.play_arrow), findsNothing);
         expect(find.byIcon(Icons.replay_10), findsNothing);
         expect(find.byIcon(Icons.forward_10), findsNothing);
-        // Shows Recording Page
         expect(find.text('Test Recording'), findsOneWidget);
       });
 
@@ -230,7 +224,6 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(validPathRecording));
         await tester.pump();
 
-        // Page renders without crashing even with a valid audio path
         expect(find.text('Test Recording'), findsOneWidget);
       });
 
@@ -242,7 +235,6 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(validPathRecording));
         await tester.pump();
 
-        // Audio controls should be rendered when audioFilePath is not empty
         expect(find.byIcon(Icons.play_arrow), findsOneWidget);
         expect(find.byIcon(Icons.replay_10), findsOneWidget);
         expect(find.byIcon(Icons.forward_10), findsOneWidget);
@@ -267,7 +259,6 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(validPathRecording));
         await tester.pump();
 
-        // Default position and duration are both 00:00:00 (padLeft to 8 chars)
         expect(find.text('00:00:00'), findsWidgets);
       });
 
@@ -309,7 +300,6 @@ void main() async {
         await tester.tap(find.byIcon(Icons.play_arrow));
         await tester.pump();
 
-        // No crash expected (player may fail silently in tests)
         expect(find.text('Test Recording'), findsOneWidget);
       });
 
@@ -328,7 +318,6 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(validPathRecording));
         await tester.pump();
 
-        // Audio controls should also render in landscape
         expect(find.byIcon(Icons.play_arrow), findsOneWidget);
         expect(find.byIcon(Icons.replay_10), findsOneWidget);
         expect(find.byIcon(Icons.forward_10), findsOneWidget);
@@ -378,7 +367,6 @@ void main() async {
         expect(find.textContaining('Hello'), findsOneWidget);
         expect(find.textContaining('Dan:'), findsOneWidget);
         expect(find.textContaining('How are you?'), findsOneWidget);
-        // 2 mic icons (You lines) + 1 translate icon (Partner line)
         expect(find.byIcon(Icons.translate), findsOneWidget);
       });
     });
@@ -392,7 +380,6 @@ void main() async {
         await tester.tap(find.byIcon(Icons.more_vert));
         await tester.pumpAndSettle();
 
-        // Bottom sheet options should appear
         expect(find.text('Rename'), findsOneWidget);
         expect(find.text('Delete'), findsOneWidget);
         expect(find.text('Export'), findsOneWidget);
@@ -413,8 +400,6 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(testRecording));
         await tester.pump();
 
-        // No audio controls are shown when audioFilePath is empty,
-        // so no time text should appear
         expect(find.text('00:00:00'), findsNothing);
       });
     });
@@ -432,7 +417,6 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(testRecording));
         await tester.pump();
 
-        // Should still show title and transcript
         expect(find.text('Test Recording'), findsOneWidget);
         expect(find.text('Transcript'), findsOneWidget);
         expect(find.text('Partner: Alice'), findsOneWidget);
@@ -547,8 +531,6 @@ void main() async {
         await tester.pumpWidget(buildRecordingPage(validPathRecording));
         await tester.pump();
 
-        // Just verify the button exists — tapping play starts internal
-        // AudioPlayer timers that cannot be cleaned up in unit tests.
         expect(find.byIcon(Icons.play_arrow), findsOneWidget);
       });
 
@@ -574,13 +556,11 @@ void main() async {
     group('Recording updates via ViewModel', () {
       testWidgets('falls back to widget recording when not found in ViewModel',
           (WidgetTester tester) async {
-        // ViewModel returns empty list — falls back to widget._recording
         when(mockRecordingViewModel.recordings).thenReturn([]);
 
         await tester.pumpWidget(buildRecordingPage(testRecording));
         await tester.pump();
 
-        // Still shows the original recording data
         expect(find.text('Test Recording'), findsOneWidget);
       });
     });

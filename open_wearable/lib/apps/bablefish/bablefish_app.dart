@@ -24,7 +24,8 @@ import 'viewmodel/voice_command_view_model.dart';
 
 /// Signature for the dependency initializer used by [BablefishApp].
 typedef DependencyInitializer = Future<List<SingleChildWidget>> Function(
-    BuildContext context);
+  BuildContext context,
+);
 
 /// Entry point for the Bablefish mini-app.
 ///
@@ -141,7 +142,8 @@ class _BablefishAppState extends State<BablefishApp> {
               const SizedBox(height: _kErrorMessageSpacing),
               Padding(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: _kErrorMessageSpacing),
+                  horizontal: _kErrorMessageSpacing,
+                ),
                 child: Text(
                   '$_kInitializationFailedMessage: $error',
                   textAlign: TextAlign.center,

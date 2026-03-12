@@ -112,7 +112,6 @@ void main() {
       await tester.enterText(find.byType(TextField), 'INVALID');
       await tester.pump();
 
-      // Submit via keyboard enter instead of tapping off-screen button
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
@@ -136,7 +135,6 @@ void main() {
 
     testWidgets('shows loading indicator during join attempt',
         (WidgetTester tester) async {
-      // Make joinRoom never complete to keep loading state
       final completer = Completer<bool>();
       when(mockRoomViewModel.joinRoom(any, any))
           .thenAnswer((_) => completer.future);
@@ -149,7 +147,6 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
 
-      // During loading, CircularProgressIndicator replaces the button
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
       // Cleanup: complete the future
@@ -163,11 +160,13 @@ void main() {
       when(mockConversationViewModel.hasTranslationError).thenReturn(false);
       when(mockConversationViewModel.isTranslationActive).thenReturn(false);
       when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
-      when(mockGestureViewModel.setupGestureCallbacks(
-        onVoiceCommandTrigger: anyNamed('onVoiceCommandTrigger'),
-        onLeaveRoom: anyNamed('onLeaveRoom'),
-        isInRoom: anyNamed('isInRoom'),
-      )).thenReturn(null);
+      when(
+        mockGestureViewModel.setupGestureCallbacks(
+          onVoiceCommandTrigger: anyNamed('onVoiceCommandTrigger'),
+          onLeaveRoom: anyNamed('onLeaveRoom'),
+          isInRoom: anyNamed('isInRoom'),
+        ),
+      ).thenReturn(null);
       when(mockRoomViewModel.currentRoom).thenReturn(null);
 
       await tester.pumpWidget(buildJoinRoomPage());

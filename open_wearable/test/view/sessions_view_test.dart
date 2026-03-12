@@ -84,7 +84,6 @@ void main() {
 
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
         expect(find.text('Create Room'), findsNothing);
-        // Join Room button should still be visible
         expect(find.text('Join Room'), findsOneWidget);
       });
     });
@@ -210,7 +209,6 @@ void main() {
         await tester.pumpWidget(buildSessionsPage());
         await tester.pumpAndSettle();
 
-        // Verify setupGestureCallbacks was called with the right parameters
         verify(
           mockGestureViewModel.setupGestureCallbacks(
             onVoiceCommandTrigger: anyNamed('onVoiceCommandTrigger'),
@@ -235,7 +233,6 @@ void main() {
 
       testWidgets('onVoiceCommandTrigger callback starts listening',
           (WidgetTester tester) async {
-        // Capture the callback
         late Future<void> Function() capturedVoiceCommandTrigger;
 
         when(
@@ -253,7 +250,6 @@ void main() {
         await tester.pumpWidget(buildSessionsPage());
         await tester.pumpAndSettle();
 
-        // Invoke the captured callback
         await capturedVoiceCommandTrigger();
         await tester.pump();
 
@@ -278,11 +274,9 @@ void main() {
         await tester.pumpWidget(buildSessionsPage());
         await tester.pumpAndSettle();
 
-        // Should not throw — just logs a message
         await capturedLeaveRoom();
         await tester.pump();
 
-        // No crash expected
         expect(find.text('Bablefish'), findsOneWidget);
       });
 
@@ -332,7 +326,6 @@ void main() {
         await tester.tap(find.text('Create Room'));
         await tester.pumpAndSettle();
 
-        // Room creation failed, no navigation
         expect(find.text('Conversation'), findsNothing); // loading finished
       });
 
@@ -354,8 +347,6 @@ void main() {
         await tester.pumpAndSettle();
 
         verify(mockRoomViewModel.createRoom(any)).called(1);
-        // After successful creation, we navigate away from SessionsPage
-        // ConversationPage should now be visible
         expect(find.text('Conversation'), findsOneWidget);
       });
 
@@ -374,10 +365,7 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        // Navigation still happens because success=true,
-        // _navigateToConversationPage is called before null check
         verify(mockRoomViewModel.createRoom(any)).called(1);
-        // SessionsPage is no longer visible (replaced by pushReplacement)
         expect(find.text('Welcome to'), findsNothing);
       });
 
@@ -398,7 +386,6 @@ void main() {
         await tester.pumpWidget(buildSessionsPage());
         await tester.pumpAndSettle();
 
-        // Clear the initial token expired snackbar
         ScaffoldMessenger.of(tester.element(find.byType(SessionsPage)))
             .clearSnackBars();
         await tester.pump();
@@ -419,7 +406,6 @@ void main() {
         await tester.tap(find.text('Join Room'));
         await tester.pumpAndSettle();
 
-        // JoinRoomPage should now be visible
         expect(find.text('Join Room'), findsWidgets);
       });
 
@@ -431,7 +417,6 @@ void main() {
         await tester.tap(find.text('Join Room'));
         await tester.pumpAndSettle();
 
-        // Page navigated successfully — no provider errors
         expect(tester.takeException(), isNull);
       });
     });
@@ -439,7 +424,6 @@ void main() {
     group('Join Room via voice command (_joinRoomWithCode)', () {
       testWidgets('successful join navigates to ConversationPage',
           (WidgetTester tester) async {
-        // Use a valid token to avoid token-expired snackbar
         final validUser = User(
           userId: 'user-1',
           username: 'TestUser',
@@ -455,7 +439,7 @@ void main() {
           roomCode: RoomCodes.paris,
         );
 
-        // Capture the joinRoom callback passed to VoiceCommandViewModel
+        // Capture the joinRoom callback passed to VoiceCommandViewMode
         late Function(String) capturedJoinRoom;
 
         when(
@@ -475,7 +459,6 @@ void main() {
         await tester.pumpWidget(buildSessionsPage());
         await tester.pumpAndSettle();
 
-        // Run the async void callback
         await tester.runAsync(() async {
           capturedJoinRoom('paris');
           await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -483,7 +466,6 @@ void main() {
         await tester.pumpAndSettle();
 
         verify(mockRoomViewModel.joinRoom('paris', any)).called(1);
-        // Should navigate to ConversationPage
         expect(find.text('Conversation'), findsOneWidget);
       });
 
@@ -518,19 +500,14 @@ void main() {
         await tester.pumpWidget(buildSessionsPage());
         await tester.pumpAndSettle();
 
-        // Run the async void callback
         await tester.runAsync(() async {
           capturedJoinRoom('invalid');
           await Future<void>.delayed(const Duration(milliseconds: 50));
         });
         await tester.pump();
 
-        // Verify joinRoom was called with the correct room code
         verify(mockRoomViewModel.joinRoom('invalid', any)).called(1);
-
-        // Should NOT have navigated to ConversationPage
         expect(find.text('Conversation'), findsNothing);
-        // SessionsPage should still be visible
         expect(find.text('Bablefish'), findsOneWidget);
       });
 
@@ -607,8 +584,6 @@ void main() {
         await tester.tap(find.byIcon(Icons.settings));
         await tester.pumpAndSettle();
 
-        // SettingsPage should now be visible
-        // (it uses SettingsViewModel which we provided)
         expect(tester.takeException(), isNull);
       });
     });

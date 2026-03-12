@@ -204,7 +204,6 @@ void main() {
         await tester.pumpWidget(buildConversationPage());
         await tester.pump();
 
-        // mockUser language = english, mockGuest language = german
         expect(find.text('(${Languages.english.name})'), findsOneWidget);
         expect(find.text('(${Languages.german.name})'), findsOneWidget);
       });
@@ -299,7 +298,6 @@ void main() {
         await tester.pumpWidget(buildConversationPage());
         await tester.pump();
 
-        // mockUser.ttsVolume is 80, so percentage should show 80%
         expect(find.text('80%'), findsOneWidget);
       });
 
@@ -474,7 +472,6 @@ void main() {
     group('Volume control — mute toggle', () {
       testWidgets('shows volume_off icon when volume is 0',
           (WidgetTester tester) async {
-        // User with 0 volume
         final mutedUser = User(
           userId: 'user-1',
           username: 'TestUser',
@@ -505,7 +502,6 @@ void main() {
         await tester.pumpWidget(buildConversationPage());
         await tester.pump();
 
-        // Guest username is 'Partner' from mockGuest
         expect(find.text('Partner is speaking...'), findsOneWidget);
       });
     });
@@ -766,7 +762,6 @@ void main() {
           originalOnError?.call(details);
         };
 
-        // Execute the onLeaveRoom callback (should leave without dialog)
         await capturedOnLeaveRoom();
         // Use pump instead of pumpAndSettle to avoid timeout from BablefishApp FutureBuilder
         await tester.pump();
@@ -774,9 +769,7 @@ void main() {
 
         FlutterError.onError = originalOnError;
 
-        // Should call leaveRoom directly without showing dialog
         verify(mockRoomViewModel.leaveRoom(any)).called(1);
-        // No dialog should appear
         expect(find.text('Leave Room?'), findsNothing);
       });
     });
@@ -816,10 +809,7 @@ void main() {
         await tester.pumpWidget(buildConversationPage());
         await tester.pump();
 
-        // Error takes priority over active status
         expect(find.text('Translation failed'), findsOneWidget);
-        // The active badge should NOT be shown (error has priority)
-        // In the portrait header only one is shown: error or active
         expect(find.byIcon(Icons.error_outline), findsOneWidget);
       });
     });

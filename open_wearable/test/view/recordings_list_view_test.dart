@@ -102,7 +102,6 @@ void main() {
       testWidgets('sorts favourites first', (WidgetTester tester) async {
         await tester.pumpWidget(buildRecordingsListPage());
 
-        // Find all Text widgets — "Evening Talk" (favourite) should come before "Morning Chat"
         final tiles = tester.widgetList(find.text('Evening Talk'));
         expect(tiles, isNotEmpty);
       });
@@ -194,7 +193,6 @@ void main() {
 
         await tester.pumpWidget(buildRecordingsListPage());
 
-        // Both should be visible
         expect(find.text('Older'), findsOneWidget);
         expect(find.text('Newer'), findsOneWidget);
       });
@@ -225,7 +223,6 @@ void main() {
 
         await tester.pumpWidget(buildRecordingsListPage());
 
-        // Both visible, fav should be first
         expect(find.text('Fav Old'), findsOneWidget);
         expect(find.text('Non Fav Recent'), findsOneWidget);
         expect(find.byIcon(Icons.star), findsOneWidget);
@@ -237,11 +234,9 @@ void main() {
           (WidgetTester tester) async {
         await tester.pumpWidget(buildRecordingsListPage());
 
-        // Tap the first more_vert icon
         await tester.tap(find.byIcon(Icons.more_vert).first);
         await tester.pumpAndSettle();
 
-        // Options bottom sheet should appear
         expect(find.text('Rename'), findsOneWidget);
         expect(find.text('Delete'), findsOneWidget);
       });

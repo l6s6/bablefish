@@ -68,7 +68,8 @@ void main() {
         expect(gestureViewModel.lastGesture, ButtonGestures.none);
         expect(gestureViewModel.lastGestureTime, isNull);
         expect(gestureViewModel.isWearableConnected, false);
-        expect(gestureViewModel.isEnabled, false); // Gestures disabled by default
+        expect(
+            gestureViewModel.isEnabled, false,); // Gestures disabled by default
       });
     });
 
@@ -337,7 +338,8 @@ void main() {
 
     group('Connection state handling', () {
       test('should call startButtonListener when wearable connects', () async {
-        when(() => mockEarableService.startButtonListener()).thenAnswer((_) async {});
+        when(() => mockEarableService.startButtonListener())
+            .thenAnswer((_) async {});
 
         connectionController.add(FakeWearable());
         await Future<void>.delayed(Duration.zero);
@@ -377,126 +379,109 @@ void main() {
       });
     });
     group('Wearable Auto-Connection Logic', () {
-  test('should setup features if earable is already connected', () async {
-    // 1. Setup: Service ist bereits verbunden
-    when(() => mockEarableService.isConnected).thenReturn(true);
-    when(() => mockEarableService.startButtonListener()).thenAnswer((_) async {});
+      test('should setup features if earable is already connected', () async {
+        when(() => mockEarableService.isConnected).thenReturn(true);
+        when(() => mockEarableService.startButtonListener())
+            .thenAnswer((_) async {});
 
-    // 2. Act: ViewModel neu erstellen (da Logik im Konstruktor läuft)
-    final vm = GestureViewModel(
-      earableService: mockEarableService,
-      wearablesProvider: mockWearablesProvider,
-    );
+        final vm = GestureViewModel(
+          earableService: mockEarableService,
+          wearablesProvider: mockWearablesProvider,
+        );
 
-    // Kurz warten auf asynchrone Initialisierung
-    await Future.delayed(Duration.zero);
+        await Future.delayed(Duration.zero);
 
-    // 3. Verify
-    verify(() => mockEarableService.startButtonListener()).called(1);
-    expect(vm.isWearableConnected, true);
-  });
+        verify(() => mockEarableService.startButtonListener()).called(1);
+        expect(vm.isWearableConnected, true);
+      });
 
-  test('should connect to existing wearable from provider (with earable name)', () async {
-    // 1. Setup
-    final mockWearable = MockWearable();
-    when(() => mockWearable.name).thenReturn('My Earable Device');
-    
-    when(() => mockEarableService.isConnected).thenReturn(false);
-    when(() => mockWearablesProvider.wearables).thenReturn([mockWearable]);
-    when(() => mockEarableService.connectToWearable(any())).thenAnswer((_) async => true);
-    when(() => mockEarableService.startButtonListener()).thenAnswer((_) async {});
+      test(
+          'should connect to existing wearable from provider (with earable name)',
+          () async {
+        final mockWearable = MockWearable();
+        when(() => mockWearable.name).thenReturn('My Earable Device');
 
-    // 2. Act
-    final vm = GestureViewModel(
-      earableService: mockEarableService,
-      wearablesProvider: mockWearablesProvider,
-    );
-    await Future.delayed(Duration.zero);
+        when(() => mockEarableService.isConnected).thenReturn(false);
+        when(() => mockWearablesProvider.wearables).thenReturn([mockWearable]);
+        when(() => mockEarableService.connectToWearable(any()))
+            .thenAnswer((_) async => true);
+        when(() => mockEarableService.startButtonListener())
+            .thenAnswer((_) async {});
 
-    // 3. Verify
-    // Prüft, ob nach dem Namen gesucht wurde
-    verify(() => mockEarableService.connectToWearable(mockWearable)).called(1);
-    verify(() => mockEarableService.startButtonListener()).called(1);
-  });
+        await Future.delayed(Duration.zero);
 
-  test('should fallback to first wearable if none matches keyword', () async {
-    final mockWearable = MockWearable();
-    when(() => mockWearable.name).thenReturn('Random Device'); // Kein "earable" im Namen
-    
-    when(() => mockEarableService.isConnected).thenReturn(false);
-    when(() => mockWearablesProvider.wearables).thenReturn([mockWearable]);
-    when(() => mockEarableService.connectToWearable(any())).thenAnswer((_) async => true);
+        verify(() => mockEarableService.connectToWearable(mockWearable))
+            .called(1);
+        verify(() => mockEarableService.startButtonListener()).called(1);
+      });
 
-    final vm = GestureViewModel(
-      earableService: mockEarableService,
-      wearablesProvider: mockWearablesProvider,
-    );
-    await Future.delayed(Duration.zero);
+      test('should fallback to first wearable if none matches keyword',
+          () async {
+        final mockWearable = MockWearable();
+        when(() => mockWearable.name).thenReturn('Random Device');
 
-    // Sollte trotzdem verbinden (Fallback auf .first)
-    verify(() => mockEarableService.connectToWearable(mockWearable)).called(1);
-  });
+        when(() => mockEarableService.isConnected).thenReturn(false);
+        when(() => mockWearablesProvider.wearables).thenReturn([mockWearable]);
+        when(() => mockEarableService.connectToWearable(any()))
+            .thenAnswer((_) async => true);
 
-  test('should handle case where wearablesProvider is null', () {
-    // Triggert den roten Block: if (_wearablesProvider == null)
-    final vm = GestureViewModel(
-      earableService: mockEarableService,
-      wearablesProvider: null,
-    );
-    expect(vm.isEnabled, false); // Läuft ohne Absturz durch
-  });
+        await Future.delayed(Duration.zero);
 
-  test('should handle connection failure gracefully (catch block)', () async {
-    final mockWearable = MockWearable();
-    when(() => mockWearable.name).thenReturn('Earable');
-    when(() => mockWearablesProvider.wearables).thenReturn([mockWearable]);
-    
-    // Provonziert Fehler für den Catch-Block
-    when(() => mockEarableService.connectToWearable(any())).thenThrow(Exception('Connection failed'));
+        verify(() => mockEarableService.connectToWearable(mockWearable))
+            .called(1);
+      });
 
-    final vm = GestureViewModel(
-      earableService: mockEarableService,
-      wearablesProvider: mockWearablesProvider,
-    );
-    await Future.delayed(Duration.zero);
+      test('should handle case where wearablesProvider is null', () {
+        final vm = GestureViewModel(
+          earableService: mockEarableService,
+          wearablesProvider: null,
+        );
+        expect(vm.isEnabled, false);
+      });
 
-    // Der catch-Block sollte den Fehler abfangen und debugPrint aufrufen
-    // (Diese Zeile wird jetzt grün)
-    expect(vm.isWearableConnected, false);
-  });
-});
+      test('should handle connection failure gracefully (catch block)',
+          () async {
+        final mockWearable = MockWearable();
+        when(() => mockWearable.name).thenReturn('Earable');
+        when(() => mockWearablesProvider.wearables).thenReturn([mockWearable]);
+
+        when(() => mockEarableService.connectToWearable(any()))
+            .thenThrow(Exception('Connection failed'));
+
+        final vm = GestureViewModel(
+          earableService: mockEarableService,
+          wearablesProvider: mockWearablesProvider,
+        );
+        await Future.delayed(Duration.zero);
+
+        expect(vm.isWearableConnected, false);
+      });
+    });
 
 // Getter Test
-test('earableService getter should return the service', () {
-  expect(gestureViewModel.earableService, mockEarableService);
-});
-test('should log when wearables provider is empty', () async {
-  // 1. Setup: Provider ist da, aber die Liste ist leer
-  when(() => mockEarableService.isConnected).thenReturn(false);
-  when(() => mockWearablesProvider.wearables).thenReturn(<Wearable>[]);
+    test('earableService getter should return the service', () {
+      expect(gestureViewModel.earableService, mockEarableService);
+    });
+    test('should log when wearables provider is empty', () async {
+      when(() => mockEarableService.isConnected).thenReturn(false);
+      when(() => mockWearablesProvider.wearables).thenReturn(<Wearable>[]);
 
-  // 2. Act: ViewModel neu instanziieren, damit die Logik im Konstruktor läuft
-  final vm = GestureViewModel(
-    earableService: mockEarableService,
-    wearablesProvider: mockWearablesProvider,
-  );
-  
-  // Warten auf den async Block im Konstruktor
-  await Future.delayed(Duration.zero);
+      final vm = GestureViewModel(
+        earableService: mockEarableService,
+        wearablesProvider: mockWearablesProvider,
+      );
 
-  // 3. Verify
-  // Wenn die Liste leer ist, gibt _findEarableFromWearables null zurück
-  // und der debugPrint 'No earable found...' wird getriggert.
-  verifyNever(() => mockEarableService.connectToWearable(any()));
-  expect(vm.isWearableConnected, false);
-});
-test('should notify listeners when connection state changes to null', () async {
-  // Simuliere einen Disconnect über den Stream
-  connectionController.add(null);
-  await Future.delayed(Duration.zero);
+      await Future.delayed(Duration.zero);
 
-  // Das triggert das 'else' im ConnectionListener: debugPrint('GestureViewModel: Earable disconnected');
-  expect(gestureViewModel.isWearableConnected, false);
-});
+      verifyNever(() => mockEarableService.connectToWearable(any()));
+      expect(vm.isWearableConnected, false);
+    });
+    test('should notify listeners when connection state changes to null',
+        () async {
+      connectionController.add(null);
+      await Future.delayed(Duration.zero);
+
+      expect(gestureViewModel.isWearableConnected, false);
+    });
   });
 }

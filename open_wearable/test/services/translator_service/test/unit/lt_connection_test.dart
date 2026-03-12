@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,9 +18,7 @@ import 'lt_connection_test.mocks.dart';
 
 @GenerateMocks([http.Client, AudioRecorder, AudioService])
 void main() {
-  // ---------------------------------------------------------------------------
   // MessageEvent
-  // ---------------------------------------------------------------------------
   group('MessageEvent', () {
     test('stores required data field', () {
       const event = MessageEvent(data: 'hello');
@@ -50,9 +47,7 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // LTMessage
-  // ---------------------------------------------------------------------------
   group('LTMessage', () {
     test('text prefers seq field over text field', () {
       final msg = LTMessage({'seq': 'from seq', 'text': 'from text'});
@@ -150,7 +145,8 @@ void main() {
       expect(msg.getTtsPath(), '/ltapi/tts/audio.wav');
     });
 
-    test('getTtsPath returns null when linkedData is true but no ltapi path', () {
+    test('getTtsPath returns null when linkedData is true but no ltapi path',
+        () {
       final msg = LTMessage({
         'linkedData': true,
         'other': '/some/other/path',
@@ -165,9 +161,7 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // LTMessageList
-  // ---------------------------------------------------------------------------
   group('LTMessageList', () {
     test('starts empty', () {
       final list = LTMessageList();
@@ -220,7 +214,10 @@ void main() {
       final list = LTMessageList();
       list.add({'text': 'hello'});
       final messages = list.messages;
-      expect(() => (messages as List).add(LTMessage({})), throwsUnsupportedError);
+      expect(
+        () => (messages as List).add(LTMessage({})),
+        throwsUnsupportedError,
+      );
     });
 
     test('messages preserves insertion order', () {
@@ -253,9 +250,7 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // SSEHandler (abstract — verified via a concrete stub)
-  // ---------------------------------------------------------------------------
   group('SSEHandler contract', () {
     test('concrete implementation receives all callbacks', () {
       final handler = _TestSSEHandler();
@@ -276,9 +271,7 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // LTConnection
-  // ---------------------------------------------------------------------------
   group('LTConnection', () {
     late MockClient mockHttpClient;
     late MockAudioRecorder mockRecorder;
@@ -306,7 +299,7 @@ void main() {
       connection.dispose();
     });
 
-    // --- Initial state ---
+    // Initial state
     test('initial state: not active, not paused', () {
       expect(connection.isActive, isFalse);
       expect(connection.isPaused, isFalse);
@@ -314,7 +307,7 @@ void main() {
       expect(connection.streamId, isNull);
     });
 
-    // --- startSession ---
+    // startSession
     test('startSession sets sessionId and streamId on success', () async {
       _stubSessionStart(mockHttpClient, 'sess-1 stream-1');
       _stubControl(mockHttpClient);
@@ -348,11 +341,16 @@ void main() {
     });
 
     test('startSession throws when server returns non-200', () async {
-      when(mockHttpClient.post(any, headers: anyNamed('headers'), body: anyNamed('body')))
-          .thenAnswer((_) async => http.Response('error', 500));
+      when(
+        mockHttpClient.post(
+          any,
+          headers: anyNamed('headers'),
+          body: anyNamed('body'),
+        ),
+      ).thenAnswer((_) async => http.Response('error', 500));
 
       expect(
-            () => connection.startSession(
+        () => connection.startSession(
           sourceLanguage: Languages.english,
           targetLanguage: Languages.german,
         ),
@@ -360,7 +358,7 @@ void main() {
       );
     });
 
-    // --- pause / unpause ---
+    // pause / unpause
     test('pauseAudio sets isPaused to true', () {
       connection.pauseAudio();
       expect(connection.isPaused, isTrue);
@@ -372,7 +370,7 @@ void main() {
       expect(connection.isPaused, isFalse);
     });
 
-    // --- setMessageFilter ---
+    // setMessageFilter
     test('setMessageFilter asr sets connectionId to OwnSessionListener', () {
       connection.setMessageFilter('asr');
       // We confirm indirectly via the filter behaviour tested in onSSEEventReceived.
@@ -389,7 +387,7 @@ void main() {
       expect(() => connection.setMessageFilter(null), returnsNormally);
     });
 
-    // --- startListening ---
+    // startListening
     test('startListening with same partnerSessionId is a no-op', () async {
       _stubSessionStart(mockHttpClient, 'sess-1 stream-1');
       _stubControl(mockHttpClient);
@@ -406,14 +404,16 @@ void main() {
       verifyNever(mockHttpClient.get(any, headers: anyNamed('headers')));
     });
 
-    // --- endSession ---
+    // endSession
     test('endSession resets state', () async {
       _stubSessionStart(mockHttpClient, 'sess-1 stream-1');
       _stubControl(mockHttpClient);
       _stubControl(mockHttpClient);
       _stubControl(mockHttpClient); // END
 
-      when(mockRecorder.stop()).thenAnswer((_) async {});
+      when(mockRecorder.stop()).thenAnswer((_) async {
+        return null;
+      });
 
       await connection.startSession(
         sourceLanguage: Languages.english,
@@ -427,7 +427,7 @@ void main() {
       expect(connection.streamId, isNull);
     });
 
-    // --- onSSEEventReceived ---
+    // onSSEEventReceived
     group('onSSEEventReceived', () {
       test('adds message to msgList', () {
         final payload = jsonEncode({'text': 'hello', 'sender': 'asr_en'});
@@ -451,7 +451,9 @@ void main() {
         expect(received, 'final text');
       });
 
-      test('does not call onTextReceived for unstable messages without speech_segment_ends', () {
+      test(
+          'does not call onTextReceived for unstable messages without speech_segment_ends',
+          () {
         String? received;
         connection.onTextReceived = (t) => received = t;
         connection.setMessageFilter('asr');
@@ -466,7 +468,9 @@ void main() {
         expect(received, isNull);
       });
 
-      test('calls onPartnerActivity(true) on speech_segment_start from asr sender with mt filter', () {
+      test(
+          'calls onPartnerActivity(true) on speech_segment_start from asr sender with mt filter',
+          () {
         bool? activity;
         connection.onPartnerActivity = (a) => activity = a;
         connection.setMessageFilter('mt');
@@ -479,7 +483,9 @@ void main() {
         expect(activity, isTrue);
       });
 
-      test('calls onPartnerActivity(false) on speech_segment_end from asr sender with mt filter', () {
+      test(
+          'calls onPartnerActivity(false) on speech_segment_end from asr sender with mt filter',
+          () {
         bool? activity;
         connection.onPartnerActivity = (a) => activity = a;
         connection.setMessageFilter('mt');
@@ -524,13 +530,16 @@ void main() {
 
       test('handles malformed JSON without throwing', () {
         expect(
-              () => connection.onSSEEventReceived('data', const MessageEvent(data: '{not valid json')),
+          () => connection.onSSEEventReceived(
+            'data',
+            const MessageEvent(data: '{not valid json'),
+          ),
           returnsNormally,
         );
       });
     });
 
-    // --- SSE callbacks ---
+    // SSE callbacks
     test('onSSEConnectionOpened does not throw', () {
       expect(() => connection.onSSEConnectionOpened(), returnsNormally);
     });
@@ -543,7 +552,7 @@ void main() {
       expect(() => connection.onSSEError(Exception('err')), returnsNormally);
     });
 
-    // --- WAV header helpers (via _downloadAndForwardAudio indirectly) ---
+    // WAV header helpers (via _downloadAndForwardAudio indirectly)
     group('WAV header detection', () {
       test('_addWavHeader produces valid RIFF header', () async {
         // We exercise the private helpers indirectly by stubbing a TTS download
@@ -590,7 +599,8 @@ void main() {
         expect(receivedBytes![3], 0x46); // F
       });
 
-      test('_addWavHeader is skipped when RIFF header already present', () async {
+      test('_addWavHeader is skipped when RIFF header already present',
+          () async {
         _stubSessionStart(mockHttpClient, 'sess-2 stream-2');
         _stubControl(mockHttpClient);
         _stubControl(mockHttpClient);
@@ -631,9 +641,7 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // SSEClient
-  // ---------------------------------------------------------------------------
   group('SSEClient', () {
     test('disconnect calls onSSEConnectionClosed on handler', () async {
       final handler = _TestSSEHandler();
@@ -654,10 +662,13 @@ void main() {
         eventHandler: handler,
       );
 
-      expect(() {
-        client.disconnect();
-        client.disconnect();
-      }, returnsNormally);
+      expect(
+        () {
+          client.disconnect();
+          client.disconnect();
+        },
+        returnsNormally,
+      );
     });
 
     test('_handleLine ignores empty lines', () {
@@ -665,17 +676,15 @@ void main() {
       // (which won't send events) confirms no crash on lifecycle without a
       // real network connection.
       final handler = _TestSSEHandler();
-      final client = SSEClient(url: 'https://lt.example.com', eventHandler: handler);
+      final client =
+          SSEClient(url: 'https://lt.example.com', eventHandler: handler);
       client.disconnect();
       expect(handler.lastEvent, isNull);
     });
   });
 }
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
-
 /// Stub for HTTP session-start endpoint.
 void _stubSessionStart(MockClient client, String responseBody) {
   when(
@@ -698,9 +707,7 @@ void _stubControl(MockClient client) {
   ).thenAnswer((_) async => http.Response('ok', 200));
 }
 
-// ---------------------------------------------------------------------------
 // Test double for SSEHandler
-// ---------------------------------------------------------------------------
 class _TestSSEHandler implements SSEHandler {
   bool opened = false;
   bool closed = false;

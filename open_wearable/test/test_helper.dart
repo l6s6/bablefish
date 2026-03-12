@@ -73,6 +73,7 @@ Widget buildWithProviders(
           ),
         if (recordingViewModel != null)
           ChangeNotifierProvider<RecordingViewModel>.value(
+              // ignore: require_trailing_commas
               value: recordingViewModel),
       ],
       child: child,

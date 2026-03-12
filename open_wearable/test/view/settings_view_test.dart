@@ -44,7 +44,6 @@ void main() {
         await tester.pumpWidget(buildSettingsPage());
 
         expect(find.byType(TextField), findsWidgets);
-        // mockUser.username = 'TestUser'
         expect(find.text('TestUser'), findsOneWidget);
       });
 
@@ -67,7 +66,6 @@ void main() {
           (WidgetTester tester) async {
         await tester.pumpWidget(buildSettingsPage());
 
-        // mockUser.language = Languages.english -> displayed as "English"
         expect(find.text('English'), findsOneWidget);
       });
 
@@ -96,7 +94,6 @@ void main() {
       testWidgets('shows Audio Settings heading', (WidgetTester tester) async {
         await tester.pumpWidget(buildSettingsPage());
 
-        // Scroll to find the heading
         await tester.scrollUntilVisible(
           find.text('Audio Settings'),
           100,
@@ -176,7 +173,6 @@ void main() {
       testWidgets('can toggle volume slider', (WidgetTester tester) async {
         await tester.pumpWidget(buildSettingsPage());
 
-        // Volume slider should be present and interactive
         expect(find.byType(Slider), findsOneWidget);
       });
 
@@ -186,15 +182,11 @@ void main() {
         final switchTile = find.byType(SwitchListTile);
         expect(switchTile, findsOneWidget);
 
-        // Ensure the switch is visible before tapping
         await tester.ensureVisible(switchTile);
         await tester.pumpAndSettle();
-
-        // Tap the switch to toggle
         await tester.tap(switchTile, warnIfMissed: false);
         await tester.pump();
 
-        // Switch should still be present (state toggled)
         expect(find.byType(SwitchListTile), findsOneWidget);
       });
     });
@@ -217,7 +209,6 @@ void main() {
       });
 
       testWidgets('Save Changes pops the page', (WidgetTester tester) async {
-        // Wrap in a navigator to detect pop
         await tester.pumpWidget(
           MaterialApp(
             home: Builder(
@@ -251,7 +242,6 @@ void main() {
         await tester.tap(find.text('Save Changes'));
         await tester.pumpAndSettle();
 
-        // Should be back on the original page
         expect(find.text('Settings'), findsNothing);
       });
     });
@@ -261,7 +251,6 @@ void main() {
           (WidgetTester tester) async {
         await tester.pumpWidget(buildSettingsPage());
 
-        // SwitchListTile has secondary: Icon(Icons.mic)
         expect(find.byIcon(Icons.mic), findsOneWidget);
       });
     });
@@ -270,7 +259,6 @@ void main() {
       testWidgets('shows current token value', (WidgetTester tester) async {
         await tester.pumpWidget(buildSettingsPage());
 
-        // mockUser.ltToken = 'token-123'
         expect(find.text('token-123'), findsOneWidget);
       });
 
@@ -331,7 +319,6 @@ void main() {
         final switchWidget = tester.widget<SwitchListTile>(
           find.byType(SwitchListTile),
         );
-        // mockUser.allowRecording = true
         expect(switchWidget.value, true);
       });
     });

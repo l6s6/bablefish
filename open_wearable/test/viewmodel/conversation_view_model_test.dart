@@ -35,12 +35,13 @@ void main() {
       ttsVolume: 80,
     );
     final fakeUser = User(
-        userId: 'fake',
-        username: 'fake',
-        ltToken: '',
-        language: Languages.english,
-        ttsVolume: 80,
-        allowRecording: false);
+      userId: 'fake',
+      username: 'fake',
+      ltToken: '',
+      language: Languages.english,
+      ttsVolume: 80,
+      allowRecording: false,
+    );
 
     final testGuest = const User(
       userId: 'guest-123',
@@ -145,10 +146,9 @@ void main() {
         bool notified = false;
         conversationViewModel.addListener(() => notified = true);
 
-        final onTranscriptUpdated = verify(() =>
-                mockTranslatorViewModel.onTranscriptUpdated = captureAny())
-            .captured
-            .first as Function(String);
+        final onTranscriptUpdated = verify(
+          () => mockTranslatorViewModel.onTranscriptUpdated = captureAny(),
+        ).captured.first as Function(String);
         onTranscriptUpdated('Test Text');
         expect(notified, isTrue);
         notified = false;
@@ -161,10 +161,9 @@ void main() {
         expect(notified, isTrue);
         notified = false;
 
-        final onPartnerSpeaking = verify(() =>
-                mockTranslatorViewModel.onPartnerSpeakingChanged = captureAny())
-            .captured
-            .first as Function(bool);
+        final onPartnerSpeaking = verify(
+          () => mockTranslatorViewModel.onPartnerSpeakingChanged = captureAny(),
+        ).captured.first as Function(bool);
         onPartnerSpeaking(true);
         expect(notified, isTrue);
       });
@@ -239,11 +238,13 @@ void main() {
         String? capturedId;
         conversationViewModel.onSessionIdCreated = (id) => capturedId = id;
 
-        when(() => mockTranslatorViewModel.initializeTranslation(
-              currentUser: any(named: 'currentUser'),
-              roomData: any(named: 'roomData'),
-              isHost: any(named: 'isHost'),
-            )).thenAnswer((_) async => 'new-session-123');
+        when(
+          () => mockTranslatorViewModel.initializeTranslation(
+            currentUser: any(named: 'currentUser'),
+            roomData: any(named: 'roomData'),
+            isHost: any(named: 'isHost'),
+          ),
+        ).thenAnswer((_) async => 'new-session-123');
 
         await conversationViewModel.startConversation(
           currentUser: testUser,
@@ -281,11 +282,13 @@ void main() {
         when(() => mockTranslatorViewModel.isTranslating).thenReturn(false);
 
         await conversationViewModel.startListeningToPartner(
-            'partner-id', 'token');
+          'partner-id',
+          'token',
+        );
 
-        verify(() =>
-                mockTranslatorViewModel.startTranslation('partner-id', 'token'))
-            .called(1);
+        verify(
+          () => mockTranslatorViewModel.startTranslation('partner-id', 'token'),
+        ).called(1);
         verify(() => mockTranslatorViewModel.startConversationRecording())
             .called(1);
       });
@@ -309,14 +312,18 @@ void main() {
         await conversationViewModel.startListeningToPartner('same-id', 'token');
 
         verifyNever(
-            () => mockTranslatorViewModel.startTranslation(any(), any()));
+          () => mockTranslatorViewModel.startTranslation(any(), any()),
+        );
       });
 
       test('should return early if mySessionId is null', () async {
         await conversationViewModel.startListeningToPartner(
-            'partner-id', 'token');
+          'partner-id',
+          'token',
+        );
         verifyNever(
-            () => mockTranslatorViewModel.startTranslation(any(), any()));
+          () => mockTranslatorViewModel.startTranslation(any(), any()),
+        );
       });
 
       test('should return early if already translating', () async {
@@ -338,10 +345,13 @@ void main() {
         when(() => mockTranslatorViewModel.isTranslating).thenReturn(true);
 
         await conversationViewModel.startListeningToPartner(
-            'partner-id', 'token');
+          'partner-id',
+          'token',
+        );
 
-        verifyNever(() =>
-            mockTranslatorViewModel.startTranslation('partner-id', 'token'));
+        verifyNever(
+          () => mockTranslatorViewModel.startTranslation('partner-id', 'token'),
+        );
       });
     });
 
@@ -399,11 +409,13 @@ void main() {
     /// Tests for recording consent logic
     group('Recording consent', () {
       test('should start recording when both users allow recording', () async {
-        when(() => mockTranslatorViewModel.initializeTranslation(
-              currentUser: any(named: 'currentUser'),
-              roomData: any(named: 'roomData'),
-              isHost: any(named: 'isHost'),
-            )).thenAnswer((_) async => 'my-id');
+        when(
+          () => mockTranslatorViewModel.initializeTranslation(
+            currentUser: any(named: 'currentUser'),
+            roomData: any(named: 'roomData'),
+            isHost: any(named: 'isHost'),
+          ),
+        ).thenAnswer((_) async => 'my-id');
         when(() => mockTranslatorViewModel.startTranslation(any(), any()))
             .thenAnswer((_) async => {});
         when(() => mockTranslatorViewModel.startConversationRecording())
@@ -418,7 +430,9 @@ void main() {
         );
 
         await conversationViewModel.startListeningToPartner(
-            'partner-id', 'token');
+          'partner-id',
+          'token',
+        );
 
         verify(() => mockTranslatorViewModel.startConversationRecording())
             .called(1);
@@ -426,11 +440,13 @@ void main() {
 
       test('should NOT start recording when guest disallows recording',
           () async {
-        when(() => mockTranslatorViewModel.initializeTranslation(
-              currentUser: any(named: 'currentUser'),
-              roomData: any(named: 'roomData'),
-              isHost: any(named: 'isHost'),
-            )).thenAnswer((_) async => 'my-id');
+        when(
+          () => mockTranslatorViewModel.initializeTranslation(
+            currentUser: any(named: 'currentUser'),
+            roomData: any(named: 'roomData'),
+            isHost: any(named: 'isHost'),
+          ),
+        ).thenAnswer((_) async => 'my-id');
         when(() => mockTranslatorViewModel.startTranslation(any(), any()))
             .thenAnswer((_) async => {});
         when(() => mockTranslatorViewModel.isTranslating).thenReturn(false);
@@ -443,18 +459,22 @@ void main() {
         );
 
         await conversationViewModel.startListeningToPartner(
-            'partner-id', 'token');
+          'partner-id',
+          'token',
+        );
 
         verifyNever(() => mockTranslatorViewModel.startConversationRecording());
       });
 
       test('should NOT start recording when host disallows recording',
           () async {
-        when(() => mockTranslatorViewModel.initializeTranslation(
-              currentUser: any(named: 'currentUser'),
-              roomData: any(named: 'roomData'),
-              isHost: any(named: 'isHost'),
-            )).thenAnswer((_) async => 'my-id');
+        when(
+          () => mockTranslatorViewModel.initializeTranslation(
+            currentUser: any(named: 'currentUser'),
+            roomData: any(named: 'roomData'),
+            isHost: any(named: 'isHost'),
+          ),
+        ).thenAnswer((_) async => 'my-id');
         when(() => mockTranslatorViewModel.startTranslation(any(), any()))
             .thenAnswer((_) async => {});
         when(() => mockTranslatorViewModel.isTranslating).thenReturn(false);
@@ -467,18 +487,22 @@ void main() {
         );
 
         await conversationViewModel.startListeningToPartner(
-            'partner-id', 'token');
+          'partner-id',
+          'token',
+        );
 
         verifyNever(() => mockTranslatorViewModel.startConversationRecording());
       });
 
       test('should NOT save recording on stop when guest disallows recording',
           () async {
-        when(() => mockTranslatorViewModel.initializeTranslation(
-              currentUser: any(named: 'currentUser'),
-              roomData: any(named: 'roomData'),
-              isHost: any(named: 'isHost'),
-            )).thenAnswer((_) async => 'my-id');
+        when(
+          () => mockTranslatorViewModel.initializeTranslation(
+            currentUser: any(named: 'currentUser'),
+            roomData: any(named: 'roomData'),
+            isHost: any(named: 'isHost'),
+          ),
+        ).thenAnswer((_) async => 'my-id');
         when(() => mockTranslatorViewModel.stopTranslation())
             .thenAnswer((_) async => {});
 
@@ -497,11 +521,13 @@ void main() {
 
       test('should save recording on stop when both users allow recording',
           () async {
-        when(() => mockTranslatorViewModel.initializeTranslation(
-              currentUser: any(named: 'currentUser'),
-              roomData: any(named: 'roomData'),
-              isHost: any(named: 'isHost'),
-            )).thenAnswer((_) async => 'my-id');
+        when(
+          () => mockTranslatorViewModel.initializeTranslation(
+            currentUser: any(named: 'currentUser'),
+            roomData: any(named: 'roomData'),
+            isHost: any(named: 'isHost'),
+          ),
+        ).thenAnswer((_) async => 'my-id');
         when(() => mockTranslatorViewModel.startTranslation(any(), any()))
             .thenAnswer((_) async => {});
         when(() => mockTranslatorViewModel.startConversationRecording())
@@ -524,7 +550,9 @@ void main() {
         );
 
         await conversationViewModel.startListeningToPartner(
-            'partner-id', 'token');
+          'partner-id',
+          'token',
+        );
         await conversationViewModel.stopConversation();
 
         verify(() => mockRecordingViewModel.addRecording(any())).called(1);

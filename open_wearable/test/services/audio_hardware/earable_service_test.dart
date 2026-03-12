@@ -100,8 +100,7 @@ void main() {
       test('should handle wearable disconnection', () async {
         // Capture the disconnect listener registered on the wearable
         VoidCallback? capturedListener;
-        when(mockWearable.addDisconnectListener(any))
-            .thenAnswer((inv) {
+        when(mockWearable.addDisconnectListener(any)).thenAnswer((inv) {
           capturedListener = inv.positionalArguments.first as VoidCallback;
         });
 
@@ -173,8 +172,7 @@ void main() {
         final List<Wearable?> connectionStates = [];
         earableService.connectionStateStream.listen(connectionStates.add);
 
-        final result =
-            await earableService.connectToWearable(wearableNoButton);
+        final result = await earableService.connectToWearable(wearableNoButton);
 
         expect(result, true);
         expect(earableService.connectedWearable, wearableNoButton);
@@ -274,7 +272,9 @@ void main() {
         await Future.delayed(Duration(milliseconds: 400));
 
         expect(
-            gestures.where((g) => g == ButtonGestures.singleClick).length, 2);
+          gestures.where((g) => g == ButtonGestures.singleClick).length,
+          2,
+        );
       });
 
       test('should ignore button events other than pressed', () async {
@@ -306,9 +306,13 @@ void main() {
         await Future.delayed(Duration(milliseconds: 400));
 
         expect(
-            gestures.where((g) => g == ButtonGestures.doubleClick).length, 1);
+          gestures.where((g) => g == ButtonGestures.doubleClick).length,
+          1,
+        );
         expect(
-            gestures.where((g) => g == ButtonGestures.singleClick).length, 1);
+          gestures.where((g) => g == ButtonGestures.singleClick).length,
+          1,
+        );
       });
 
       test('should handle rapid button presses correctly', () async {
@@ -326,8 +330,10 @@ void main() {
         await Future.delayed(Duration(milliseconds: 500));
 
         expect(gestures, isNotEmpty);
-        expect(gestures.where((g) => g == ButtonGestures.doubleClick).length,
-            greaterThan(0));
+        expect(
+          gestures.where((g) => g == ButtonGestures.doubleClick).length,
+          greaterThan(0),
+        );
       });
     });
 
@@ -490,8 +496,7 @@ void main() {
       test('should handle disconnection during button gesture detection',
           () async {
         VoidCallback? capturedListener;
-        when(mockWearable.addDisconnectListener(any))
-            .thenAnswer((inv) {
+        when(mockWearable.addDisconnectListener(any)).thenAnswer((inv) {
           capturedListener = inv.positionalArguments.first as VoidCallback;
         });
 

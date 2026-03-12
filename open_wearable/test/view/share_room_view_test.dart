@@ -39,7 +39,6 @@ void main() {
     testWidgets('shows QR code image', (WidgetTester tester) async {
       await tester.pumpWidget(buildShareRoomPage(RoomCodes.amsterdam));
 
-      // QrImageView should be rendered
       expect(find.text('AMSTERDAM'), findsOneWidget);
       expect(find.text('Room Code'), findsOneWidget);
     });

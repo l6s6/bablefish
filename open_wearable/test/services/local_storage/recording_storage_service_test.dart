@@ -9,10 +9,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// ---------------------------------------------------------------------------
 // Mocks & Fakes
-// ---------------------------------------------------------------------------
-
 class MockSharedPreferences extends Mock implements SharedPreferences {}
 
 /// Fake for PathProviderPlatform – redirects getTemporaryDirectory()
@@ -37,8 +34,9 @@ class FakePathProviderPlatform extends Fake
   @override
   Future<List<String>?> getExternalCachePaths() async => null;
   @override
-  Future<List<String>?> getExternalStoragePaths(
-          {StorageDirectory? type}) async =>
+  Future<List<String>?> getExternalStoragePaths({
+    StorageDirectory? type,
+  }) async =>
       null;
   @override
   Future<String?> getExternalStoragePath() async => null;
@@ -46,10 +44,7 @@ class FakePathProviderPlatform extends Fake
   Future<String?> getLibraryPath() async => null;
 }
 
-// ---------------------------------------------------------------------------
 // Helper
-// ---------------------------------------------------------------------------
-
 Recording makeRecording({
   String title = 'Test Recording',
   String partnerName = 'Partner',
@@ -71,10 +66,7 @@ Recording makeRecording({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
-
 void main() {
   // Required so that Flutter plugin channels (share_plus etc.) are available.
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -91,10 +83,7 @@ void main() {
     await prefs.clear();
   });
 
-  // -------------------------------------------------------------------------
   // loadRecordings
-  // -------------------------------------------------------------------------
-
   group('loadRecordings', () {
     test('returns empty list when nothing has been stored yet', () async {
       final result = await service.loadRecordings();
@@ -144,7 +133,7 @@ void main() {
     test('returns empty list when JSON is missing required fields', () async {
       SharedPreferences.setMockInitialValues({
         'recordings_key': [
-          jsonEncode({'title': 'only one field'})
+          jsonEncode({'title': 'only one field'}),
         ],
       });
 
@@ -153,10 +142,7 @@ void main() {
     });
   });
 
-  // -------------------------------------------------------------------------
   // saveRecordings
-  // -------------------------------------------------------------------------
-
   group('saveRecordings', () {
     test('persists a recording so it can be loaded back', () async {
       final rec = makeRecording(title: 'My Session', id: 'save-1');
@@ -247,10 +233,7 @@ void main() {
     });
   });
 
-  // -------------------------------------------------------------------------
   // exportRecording
-  // -------------------------------------------------------------------------
-
   group('exportRecording', () {
     late Directory tempDir;
 

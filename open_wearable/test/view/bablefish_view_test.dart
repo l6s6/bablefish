@@ -71,7 +71,6 @@ void main() {
       await tester.pumpWidget(buildBablefishView());
       await tester.pumpAndSettle();
 
-      // SessionsPage shows the "Bablefish" AppBar title
       expect(find.text('Bablefish'), findsOneWidget);
     });
 
@@ -83,8 +82,6 @@ void main() {
       await tester.tap(find.text('Recordings'));
       await tester.pumpAndSettle();
 
-      // RecordingsListPage shows the "Recordings" AppBar title
-      // The bottom nav label "Recordings" is also present, so we expect two
       expect(find.text('Recordings'), findsNWidgets(2));
     });
 
@@ -110,7 +107,6 @@ void main() {
         await tester.pumpWidget(buildBablefishView());
         await tester.pumpAndSettle();
 
-        // Verify setEnabled(true) was called to enable gestures
         verify(mockGestureViewModel.setEnabled(true)).called(1);
       });
 
@@ -119,17 +115,14 @@ void main() {
         await tester.pumpWidget(buildBablefishView());
         await tester.pumpAndSettle();
 
-        // Verify setEnabled was called (from post-frame callback in BablefishView.initState)
         verify(mockGestureViewModel.setEnabled(true)).called(1);
 
-        // Clear interactions to verify no additional calls happen
         clearInteractions(mockGestureViewModel);
 
         // Pump more frames
         await tester.pump();
         await tester.pump();
 
-        // Verify no additional setEnabled calls were made (only called once via post-frame callback)
         verifyNever(mockGestureViewModel.setEnabled(any));
       });
 
@@ -174,17 +167,14 @@ void main() {
         await tester.pumpWidget(buildBablefishView());
         await tester.pumpAndSettle();
 
-        // Verify setEnabled(true) was called exactly once
         verify(mockGestureViewModel.setEnabled(true)).called(1);
 
-        // Clear interactions to test that no MORE calls happen
         clearInteractions(mockGestureViewModel);
 
         // Pump again to ensure it's not called multiple times
         await tester.pump();
         await tester.pump();
 
-        // Verify no additional setEnabled calls were made
         verifyNever(mockGestureViewModel.setEnabled(any));
       });
 
@@ -193,43 +183,34 @@ void main() {
         await tester.pumpWidget(buildBablefishView());
         await tester.pumpAndSettle();
 
-        // Clear the initial setEnabled(true) call
         clearInteractions(mockGestureViewModel);
 
-        // Switch to Recordings tab
         await tester.tap(find.text('Recordings'));
         await tester.pumpAndSettle();
 
-        // Verify gestures are not changed when switching tabs
         verifyNever(mockGestureViewModel.setEnabled(any));
 
-        // Switch back to Sessions tab
         await tester.tap(find.text('Sessions'));
         await tester.pumpAndSettle();
 
-        // Still no gesture state changes
         verifyNever(mockGestureViewModel.setEnabled(any));
       });
 
       testWidgets('re-enables gestures when view is recreated',
           (WidgetTester tester) async {
-        // First instance
         await tester.pumpWidget(buildBablefishView());
         await tester.pumpAndSettle();
 
         verify(mockGestureViewModel.setEnabled(true)).called(1);
 
-        // Navigate away and back (recreate the widget)
         await tester.pumpWidget(Container());
         await tester.pumpAndSettle();
 
         clearInteractions(mockGestureViewModel);
 
-        // Create new instance
         await tester.pumpWidget(buildBablefishView());
         await tester.pumpAndSettle();
 
-        // Verify gestures are enabled again
         verify(mockGestureViewModel.setEnabled(true)).called(1);
       });
 
@@ -238,16 +219,12 @@ void main() {
         await tester.pumpWidget(buildBablefishView());
         await tester.pumpAndSettle();
 
-        // Find the PopScope widget
         final popScope = tester.widget<PopScope>(find.byType(PopScope));
 
-        // Verify canPop is true (allows back navigation)
         expect(popScope.canPop, true);
 
-        // Verify callback is set
         expect(popScope.onPopInvokedWithResult, isNotNull);
       });
     });
   });
 }
-
