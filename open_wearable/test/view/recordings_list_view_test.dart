@@ -106,6 +106,31 @@ void main() {
         final tiles = tester.widgetList(find.text('Evening Talk'));
         expect(tiles, isNotEmpty);
       });
+
+      testWidgets('open recording', (WidgetTester tester) async {
+        await tester.pumpWidget(buildRecordingsListPage());
+        await tester.pump();
+
+        expect(find.text('Morning Chat'), findsOneWidget);
+        expect(find.text('Evening Talk'), findsOneWidget);
+
+        await tester.tap(find.text('Morning Chat'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Morning Chat'), findsOneWidget);
+        expect(find.text('Transcript'), findsWidgets);
+      });
+
+      testWidgets('open settings', (WidgetTester tester) async {
+        await tester.pumpWidget(buildRecordingsListPage());
+        await tester.pump();
+
+        await tester.tap(find.byIcon(Icons.settings).first);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Profile Settings'), findsOneWidget);
+        expect(find.text('Save Changes'), findsWidgets);
+      });
     });
 
     group('Empty state', () {
