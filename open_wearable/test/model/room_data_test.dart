@@ -251,8 +251,10 @@ void main() {
         expect(reconstructed.host.username, testRoomData.host.username);
         expect(reconstructed.host.language, testRoomData.host.language);
         expect(reconstructed.host.ttsVolume, testRoomData.host.ttsVolume);
-        expect(reconstructed.host.allowRecording,
-            testRoomData.host.allowRecording);
+        expect(
+          reconstructed.host.allowRecording,
+          testRoomData.host.allowRecording,
+        );
         expect(reconstructed.hostSessionId, testRoomData.hostSessionId);
         expect(reconstructed.guest?.userId, testRoomData.guest?.userId);
         expect(reconstructed.guest?.username, testRoomData.guest?.username);

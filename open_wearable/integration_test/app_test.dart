@@ -12,6 +12,7 @@ import 'package:open_wearable/apps/bablefish/view/conversation_view.dart';
 import 'package:open_wearable/apps/bablefish/view/recording_view.dart';
 import 'package:open_wearable/apps/bablefish/view/recordings_list_view.dart';
 import 'package:open_wearable/apps/bablefish/view/sessions_view.dart';
+import 'package:open_wearable/apps/bablefish/view/settings_view.dart';
 
 import '../test/test_helper.dart';
 import '../test/test_helper.mocks.dart';
@@ -225,7 +226,7 @@ void main() {
     });
 
     testWidgets(
-        'T5.1: Partner speaking indicator is shown while partner speaks',
+        'T5: Live transcript — speaking indicator and translated transcript',
         (tester) async {
       const hostUser = User(
         userId: 'host-1',
@@ -242,77 +243,56 @@ void main() {
         guest: testUser,
         status: RoomStatus.connected,
       );
-
-      // Start with partner speaking
-      when(mockRoomViewModel.currentRoom).thenReturn(connectedRoom);
-      when(mockConversationViewModel.isPartnerSpeaking).thenReturn(true);
 
       // Set portrait size so portrait header with speaking indicator is shown
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      await tester.pumpWidget(buildWithProviders(
-        const ConversationPage(),
-        roomViewModel: mockRoomViewModel,
-        settingsViewModel: mockSettingsViewModel,
-        conversationViewModel: mockConversationViewModel,
-        gestureViewModel: mockGestureViewModel,
-        voiceCommandViewModel: mockVoiceCommandViewModel,
-      ));
+      // --- T5.1: Partner is speaking — indicator should be visible ---
+      when(mockRoomViewModel.currentRoom).thenReturn(connectedRoom);
+      when(mockConversationViewModel.isPartnerSpeaking).thenReturn(true);
+
+      await tester.pumpWidget(
+        buildWithProviders(
+          const ConversationPage(),
+          roomViewModel: mockRoomViewModel,
+          settingsViewModel: mockSettingsViewModel,
+          conversationViewModel: mockConversationViewModel,
+          gestureViewModel: mockGestureViewModel,
+          voiceCommandViewModel: mockVoiceCommandViewModel,
+        ),
+      );
       await tester.pump();
 
       // Verify ConversationPage is active
       expect(find.text('Conversation'), findsOneWidget);
 
-      // T5.1: Speaking indicator with loading circle and message should be visible
+      // Speaking indicator with loading circle and message should be visible
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.textContaining('is speaking...'), findsOneWidget);
       // The indicator should show the partner's username
       expect(find.textContaining('Alice'), findsWidgets);
-    });
 
-    testWidgets(
-        'T5.2: Translated transcript appears after partner finishes speaking',
-        (tester) async {
-      const hostUser = User(
-        userId: 'host-1',
-        username: 'Alice',
-        language: Languages.german,
-        ltToken: 'host-token',
-        allowRecording: true,
-        ttsVolume: 80,
-      );
-
-      final connectedRoom = RoomData(
-        roomCode: RoomCodes.paris,
-        host: hostUser,
-        guest: testUser,
-        status: RoomStatus.connected,
-      );
-
-      when(mockRoomViewModel.currentRoom).thenReturn(connectedRoom);
-      // Partner has finished speaking
+      // --- T5.2: Partner finished speaking — transcript appears ---
       when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
-      // The translated transcript from the partner is now available
       when(mockConversationViewModel.transcript)
           .thenReturn(['Partner: Good morning, this is a translation test.']);
 
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(buildWithProviders(
-        const ConversationPage(),
-        roomViewModel: mockRoomViewModel,
-        settingsViewModel: mockSettingsViewModel,
-        conversationViewModel: mockConversationViewModel,
-        gestureViewModel: mockGestureViewModel,
-        voiceCommandViewModel: mockVoiceCommandViewModel,
-      ));
+      // Rebuild with updated mock state
+      await tester.pumpWidget(
+        buildWithProviders(
+          const ConversationPage(),
+          roomViewModel: mockRoomViewModel,
+          settingsViewModel: mockSettingsViewModel,
+          conversationViewModel: mockConversationViewModel,
+          gestureViewModel: mockGestureViewModel,
+          voiceCommandViewModel: mockVoiceCommandViewModel,
+        ),
+      );
       await tester.pump();
 
-      // T5.2: Speaking indicator should NOT be visible anymore
+      // Speaking indicator should NOT be visible anymore
       expect(find.textContaining('is speaking...'), findsNothing);
 
       // The translated transcript should be displayed
@@ -331,13 +311,13 @@ void main() {
       expect(find.text('Start speaking...'), findsNothing);
     });
 
-    // ====================================================================
-    // T7: Recording Features
-    // ====================================================================
-
     testWidgets(
-        'T7.1: Leaving session calls stopConversation which saves recording',
+        'T7: Recording features — save, list, delete, export and playback',
         (tester) async {
+      late MockRecordingViewModel mockRecordingViewModel;
+      mockRecordingViewModel = MockRecordingViewModel();
+
+      // --- T7.1: Leaving session saves recording ---
       const hostUser = User(
         userId: 'host-1',
         username: 'Alice',
@@ -364,14 +344,16 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      await tester.pumpWidget(buildWithProviders(
-        const ConversationPage(),
-        roomViewModel: mockRoomViewModel,
-        settingsViewModel: mockSettingsViewModel,
-        conversationViewModel: mockConversationViewModel,
-        gestureViewModel: mockGestureViewModel,
-        voiceCommandViewModel: mockVoiceCommandViewModel,
-      ));
+      await tester.pumpWidget(
+        buildWithProviders(
+          const ConversationPage(),
+          roomViewModel: mockRoomViewModel,
+          settingsViewModel: mockSettingsViewModel,
+          conversationViewModel: mockConversationViewModel,
+          gestureViewModel: mockGestureViewModel,
+          voiceCommandViewModel: mockVoiceCommandViewModel,
+        ),
+      );
       await tester.pump();
 
       // Verify active conversation with transcript
@@ -399,14 +381,8 @@ void main() {
       // Verify leaveRoom was called — this triggers stopConversation
       // which saves the transcript and audio as a Recording
       verify(mockRoomViewModel.leaveRoom(any)).called(1);
-    });
 
-    testWidgets(
-        'T7.2: History tab shows recordings with favourites sorted first',
-        (tester) async {
-      late MockRecordingViewModel mockRecordingViewModel;
-      mockRecordingViewModel = MockRecordingViewModel();
-
+      // --- T7.2: History tab shows recordings with favourites sorted first ---
       final favRecording = Recording(
         id: 'r1',
         title: 'Important Chat',
@@ -444,11 +420,13 @@ void main() {
       when(mockRecordingViewModel.recordings)
           .thenReturn([olderRecording, favRecording, recentRecording]);
 
-      await tester.pumpWidget(buildWithProviders(
-        const RecordingsListPage(),
-        recordingViewModel: mockRecordingViewModel,
-        settingsViewModel: mockSettingsViewModel,
-      ));
+      await tester.pumpWidget(
+        buildWithProviders(
+          const RecordingsListPage(),
+          recordingViewModel: mockRecordingViewModel,
+          settingsViewModel: mockSettingsViewModel,
+        ),
+      );
       await tester.pump();
 
       // Verify all recordings are displayed
@@ -460,7 +438,6 @@ void main() {
       expect(find.byIcon(Icons.star), findsOneWidget);
 
       // Verify sort order: favourite first, then newest date first
-      // Collect vertical positions of each title
       final favCenter =
           tester.getCenter(find.text('Important Chat')); // favourite
       final recentCenter =
@@ -473,15 +450,10 @@ void main() {
       expect(favCenter.dy, lessThan(olderCenter.dy));
       // Recent non-fav should be above older non-fav
       expect(recentCenter.dy, lessThan(olderCenter.dy));
-    });
 
-    testWidgets('T7.3: Selecting and deleting a recording removes it',
-        (tester) async {
-      late MockRecordingViewModel mockRecordingViewModel;
-      mockRecordingViewModel = MockRecordingViewModel();
-
+      // --- T7.3: Selecting and deleting a recording removes it ---
       final recordingToDelete = Recording(
-        id: 'r1',
+        id: 'r-del',
         title: 'Chat to delete',
         partnerName: 'Alice',
         startTime: DateTime(2026, 3, 10, 14, 0),
@@ -493,11 +465,13 @@ void main() {
 
       when(mockRecordingViewModel.recordings).thenReturn([recordingToDelete]);
 
-      await tester.pumpWidget(buildWithProviders(
-        const RecordingsListPage(),
-        recordingViewModel: mockRecordingViewModel,
-        settingsViewModel: mockSettingsViewModel,
-      ));
+      await tester.pumpWidget(
+        buildWithProviders(
+          const RecordingsListPage(),
+          recordingViewModel: mockRecordingViewModel,
+          settingsViewModel: mockSettingsViewModel,
+        ),
+      );
       await tester.pump();
 
       // Verify recording is shown
@@ -522,16 +496,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify deleteRecording was called
-      verify(mockRecordingViewModel.deleteRecording('r1')).called(1);
-    });
+      verify(mockRecordingViewModel.deleteRecording('r-del')).called(1);
 
-    testWidgets('T7.4: Export recording calls exportRecording on ViewModel',
-        (tester) async {
-      late MockRecordingViewModel mockRecordingViewModel;
-      mockRecordingViewModel = MockRecordingViewModel();
-
+      // --- T7.4: Export recording calls exportRecording on ViewModel ---
       final recordingToExport = Recording(
-        id: 'r1',
+        id: 'r-exp',
         title: 'Chat to export',
         partnerName: 'Alice',
         startTime: DateTime(2026, 3, 10, 14, 0),
@@ -543,11 +512,13 @@ void main() {
 
       when(mockRecordingViewModel.recordings).thenReturn([recordingToExport]);
 
-      await tester.pumpWidget(buildWithProviders(
-        const RecordingsListPage(),
-        recordingViewModel: mockRecordingViewModel,
-        settingsViewModel: mockSettingsViewModel,
-      ));
+      await tester.pumpWidget(
+        buildWithProviders(
+          const RecordingsListPage(),
+          recordingViewModel: mockRecordingViewModel,
+          settingsViewModel: mockSettingsViewModel,
+        ),
+      );
       await tester.pump();
 
       // Tap the more options button
@@ -562,13 +533,8 @@ void main() {
       // Verify exportRecording was called with the recording
       verify(mockRecordingViewModel.exportRecording(recordingToExport))
           .called(1);
-    });
 
-    testWidgets('T7.5: Opening recording shows play button and transcript',
-        (tester) async {
-      late MockRecordingViewModel mockRecordingViewModel;
-      mockRecordingViewModel = MockRecordingViewModel();
-
+      // --- T7.5: Opening recording shows play button and transcript ---
       final recordingToPlay = Recording(
         id: 'rec-1',
         title: 'Conversation with Alice',
@@ -582,15 +548,13 @@ void main() {
 
       when(mockRecordingViewModel.recordings).thenReturn([recordingToPlay]);
 
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
       // Build RecordingPage directly (as if user tapped on a recording)
-      await tester.pumpWidget(buildWithProviders(
-        RecordingPage(recording: recordingToPlay),
-        recordingViewModel: mockRecordingViewModel,
-      ));
+      await tester.pumpWidget(
+        buildWithProviders(
+          RecordingPage(recording: recordingToPlay),
+          recordingViewModel: mockRecordingViewModel,
+        ),
+      );
       await tester.pump();
 
       // Verify recording title is shown
@@ -620,6 +584,225 @@ void main() {
 
       // Verify slider for seeking is present
       expect(find.byType(Slider), findsOneWidget);
+    });
+
+    testWidgets('T8: Language selection — save setting, own ASR and partner MT',
+        (tester) async {
+      // --- T8.1: User selects a language in settings and system saves it ---
+      const englishUser = User(
+        userId: 'user-1',
+        username: 'TestUser',
+        language: Languages.english,
+        ltToken: 'token-123',
+        allowRecording: true,
+        ttsVolume: 80,
+      );
+      when(mockSettingsViewModel.user).thenReturn(englishUser);
+
+      // Build SettingsPage directly (as if user navigated there)
+      await tester.pumpWidget(
+        buildWithProviders(
+          const SettingsPage(),
+          settingsViewModel: mockSettingsViewModel,
+        ),
+      );
+      await tester.pump();
+
+      // Verify Settings page is showing
+      expect(find.text('Settings'), findsOneWidget);
+
+      // Verify current language is displayed as "English"
+      expect(find.text('English'), findsOneWidget);
+
+      // Verify language autocomplete field is present
+      expect(find.byIcon(Icons.language_outlined), findsOneWidget);
+
+      // Type "German" into the language autocomplete field
+      final languageField =
+          find.widgetWithIcon(TextFormField, Icons.language_outlined);
+      expect(languageField, findsOneWidget);
+      await tester.enterText(languageField, 'German');
+      await tester.pump();
+
+      // Select "German" from the dropdown options
+      await tester.pump(const Duration(milliseconds: 300));
+      final germanOption = find.text('German').last;
+      await tester.tap(germanOption);
+      await tester.pumpAndSettle();
+
+      // Scroll down to Save Changes button and tap it
+      await tester.scrollUntilVisible(
+        find.text('Save Changes'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      // Verify updateSettings was called with a User that has German language
+      final captured =
+          verify(mockSettingsViewModel.updateSettings(captureAny)).captured;
+      expect(captured.length, 1);
+      final savedUser = captured.first as User;
+      expect(savedUser.language, Languages.german);
+
+      // --- T8.2: User speaks and system shows own ASR in conversation ---
+      const germanUser = User(
+        userId: 'user-1',
+        username: 'TestUser',
+        language: Languages.german,
+        ltToken: 'token-123',
+        allowRecording: true,
+        ttsVolume: 80,
+      );
+
+      const partnerUser = User(
+        userId: 'partner-1',
+        username: 'Alice',
+        language: Languages.french,
+        ltToken: 'partner-token',
+        allowRecording: true,
+        ttsVolume: 80,
+      );
+
+      final connectedRoom = RoomData(
+        roomCode: RoomCodes.paris,
+        host: germanUser,
+        guest: partnerUser,
+        status: RoomStatus.connected,
+      );
+
+      when(mockSettingsViewModel.user).thenReturn(germanUser);
+      when(mockRoomViewModel.currentRoom).thenReturn(connectedRoom);
+      when(mockConversationViewModel.isTranslationActive).thenReturn(true);
+      when(mockConversationViewModel.translationStatus)
+          .thenReturn(TranslatorStatus.translating);
+      // Simulate: user spoke German and the ASR recognized it
+      when(mockConversationViewModel.transcript).thenReturn([
+        'You: Guten Morgen, das ist ein Übersetzungstest.',
+      ]);
+
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        buildWithProviders(
+          const ConversationPage(),
+          roomViewModel: mockRoomViewModel,
+          settingsViewModel: mockSettingsViewModel,
+          conversationViewModel: mockConversationViewModel,
+          gestureViewModel: mockGestureViewModel,
+          voiceCommandViewModel: mockVoiceCommandViewModel,
+        ),
+      );
+      await tester.pump();
+
+      // Verify ConversationPage is active
+      expect(find.text('Conversation'), findsOneWidget);
+
+      // Own ASR should be displayed with microphone icon
+      expect(
+        find.textContaining('Guten Morgen, das ist ein Übersetzungstest.'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.mic), findsWidgets);
+
+      // The user's language (German) is displayed in the header
+      expect(find.text('(${Languages.german.name})'), findsOneWidget);
+
+      // The partner's language (French) is displayed
+      expect(find.text('(${Languages.french.name})'), findsOneWidget);
+
+      // Translation is active
+      expect(
+        find.text(TranslatorStatus.translating.displayName),
+        findsOneWidget,
+      );
+
+      // --- T8.3: Partner speaks and user receives translated text ---
+      // Partner finished speaking — the MT result in the user's language (German)
+      // is now available in the transcript
+      when(mockConversationViewModel.isPartnerSpeaking).thenReturn(false);
+      when(mockConversationViewModel.transcript).thenReturn([
+        'Partner: Guten Morgen, das ist ein Übersetzungstest.',
+      ]);
+
+      // Rebuild with updated mock state
+      await tester.pumpWidget(
+        buildWithProviders(
+          const ConversationPage(),
+          roomViewModel: mockRoomViewModel,
+          settingsViewModel: mockSettingsViewModel,
+          conversationViewModel: mockConversationViewModel,
+          gestureViewModel: mockGestureViewModel,
+          voiceCommandViewModel: mockVoiceCommandViewModel,
+        ),
+      );
+      await tester.pump();
+
+      // The translated MT text from the partner should be visible
+      expect(
+        find.textContaining('Guten Morgen, das ist ein Übersetzungstest.'),
+        findsOneWidget,
+      );
+
+      // It should show the translate icon (MT message from partner)
+      expect(find.byIcon(Icons.translate), findsOneWidget);
+
+      // "Partner:" prefix should be replaced with the actual partner username
+      expect(find.textContaining('Alice:'), findsWidgets);
+
+      // Speaking indicator should NOT be visible (partner finished speaking)
+      expect(find.textContaining('is speaking...'), findsNothing);
+
+      // User's own language header should be visible, confirming the
+      // language selection is applied throughout the conversation
+      expect(find.text('(${Languages.german.name})'), findsOneWidget);
+    });
+
+    testWidgets('T11: User enters name in settings and system saves it',
+        (tester) async {
+      when(mockSettingsViewModel.user).thenReturn(testUser);
+
+      await tester.pumpWidget(
+        buildWithProviders(
+          const SettingsPage(),
+          settingsViewModel: mockSettingsViewModel,
+        ),
+      );
+      await tester.pump();
+
+      // Verify Settings page is showing with the current username
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Profile Settings'), findsOneWidget);
+      expect(find.text('TestUser'), findsOneWidget);
+
+      // Find the username text field and clear it, then enter a new name
+      final usernameField =
+          find.widgetWithIcon(TextField, Icons.person_outline);
+      expect(usernameField, findsOneWidget);
+      await tester.enterText(usernameField, 'NewUsername');
+      await tester.pump();
+
+      // Verify the new name is displayed in the field
+      expect(find.text('NewUsername'), findsOneWidget);
+
+      // Scroll down to Save Changes button and tap it
+      await tester.scrollUntilVisible(
+        find.text('Save Changes'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+
+      // Verify updateSettings was called with the new username
+      final captured =
+          verify(mockSettingsViewModel.updateSettings(captureAny)).captured;
+      expect(captured.length, 1);
+      final savedUser = captured.first as User;
+      expect(savedUser.username, 'NewUsername');
     });
   });
 }

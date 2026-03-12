@@ -25,10 +25,14 @@ void main() {
 
       test('should parse from string names', () {
         expect(ButtonGestures.values.byName('none'), ButtonGestures.none);
-        expect(ButtonGestures.values.byName('singleClick'),
-            ButtonGestures.singleClick);
-        expect(ButtonGestures.values.byName('doubleClick'),
-            ButtonGestures.doubleClick);
+        expect(
+          ButtonGestures.values.byName('singleClick'),
+          ButtonGestures.singleClick,
+        );
+        expect(
+          ButtonGestures.values.byName('doubleClick'),
+          ButtonGestures.doubleClick,
+        );
       });
 
       test('should throw ArgumentError for invalid gesture names', () {
