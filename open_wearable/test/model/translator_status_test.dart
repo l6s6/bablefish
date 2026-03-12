@@ -12,9 +12,13 @@ void main() {
       test('should contain all expected status values', () {
         expect(TranslatorStatus.values, contains(TranslatorStatus.ready));
         expect(
-            TranslatorStatus.values, contains(TranslatorStatus.initializing));
+          TranslatorStatus.values,
+          contains(TranslatorStatus.initializing),
+        );
         expect(
-            TranslatorStatus.values, contains(TranslatorStatus.sessionCreated));
+          TranslatorStatus.values,
+          contains(TranslatorStatus.sessionCreated),
+        );
         expect(TranslatorStatus.values, contains(TranslatorStatus.translating));
         expect(TranslatorStatus.values, contains(TranslatorStatus.muted));
         expect(TranslatorStatus.values, contains(TranslatorStatus.ended));
@@ -27,8 +31,10 @@ void main() {
         expect(TranslatorStatus.ready.displayName, 'Ready');
         expect(TranslatorStatus.initializing.displayName, 'Initializing...');
         expect(TranslatorStatus.sessionCreated.displayName, 'Session created');
-        expect(TranslatorStatus.translating.displayName,
-            'Live translation active');
+        expect(
+          TranslatorStatus.translating.displayName,
+          'Live translation active',
+        );
         expect(TranslatorStatus.muted.displayName, 'Muted');
         expect(TranslatorStatus.ended.displayName, 'Ended');
         expect(TranslatorStatus.error.displayName, 'Error');
@@ -37,7 +43,9 @@ void main() {
       test('toString should return the display name', () {
         expect(TranslatorStatus.ready.toString(), 'Ready');
         expect(
-            TranslatorStatus.translating.toString(), 'Live translation active');
+          TranslatorStatus.translating.toString(),
+          'Live translation active',
+        );
         expect(TranslatorStatus.error.toString(), 'Error');
       });
 
@@ -55,8 +63,10 @@ void main() {
     group('Enum Parsing', () {
       test('should parse enum values from string names', () {
         expect(TranslatorStatus.values.byName('ready'), TranslatorStatus.ready);
-        expect(TranslatorStatus.values.byName('translating'),
-            TranslatorStatus.translating);
+        expect(
+          TranslatorStatus.values.byName('translating'),
+          TranslatorStatus.translating,
+        );
         expect(TranslatorStatus.values.byName('error'), TranslatorStatus.error);
       });
 

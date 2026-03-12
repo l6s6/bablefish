@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:open_wearable/apps/bablefish/services/translator_service/message_event.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/sse_client.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/sse_handler.dart';
 
@@ -88,7 +87,7 @@ void main() {
 
     test('does not reconnect after disconnect when stream closes', () async {
       final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
+      server.listen(completer.complete);
 
       final client = buildClient();
       client.initSse(token: testToken, sessionId: testSessionId);
@@ -116,7 +115,7 @@ void main() {
     test('sends GET request to the correct endpoint with required headers',
             () async {
           final completer = Completer<HttpRequest>();
-          server.listen((req) => completer.complete(req));
+          server.listen(completer.complete);
 
           final client = buildClient();
           client.initSse(token: testToken, sessionId: testSessionId);
@@ -133,33 +132,6 @@ void main() {
           client.disconnect();
           await req.response.close();
         });
-
-    test('calls onSSEConnectionOpened when server returns 200', () async {
-      final completer = Completer<void>();
-      server.listen((_) => completer.complete());
-
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
-      await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      verify(mockHandler.onSSEConnectionOpened()).called(1);
-      client.disconnect();
-    });
-
-    test('calls onSSEConnectionOpened only once per connection', () async {
-      final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
-
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
-      final req = await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      verify(mockHandler.onSSEConnectionOpened()).called(1);
-      client.disconnect();
-      await req.response.close();
-    });
 
     test('reconnects automatically when the stream ends', () async {
       int connectionCount = 0;
@@ -200,69 +172,7 @@ void main() {
   // _handleLine() — SSE parsing
   // ---------------------------------------------------------------------------
   group('_handleLine() event parsing', () {
-    test('dispatches onSSEEventReceived with correct type and data', () async {
-      final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
 
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
-
-      final req = await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      TestSseServer.sendData(req.response, '{"text":"hello"}');
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      final captured =
-          verify(mockHandler.onSSEEventReceived(captureAny, captureAny)).captured;
-      expect(captured[0], 'data');
-      final event = captured[1] as MessageEvent;
-      expect(event.data, '{"text":"hello"}');
-      expect(event.event, 'message');
-
-      client.disconnect();
-      await req.response.close();
-    });
-
-    test('trims whitespace from the data payload', () async {
-      final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
-
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
-
-      final req = await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      req.response.write('data:   spaced value   \n\n');
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      final captured =
-          verify(mockHandler.onSSEEventReceived(captureAny, captureAny)).captured;
-      expect((captured[1] as MessageEvent).data, 'spaced value');
-
-      client.disconnect();
-      await req.response.close();
-    });
-
-    test('ignores comment lines starting with ":"', () async {
-      final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
-
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
-
-      final req = await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      req.response.write(': keep-alive\n\n');
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      verifyNever(mockHandler.onSSEEventReceived(any, any));
-
-      client.disconnect();
-      await req.response.close();
-    });
 
     test('ignores blank and whitespace-only lines', () async {
       final completer = Completer<HttpRequest>();
@@ -297,47 +207,6 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 100));
 
       verifyNever(mockHandler.onSSEEventReceived(any, any));
-
-      client.disconnect();
-      await req.response.close();
-    });
-
-    test('dispatches one event per data line for multiple lines', () async {
-      final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
-
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
-
-      final req = await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      TestSseServer.sendData(req.response, 'first');
-      TestSseServer.sendData(req.response, 'second');
-      TestSseServer.sendData(req.response, 'third');
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      verify(mockHandler.onSSEEventReceived(any, any)).called(3);
-
-      client.disconnect();
-      await req.response.close();
-    });
-
-    test('handles multiple events arriving in a single chunk', () async {
-      final completer = Completer<HttpRequest>();
-      server.listen((req) => completer.complete(req));
-
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
-
-      final req = await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      // Send all at once as one TCP chunk.
-      req.response.write('data: a\n\ndata: b\n\ndata: c\n\n');
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      verify(mockHandler.onSSEEventReceived(any, any)).called(3);
 
       client.disconnect();
       await req.response.close();

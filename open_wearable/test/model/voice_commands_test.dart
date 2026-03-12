@@ -40,8 +40,11 @@ void main() {
       test('all keywords should be non-empty strings', () {
         for (final command in VoiceCommands.values) {
           for (final keyword in command.allKeywords) {
-            expect(keyword.isNotEmpty, isTrue,
-                reason: '$command has empty keyword');
+            expect(
+              keyword.isNotEmpty,
+              isTrue,
+              reason: '$command has empty keyword',
+            );
           }
         }
       });
@@ -50,8 +53,11 @@ void main() {
           () {
         for (final command in VoiceCommands.values) {
           for (final keyword in command.allKeywords) {
-            expect(keyword.contains(' '), isTrue,
-                reason: 'keyword "$keyword" should contain a space');
+            expect(
+              keyword.contains(' '),
+              isTrue,
+              reason: 'keyword "$keyword" should contain a space',
+            );
           }
         }
       });
