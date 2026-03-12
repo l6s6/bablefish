@@ -195,14 +195,14 @@ class VoiceCommandViewModel extends ChangeNotifier {
 
     try {
       await _voiceCommandService.cancelListening();
-
-      _isListening = false;
-      _isWaitingForRoomCode = false;
-      notifyListeners();
-
       debugPrint('VoiceCommandViewModel: Voice command listening stopped');
     } catch (e) {
       debugPrint('VoiceCommandViewModel: Error stopping voice command: $e');
+    } finally {
+      // Ensure we reset state even if cancellation fails
+      _isListening = false;
+      _isWaitingForRoomCode = false;
+      notifyListeners();
     }
   }
 
