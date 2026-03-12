@@ -10,6 +10,18 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
+/// Injectable function type for obtaining the [AudioSession] singleton.
+typedef AudioSessionProvider = Future<AudioSession> Function();
+
+/// Injectable function type for checking the current microphone permission status.
+typedef PermissionStatusProvider = Future<PermissionStatus> Function();
+
+/// Injectable function type for requesting microphone permission.
+typedef PermissionRequester = Future<PermissionStatus> Function();
+
+/// Injectable function type for opening app settings.
+typedef AppSettingsOpener = Future<bool> Function();
+
 /// Service for audio recording, TTS playback, and noise reduction (via noise gate).
 ///
 /// Provides functionality for:
@@ -80,6 +92,12 @@ class AudioService {
   final ja.AudioPlayer _ttsPlayer;
   final ja.AudioPlayer _uiSoundPlayer;
 
+  // Injectable platform dependencies (overridable for testing)
+  final AudioSessionProvider _audioSessionProvider;
+  final PermissionStatusProvider _permissionStatusProvider;
+  final PermissionRequester _permissionRequester;
+  final AppSettingsOpener _appSettingsOpener;
+
   bool _isInitialized = false;
   bool _noiseSuppressionEnabled = true;
 
@@ -121,9 +139,20 @@ class AudioService {
     AudioRecorder? recorder,
     ja.AudioPlayer? ttsPlayer,
     ja.AudioPlayer? uiSoundPlayer,
+    AudioSessionProvider? audioSessionProvider,
+    PermissionStatusProvider? permissionStatusProvider,
+    PermissionRequester? permissionRequester,
+    AppSettingsOpener? appSettingsOpener,
   })  : _recorder = recorder ?? AudioRecorder(),
         _ttsPlayer = ttsPlayer ?? ja.AudioPlayer(),
-        _uiSoundPlayer = uiSoundPlayer ?? ja.AudioPlayer() {
+        _uiSoundPlayer = uiSoundPlayer ?? ja.AudioPlayer(),
+        _audioSessionProvider =
+            audioSessionProvider ?? (() => AudioSession.instance),
+        _permissionStatusProvider =
+            permissionStatusProvider ?? (() => Permission.microphone.status),
+        _permissionRequester =
+            permissionRequester ?? (() => Permission.microphone.request()),
+        _appSettingsOpener = appSettingsOpener ?? openAppSettings {
     _initInBackground();
   }
 
@@ -416,7 +445,7 @@ class AudioService {
   Future<void> _configureTtsAudioContext() async {
     try {
       // Configure AudioSession for simultaneous recording and playback
-      final audioSession = await AudioSession.instance;
+      final audioSession = await _audioSessionProvider();
       await audioSession.configure(
         AudioSessionConfiguration(
           avAudioSessionCategory: AVAudioSessionCategory.playAndRecord,
@@ -516,7 +545,7 @@ class AudioService {
 
   Future<void> _ensureHeadphoneRouting() async {
     try {
-      final audioSession = await AudioSession.instance;
+      final audioSession = await _audioSessionProvider();
       await audioSession.setActive(true);
 
       debugPrint("AudioService: Audio session activated for headphone routing");
@@ -684,7 +713,7 @@ class AudioService {
   /// This method will continuously poll until permission is granted.
   Future<void> _waitForMicrophonePermission() async {
     // First check current permission status
-    var status = await Permission.microphone.status;
+    var status = await _permissionStatusProvider();
 
     if (status.isGranted) {
       debugPrint('AudioService: Microphone permission already granted');
@@ -697,7 +726,7 @@ class AudioService {
 
     // Request permission if not granted
     if (status.isDenied) {
-      status = await Permission.microphone.request();
+      status = await _permissionRequester();
     }
 
     // If still not granted, wait for user to grant it
@@ -710,16 +739,16 @@ class AudioService {
       );
 
       // Check current status
-      status = await Permission.microphone.status;
+      status = await _permissionStatusProvider();
 
       // If denied or permanently denied, request again
       if (status.isDenied) {
-        status = await Permission.microphone.request();
+        status = await _permissionRequester();
       } else if (status.isPermanentlyDenied) {
         debugPrint(
           'AudioService: Permission permanently denied, directing user to settings',
         );
-        await openAppSettings();
+        await _appSettingsOpener();
         // Continue waiting even if we can't open settings
       }
     }

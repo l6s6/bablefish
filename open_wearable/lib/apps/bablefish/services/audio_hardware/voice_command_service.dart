@@ -13,6 +13,30 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+// PermissionStatusProvider, PermissionRequester, and AppSettingsOpener
+// are imported from audio_service.dart
+
+/// Injectable function type for enabling/disabling wakelock.
+typedef WakelockToggle = Future<void> Function();
+
+/// Injectable function type for loading user settings.
+typedef UserSettingsLoader = Future<User> Function();
+
+/// Injectable function type for reading environment variables.
+typedef EnvReader = String? Function(String key);
+
+/// Injectable function type for making HTTP POST requests.
+typedef HttpPostProvider = Future<http.Response> Function(
+  Uri url, {
+  Map<String, String>? headers,
+  Object? body,
+});
+
+/// Injectable function type for sending HTTP streaming requests.
+typedef HttpStreamProvider = Future<http.StreamedResponse> Function(
+  http.BaseRequest request,
+);
+
 /// Service for voice command recognition using KIT Lecture Translator ASR.
 ///
 /// Provides voice command detection for:
@@ -70,6 +94,17 @@ class VoiceCommandService {
   final AudioService _audioService;
   bool _isInitialized = false;
 
+  // Injectable dependencies
+  final PermissionStatusProvider _permissionStatusProvider;
+  final PermissionRequester _permissionRequester;
+  final AppSettingsOpener _appSettingsOpener;
+  final WakelockToggle _wakelockEnable;
+  final WakelockToggle _wakelockDisable;
+  final UserSettingsLoader _userSettingsLoader;
+  final EnvReader _envReader;
+  final HttpPostProvider _httpPost;
+  final HttpStreamProvider _httpStream;
+
   // LT-Connection
   String? _baseUrl;
   String? _token;
@@ -98,7 +133,29 @@ class VoiceCommandService {
   VoiceCommandService({
     required AudioService audioService,
     AudioRecorder? recorder,
-  }) : _audioService = audioService {
+    PermissionStatusProvider? permissionStatusProvider,
+    PermissionRequester? permissionRequester,
+    AppSettingsOpener? appSettingsOpener,
+    WakelockToggle? wakelockEnable,
+    WakelockToggle? wakelockDisable,
+    UserSettingsLoader? userSettingsLoader,
+    EnvReader? envReader,
+    HttpPostProvider? httpPost,
+    HttpStreamProvider? httpStream,
+  })  : _audioService = audioService,
+        _permissionStatusProvider =
+            permissionStatusProvider ?? (() => Permission.microphone.status),
+        _permissionRequester =
+            permissionRequester ?? (() => Permission.microphone.request()),
+        _appSettingsOpener = appSettingsOpener ?? openAppSettings,
+        _wakelockEnable = wakelockEnable ?? WakelockPlus.enable,
+        _wakelockDisable = wakelockDisable ?? WakelockPlus.disable,
+        _userSettingsLoader = userSettingsLoader ??
+            (() => UserSettingsStorageService().loadSettings()),
+        _envReader = envReader ?? ((key) => dotenv.env[key]),
+        _httpPost = httpPost ?? http.post,
+        _httpStream = httpStream ??
+            ((request) => http.Client().send(request)) {
     _recorder = recorder ?? AudioRecorder();
     _voiceCommandKeywords = _buildVoiceCommandKeywords();
     _roomCodeKeywords = _buildRoomCodeKeywords();
@@ -155,10 +212,9 @@ class VoiceCommandService {
       await _audioService.init();
     }
 
-    UserSettingsStorageService userService = UserSettingsStorageService();
-    User user = await userService.loadSettings();
+    User user = await _userSettingsLoader();
 
-    final String? ltUrl = dotenv.env[_kEnvKeyLtUrl];
+    final String? ltUrl = _envReader(_kEnvKeyLtUrl);
     final String? ltToken = user.ltToken;
 
     if (ltUrl == null || ltUrl.isEmpty) {
@@ -206,8 +262,8 @@ class VoiceCommandService {
       await _audioService.init();
     }
 
-    final String? ltUrl = dotenv.env[_kEnvKeyLtUrl];
-    final String? ltToken = dotenv.env[_kEnvKeyLtToken];
+    final String? ltUrl = _envReader(_kEnvKeyLtUrl);
+    final String? ltToken = _envReader(_kEnvKeyLtToken);
 
     if (ltUrl == null || ltUrl.isEmpty) {
       throw Exception('LT_URL not configured in .env file');
@@ -313,7 +369,7 @@ class VoiceCommandService {
       return null;
     }
 
-    await WakelockPlus.enable();
+    await _wakelockEnable();
     debugPrint('WakeLock enabled for keyword detection');
 
     _baseUrl = url;
@@ -346,7 +402,7 @@ class VoiceCommandService {
       _keywordCompleter?.complete(null);
       return null;
     } finally {
-      await WakelockPlus.disable();
+      await _wakelockDisable();
       debugPrint('WakeLock disabled after keyword detection');
     }
   }
@@ -370,7 +426,7 @@ class VoiceCommandService {
     debugPrint('Using base URL: $_baseUrl');
     debugPrint('ASR endpoint: $_baseUrl/webapi/get_default_asr');
 
-    final response = await http.post(
+    final response = await _httpPost(
       Uri.parse('$_baseUrl$_kEndpointGetDefaultAsr'),
       headers: {
         _kHeaderCookie: '_forward_auth=$_token',
@@ -403,7 +459,7 @@ class VoiceCommandService {
     Map<String, dynamic>? extra,
   }) async {
     final data = {'controll': command, ...?extra};
-    await http.post(
+    await _httpPost(
       Uri.parse('$_baseUrl$_kEndpointAppend/$_sessionId/$_streamId/append'),
       headers: {
         _kHeaderCookie: '_forward_auth=$_token',
@@ -414,8 +470,6 @@ class VoiceCommandService {
   }
 
   void _listenToSse() async {
-    _sseClient = http.Client();
-
     final request = http.Request(
       'GET',
       Uri.parse('$_baseUrl$_kEndpointStream?channel=$_sessionId'),
@@ -426,7 +480,7 @@ class VoiceCommandService {
     debugPrint('Starting SSE listener for transcripts...');
 
     try {
-      final response = await _sseClient!.send(request);
+      final response = await _httpStream(request);
 
       response.stream
           .transform(utf8.decoder)
@@ -552,7 +606,7 @@ class VoiceCommandService {
     };
 
     try {
-      await http.post(
+      await _httpPost(
         Uri.parse('$_baseUrl$_kEndpointAppend/$_sessionId/$_streamId/append'),
         headers: {
           _kHeaderCookie: '_forward_auth=$_token',
@@ -644,7 +698,7 @@ class VoiceCommandService {
   /// This method will continuously poll until permission is granted.
   Future<void> _waitForMicrophonePermission() async {
     // First check current permission status
-    var status = await Permission.microphone.status;
+    var status = await _permissionStatusProvider();
 
     if (status.isGranted) {
       debugPrint('VoiceCommandService: Microphone permission already granted');
@@ -657,7 +711,7 @@ class VoiceCommandService {
 
     // Request permission if not granted
     if (status.isDenied) {
-      status = await Permission.microphone.request();
+      status = await _permissionRequester();
     }
 
     // If still not granted, wait for user to grant it
@@ -670,16 +724,16 @@ class VoiceCommandService {
       );
 
       // Check current status
-      status = await Permission.microphone.status;
+      status = await _permissionStatusProvider();
 
       // If denied or permanently denied, request again
       if (status.isDenied) {
-        status = await Permission.microphone.request();
+        status = await _permissionRequester();
       } else if (status.isPermanentlyDenied) {
         debugPrint(
           'VoiceCommandService: Permission permanently denied, directing user to settings',
         );
-        await openAppSettings();
+        await _appSettingsOpener();
         // Continue waiting even if we can't open settings
       }
     }

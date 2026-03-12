@@ -1072,3 +1072,105 @@ class MockAudioPlayer extends _i1.Mock implements _i3.AudioPlayer {
         returnValueForMissingStub: _i5.Future<void>.value(),
       ) as _i5.Future<void>);
 }
+
+/// A class which mocks [AudioSession].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockAudioSession extends _i1.Mock implements _i8.AudioSession {
+  MockAudioSession() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i5.Stream<_i8.AudioSessionConfiguration> get configurationStream =>
+      (super.noSuchMethod(
+        Invocation.getter(#configurationStream),
+        returnValue: _i5.Stream<_i8.AudioSessionConfiguration>.empty(),
+      ) as _i5.Stream<_i8.AudioSessionConfiguration>);
+
+  @override
+  bool get isConfigured => (super.noSuchMethod(
+        Invocation.getter(#isConfigured),
+        returnValue: false,
+      ) as bool);
+
+  @override
+  _i5.Stream<_i8.AudioInterruptionEvent> get interruptionEventStream =>
+      (super.noSuchMethod(
+        Invocation.getter(#interruptionEventStream),
+        returnValue: _i5.Stream<_i8.AudioInterruptionEvent>.empty(),
+      ) as _i5.Stream<_i8.AudioInterruptionEvent>);
+
+  @override
+  _i5.Stream<void> get becomingNoisyEventStream => (super.noSuchMethod(
+        Invocation.getter(#becomingNoisyEventStream),
+        returnValue: _i5.Stream<void>.empty(),
+      ) as _i5.Stream<void>);
+
+  @override
+  _i5.Stream<_i8.AudioDevicesChangedEvent> get devicesChangedEventStream =>
+      (super.noSuchMethod(
+        Invocation.getter(#devicesChangedEventStream),
+        returnValue: _i5.Stream<_i8.AudioDevicesChangedEvent>.empty(),
+      ) as _i5.Stream<_i8.AudioDevicesChangedEvent>);
+
+  @override
+  _i5.Stream<Set<_i8.AudioDevice>> get devicesStream => (super.noSuchMethod(
+        Invocation.getter(#devicesStream),
+        returnValue: _i5.Stream<Set<_i8.AudioDevice>>.empty(),
+      ) as _i5.Stream<Set<_i8.AudioDevice>>);
+
+  @override
+  _i5.Future<void> configure(_i8.AudioSessionConfiguration? configuration) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #configure,
+          [configuration],
+        ),
+        returnValue: _i5.Future<void>.value(),
+        returnValueForMissingStub: _i5.Future<void>.value(),
+      ) as _i5.Future<void>);
+
+  @override
+  _i5.Future<bool> setActive(
+    bool? active, {
+    _i8.AVAudioSessionSetActiveOptions? avAudioSessionSetActiveOptions,
+    _i8.AndroidAudioFocusGainType? androidAudioFocusGainType,
+    _i8.AndroidAudioAttributes? androidAudioAttributes,
+    bool? androidWillPauseWhenDucked,
+    _i8.AudioSessionConfiguration? fallbackConfiguration =
+        const _i8.AudioSessionConfiguration.music(),
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #setActive,
+          [active],
+          {
+            #avAudioSessionSetActiveOptions: avAudioSessionSetActiveOptions,
+            #androidAudioFocusGainType: androidAudioFocusGainType,
+            #androidAudioAttributes: androidAudioAttributes,
+            #androidWillPauseWhenDucked: androidWillPauseWhenDucked,
+            #fallbackConfiguration: fallbackConfiguration,
+          },
+        ),
+        returnValue: _i5.Future<bool>.value(false),
+      ) as _i5.Future<bool>);
+
+  @override
+  _i5.Future<Set<_i8.AudioDevice>> getDevices({
+    bool? includeInputs = true,
+    bool? includeOutputs = true,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getDevices,
+          [],
+          {
+            #includeInputs: includeInputs,
+            #includeOutputs: includeOutputs,
+          },
+        ),
+        returnValue:
+            _i5.Future<Set<_i8.AudioDevice>>.value(<_i8.AudioDevice>{}),
+      ) as _i5.Future<Set<_i8.AudioDevice>>);
+}
