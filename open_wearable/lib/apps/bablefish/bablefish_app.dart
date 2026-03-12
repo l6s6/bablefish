@@ -22,13 +22,26 @@ import 'viewmodel/room_view_model.dart';
 import 'viewmodel/settings_view_model.dart';
 import 'viewmodel/voice_command_view_model.dart';
 
+/// Signature for the dependency initializer used by [BablefishApp].
+typedef DependencyInitializer = Future<List<SingleChildWidget>> Function(
+    BuildContext context);
+
 /// Entry point for the Bablefish mini-app.
 ///
 /// This widget initializes all services and view models following the MVVM
 /// architecture pattern and provides them to the view layer via Provider.
-class BablefishApp extends StatelessWidget {
-  const BablefishApp({super.key});
+class BablefishApp extends StatefulWidget {
+  /// Optional override for the dependency initializer (used in tests).
+  @visibleForTesting
+  final DependencyInitializer? initializerOverride;
 
+  const BablefishApp({super.key, this.initializerOverride});
+
+  @override
+  State<BablefishApp> createState() => _BablefishAppState();
+}
+
+class _BablefishAppState extends State<BablefishApp> {
   // Paths
   static const String _kEnvFilePath = 'lib/apps/bablefish/assets/.env';
 
@@ -45,10 +58,22 @@ class BablefishApp extends StatelessWidget {
   static const String _kInitializationFailedMessage = 'Failed to initialize';
   static const String _kGoBackButtonLabel = 'Go Back';
 
+  /// Cached future so FutureBuilder does not restart on every rebuild.
+  Future<List<SingleChildWidget>>? _initFuture;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Only create once; subsequent rebuilds reuse the same future.
+    _initFuture ??= widget.initializerOverride != null
+        ? widget.initializerOverride!(context)
+        : _initializeDependencies(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<SingleChildWidget>>(
-      future: _initializeDependencies(context),
+      future: _initFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return _buildLoadingView();

@@ -3,13 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:open_wearable/apps/bablefish/bablefish_app.dart';
+import 'package:open_wearable/apps/bablefish/model/languages.dart';
+import 'package:open_wearable/apps/bablefish/model/user.dart';
 import 'package:open_wearable/apps/bablefish/view/bablefish_view.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/conversation_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/gesture_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/recording_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/room_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/settings_view_model.dart';
+import 'package:open_wearable/apps/bablefish/viewmodel/voice_command_view_model.dart';
 import 'package:open_wearable/view_models/wearables_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bablefish_app_test.mocks.dart';
+import 'test_helper.mocks.dart' as helper_mocks;
 
 @GenerateNiceMocks([MockSpec<WearablesProvider>()])
 void main() {
@@ -21,7 +30,7 @@ void main() {
       when(mockWearablesProvider.wearables).thenReturn([]);
     });
 
-    /// Wraps BablefishApp with the required WearablesProvider ancestor.
+    /// Builds a [BablefishApp] with a real initializer (will hang at Firebase).
     Widget buildBablefishApp() {
       return MaterialApp(
         home: ChangeNotifierProvider<WearablesProvider>.value(
@@ -31,77 +40,127 @@ void main() {
       );
     }
 
-    /// Wraps BablefishApp WITHOUT WearablesProvider to trigger an error.
-    Widget buildBablefishAppWithoutProvider() {
-      return const MaterialApp(
-        home: BablefishApp(),
+    /// Builds a [BablefishApp] whose initializer immediately throws [error].
+    Widget buildFailingApp(Object error) {
+      return MaterialApp(
+        home: ChangeNotifierProvider<WearablesProvider>.value(
+          value: mockWearablesProvider,
+          child: BablefishApp(
+            initializerOverride: (_) => Future.error(error),
+          ),
+        ),
       );
     }
 
-    /// Pumps enough frames to let the async _initializeDependencies complete.
-    /// We cannot use pumpAndSettle because CircularProgressIndicator
-    /// animates continuously until the Future completes.
-    Future<void> pumpUntilInitialized(WidgetTester tester) async {
-      for (int i = 0; i < 50; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+    /// Builds a [BablefishApp] whose initializer succeeds with [providers].
+    Widget buildSuccessApp(List<SingleChildWidget> providers) {
+      return MaterialApp(
+        home: ChangeNotifierProvider<WearablesProvider>.value(
+          value: mockWearablesProvider,
+          child: BablefishApp(
+            initializerOverride: (_) async => providers,
+          ),
+        ),
+      );
     }
+
+    // ─── Loading state ───────────────────────────────────────────────
 
     group('Loading state', () {
       testWidgets('shows CircularProgressIndicator while initializing',
           (WidgetTester tester) async {
         SharedPreferences.setMockInitialValues({});
-
         await tester.pumpWidget(buildBablefishApp());
-        // Don't settle — stay in loading state
-
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
       });
 
       testWidgets('shows initializing message while loading',
           (WidgetTester tester) async {
         SharedPreferences.setMockInitialValues({});
-
         await tester.pumpWidget(buildBablefishApp());
-
         expect(find.text('Initializing Bablefish...'), findsOneWidget);
       });
 
-      testWidgets('loading view is centered', (WidgetTester tester) async {
+      testWidgets('loading view has Column and Center',
+          (WidgetTester tester) async {
         SharedPreferences.setMockInitialValues({});
-
         await tester.pumpWidget(buildBablefishApp());
-
         expect(find.byType(Center), findsWidgets);
+        expect(find.byType(Column), findsOneWidget);
       });
 
       testWidgets('loading view is wrapped in Scaffold',
           (WidgetTester tester) async {
         SharedPreferences.setMockInitialValues({});
-
         await tester.pumpWidget(buildBablefishApp());
-
         expect(find.byType(Scaffold), findsOneWidget);
+      });
+
+      testWidgets('loading view has SizedBox spacing',
+          (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.pumpWidget(buildBablefishApp());
+        expect(find.byType(SizedBox), findsWidgets);
       });
     });
 
-    group('Error state', () {
-      testWidgets('shows error view when initialization fails',
+    // ─── Widget structure ────────────────────────────────────────────
+
+    group('Widget structure', () {
+      testWidgets('BablefishApp is in widget tree',
           (WidgetTester tester) async {
         SharedPreferences.setMockInitialValues({});
+        await tester.pumpWidget(buildBablefishApp());
+        expect(find.byType(BablefishApp), findsOneWidget);
+      });
 
-        // Build without WearablesProvider to trigger ProviderNotFoundException
-        await tester.pumpWidget(buildBablefishAppWithoutProvider());
-        await pumpUntilInitialized(tester);
+      testWidgets('BablefishApp is StatefulWidget',
+          (WidgetTester tester) async {
+        const app = BablefishApp();
+        expect(app, isA<StatefulWidget>());
+      });
+
+      testWidgets('uses FutureBuilder internally', (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.pumpWidget(buildBablefishApp());
+        expect(
+          find.byType(FutureBuilder<List<SingleChildWidget>>),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('cached future reused across pumps',
+          (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.pumpWidget(buildBablefishApp());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          find.byType(FutureBuilder<List<SingleChildWidget>>),
+          findsOneWidget,
+        );
+      });
+    });
+
+    // ─── Error state (via initializerOverride) ───────────────────────
+
+    group('Error state', () {
+      testWidgets('shows error icon when initialization fails',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildFailingApp(Exception('Test error')),
+        );
+        await tester.pumpAndSettle();
 
         expect(find.byIcon(Icons.error), findsOneWidget);
       });
 
-      testWidgets('shows error icon in red', (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
-
-        await tester.pumpWidget(buildBablefishAppWithoutProvider());
-        await pumpUntilInitialized(tester);
+      testWidgets('error icon is red with size 64',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildFailingApp(Exception('icon test')),
+        );
+        await tester.pumpAndSettle();
 
         final icon = tester.widget<Icon>(find.byIcon(Icons.error));
         expect(icon.color, Colors.red);
@@ -110,19 +169,20 @@ void main() {
 
       testWidgets('shows "Failed to initialize" message with error details',
           (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
-
-        await tester.pumpWidget(buildBablefishAppWithoutProvider());
-        await pumpUntilInitialized(tester);
+        await tester.pumpWidget(
+          buildFailingApp(Exception('my custom error')),
+        );
+        await tester.pumpAndSettle();
 
         expect(find.textContaining('Failed to initialize'), findsOneWidget);
+        expect(find.textContaining('my custom error'), findsOneWidget);
       });
 
       testWidgets('shows Go Back button', (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
-
-        await tester.pumpWidget(buildBablefishAppWithoutProvider());
-        await pumpUntilInitialized(tester);
+        await tester.pumpWidget(
+          buildFailingApp(Exception('err')),
+        );
+        await tester.pumpAndSettle();
 
         expect(find.text('Go Back'), findsOneWidget);
         expect(find.byType(ElevatedButton), findsOneWidget);
@@ -130,107 +190,135 @@ void main() {
 
       testWidgets('Go Back button pops the navigator',
           (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
-
-        // Wrap in a navigator with a page underneath so pop() works
         await tester.pumpWidget(
           MaterialApp(
             home: Builder(
-              builder: (context) => ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const BablefishApp(),
+              builder: (ctx) => ElevatedButton(
+                onPressed: () => Navigator.push(
+                  ctx,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ChangeNotifierProvider<WearablesProvider>.value(
+                      value: mockWearablesProvider,
+                      child: BablefishApp(
+                        initializerOverride: (_) =>
+                            Future.error(Exception('nav')),
+                      ),
                     ),
-                  );
-                },
+                  ),
+                ),
                 child: const Text('Open'),
               ),
             ),
           ),
         );
-
-        // Navigate to BablefishApp
         await tester.tap(find.text('Open'));
-        await pumpUntilInitialized(tester);
+        await tester.pumpAndSettle();
 
-        // Verify error view is shown (no WearablesProvider)
         expect(find.text('Go Back'), findsOneWidget);
-
-        // Tap Go Back
         await tester.tap(find.text('Go Back'));
-        await pumpUntilInitialized(tester);
+        await tester.pumpAndSettle();
 
-        // Should be back to the first page
         expect(find.text('Open'), findsOneWidget);
         expect(find.text('Go Back'), findsNothing);
       });
 
-      testWidgets('error view is wrapped in Scaffold with centered content',
+      testWidgets('error view has Scaffold and SingleChildScrollView',
           (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
-
-        await tester.pumpWidget(buildBablefishAppWithoutProvider());
-        await pumpUntilInitialized(tester);
+        await tester.pumpWidget(
+          buildFailingApp(Exception('layout')),
+        );
+        await tester.pumpAndSettle();
 
         expect(find.byType(Scaffold), findsOneWidget);
-        expect(find.byType(Center), findsOneWidget);
         expect(find.byType(SingleChildScrollView), findsOneWidget);
+      });
+
+      testWidgets('error view has Padding widgets',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildFailingApp(Exception('padding')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(Padding), findsWidgets);
+      });
+
+      testWidgets('error message includes FIREBASE_DATABASE_URL text',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildFailingApp(
+            Exception('FIREBASE_DATABASE_URL not loaded from env'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('FIREBASE_DATABASE_URL'), findsOneWidget);
       });
     });
 
+    // ─── Success state (via initializerOverride) ─────────────────────
+
     group('Success state', () {
+      /// Creates the list of mock providers that BablefishView needs.
+      List<SingleChildWidget> mockProviders() {
+        final mockGesture = helper_mocks.MockGestureViewModel();
+        final mockSettings = helper_mocks.MockSettingsViewModel();
+        final mockRoom = helper_mocks.MockRoomViewModel();
+        final mockConversation = helper_mocks.MockConversationViewModel();
+        final mockVoiceCommand = helper_mocks.MockVoiceCommandViewModel();
+        final mockRecording = helper_mocks.MockRecordingViewModel();
+
+        // Stub recording list for RecordingsListPage
+        when(mockRecording.recordings).thenReturn([]);
+
+        // Stub user for SessionsPage._isTokenExpired
+        when(mockSettings.user).thenReturn(User(
+          userId: 'test-id',
+          username: 'Test',
+          language: Languages.english,
+          ltToken: 'token',
+          allowRecording: true,
+          ttsVolume: 80,
+        ));
+
+        return [
+          ChangeNotifierProvider<GestureViewModel>.value(value: mockGesture),
+          ChangeNotifierProvider<SettingsViewModel>.value(value: mockSettings),
+          ChangeNotifierProvider<RoomViewModel>.value(value: mockRoom),
+          ChangeNotifierProvider<ConversationViewModel>.value(
+              value: mockConversation),
+          ChangeNotifierProvider<VoiceCommandViewModel>.value(
+              value: mockVoiceCommand),
+          ChangeNotifierProvider<RecordingViewModel>.value(
+              value: mockRecording),
+        ];
+      }
+
       testWidgets(
-          'shows BablefishView with MultiProvider after successful initialization',
+          'shows BablefishView with MultiProvider after successful init',
           (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
+        await tester.pumpWidget(buildSuccessApp(mockProviders()));
+        await tester.pump();
 
-        await tester.pumpWidget(buildBablefishApp());
-        await pumpUntilInitialized(tester);
-
-        // After initialization completes, BablefishView should be rendered
         expect(find.byType(BablefishView), findsOneWidget);
         expect(find.byType(MultiProvider), findsWidgets);
       });
 
       testWidgets('no longer shows loading indicator after initialization',
           (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
-
-        await tester.pumpWidget(buildBablefishApp());
-        await pumpUntilInitialized(tester);
+        await tester.pumpWidget(buildSuccessApp(mockProviders()));
+        await tester.pump();
 
         expect(find.byType(CircularProgressIndicator), findsNothing);
+      });
+
+      testWidgets('no longer shows initializing text after success',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(buildSuccessApp(mockProviders()));
+        await tester.pump();
+
         expect(find.text('Initializing Bablefish...'), findsNothing);
-      });
-    });
-
-    group('Widget structure', () {
-      testWidgets('BablefishApp is found in the widget tree',
-          (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
-
-        await tester.pumpWidget(buildBablefishApp());
-
-        expect(find.byType(BablefishApp), findsOneWidget);
-      });
-
-      testWidgets('BablefishApp is a StatelessWidget',
-          (WidgetTester tester) async {
-        const app = BablefishApp();
-        expect(app, isA<StatelessWidget>());
-      });
-
-      testWidgets('uses FutureBuilder internally', (WidgetTester tester) async {
-        SharedPreferences.setMockInitialValues({});
-
-        await tester.pumpWidget(buildBablefishApp());
-
-        expect(
-          find.byType(FutureBuilder<List<SingleChildWidget>>),
-          findsOneWidget,
-        );
       });
     });
   });

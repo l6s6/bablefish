@@ -35,8 +35,8 @@ class _BablefishViewState extends State<BablefishView> {
     _controller = PlatformTabController(initialIndex: _kDefaultTab);
     // Define the two main tabs/pages
     _tabs = [
-      SessionsPage(),
-      RecordingsListPage(),
+      const SessionsPage(),
+      const RecordingsListPage(),
     ];
 
     // Enable gestures when BablefishView is initialized

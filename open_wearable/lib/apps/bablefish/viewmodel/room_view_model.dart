@@ -95,6 +95,8 @@ class RoomViewModel extends ChangeNotifier {
     }
 
     if (currentRoom == null) {
+      _isLoading = false;
+      notifyListeners();
       return false;
     }
 

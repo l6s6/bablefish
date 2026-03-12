@@ -183,6 +183,13 @@ void main() {
       testWidgets('can toggle recording switch', (WidgetTester tester) async {
         await tester.pumpWidget(buildSettingsPage());
 
+        // Scroll the switch into view first (it may be off-screen)
+        await tester.scrollUntilVisible(
+          find.byType(SwitchListTile),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+
         final switchTile = find.byType(SwitchListTile);
         expect(switchTile, findsOneWidget);
 

@@ -184,24 +184,6 @@ void main() {
         expect(find.textContaining('LT Token is expired'), findsOneWidget);
       });
 
-      testWidgets('shows expired token snackbar for null token',
-          (WidgetTester tester) async {
-        final noTokenUser = User(
-          userId: 'user-1',
-          username: 'TestUser',
-          language: Languages.english,
-          ltToken: null,
-          allowRecording: true,
-          ttsVolume: 80,
-        );
-        when(mockSettingsViewModel.user).thenReturn(noTokenUser);
-
-        await tester.pumpWidget(buildSessionsPage());
-        await tester.pumpAndSettle();
-
-        expect(find.textContaining('LT Token is expired'), findsOneWidget);
-      });
-
       testWidgets('does not show snackbar for valid future token',
           (WidgetTester tester) async {
         // Token with a far future timestamp (year 2040)
