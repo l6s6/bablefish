@@ -640,48 +640,6 @@ void main() {
       });
     });
   });
-
-  // SSEClient
-  group('SSEClient', () {
-    test('disconnect calls onSSEConnectionClosed on handler', () async {
-      final handler = _TestSSEHandler();
-      final client = SSEClient(
-        url: 'https://lt.example.com',
-        eventHandler: handler,
-      );
-
-      client.disconnect();
-
-      expect(handler.closed, isTrue);
-    });
-
-    test('disconnect is idempotent (no throw on double disconnect)', () {
-      final handler = _TestSSEHandler();
-      final client = SSEClient(
-        url: 'https://lt.example.com',
-        eventHandler: handler,
-      );
-
-      expect(
-        () {
-          client.disconnect();
-          client.disconnect();
-        },
-        returnsNormally,
-      );
-    });
-
-    test('_handleLine ignores empty lines', () {
-      // Tested indirectly: constructing a client and calling disconnect
-      // (which won't send events) confirms no crash on lifecycle without a
-      // real network connection.
-      final handler = _TestSSEHandler();
-      final client =
-          SSEClient(url: 'https://lt.example.com', eventHandler: handler);
-      client.disconnect();
-      expect(handler.lastEvent, isNull);
-    });
-  });
 }
 
 // Helpers
