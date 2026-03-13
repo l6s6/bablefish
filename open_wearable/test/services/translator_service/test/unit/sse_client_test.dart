@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:open_wearable/apps/bablefish/services/translator_service/message_event.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/sse_client.dart';
 import 'package:open_wearable/apps/bablefish/services/translator_service/sse_handler.dart';
 
@@ -182,46 +181,44 @@ void main() {
       await req.response.close();
     });
 
-    test('ignores comment lines starting with ":"', () async {
-      final completer = Completer<HttpRequest>();
-      server.listen(completer.complete);
+      test('ignores comment lines starting with ":"', () async {
+        final completer = Completer<HttpRequest>();
+        server.listen(completer.complete);
 
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
+        final client = buildClient();
+        client.initSse(token: testToken, sessionId: testSessionId);
 
-      final req = await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
+        final req = await completer.future;
+        await Future.delayed(const Duration(milliseconds: 50));
 
-      req.response.write(':keep-alive\n: ping\n');
-      await Future.delayed(const Duration(milliseconds: 100));
+        req.response.write(':keep-alive\n: ping\n');
+        await Future.delayed(const Duration(milliseconds: 100));
 
-      verifyNever(mockHandler.onSSEEventReceived(any, any));
+        verifyNever(mockHandler.onSSEEventReceived(any, any));
 
-      client.disconnect();
-      await req.response.close();
-    });
+        client.disconnect();
+        await req.response.close();
+      });
 
-    test('ignores empty data lines', () async {
-      final completer = Completer<HttpRequest>();
-      server.listen(completer.complete);
+      test('ignores empty data lines', () async {
+        final completer = Completer<HttpRequest>();
+        server.listen(completer.complete);
 
-      final client = buildClient();
-      client.initSse(token: testToken, sessionId: testSessionId);
+        final client = buildClient();
+        client.initSse(token: testToken, sessionId: testSessionId);
 
-      final req = await completer.future;
-      await Future.delayed(const Duration(milliseconds: 50));
+        final req = await completer.future;
+        await Future.delayed(const Duration(milliseconds: 50));
 
-      req.response.write('data:\n');
-      req.response.write('data:   \n');
-      await Future.delayed(const Duration(milliseconds: 100));
+        req.response.write('data:\n');
+        req.response.write('data:   \n');
+        await Future.delayed(const Duration(milliseconds: 100));
 
-      verifyNever(mockHandler.onSSEEventReceived(any, any));
+        verifyNever(mockHandler.onSSEEventReceived(any, any));
 
-      client.disconnect();
-      await req.response.close();
-    });
-  });
-
+        client.disconnect();
+        await req.response.close();
+      });
     test('ignores data lines with an empty payload', () async {
       final completer = Completer<HttpRequest>();
       server.listen(completer.complete);
@@ -240,4 +237,5 @@ void main() {
       client.disconnect();
       await req.response.close();
     });
+  });
 }
